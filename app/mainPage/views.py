@@ -1,8 +1,8 @@
-from flask import Blueprint
+from flask import Blueprint, render_template
 
-mainpage = Blueprint('mainpage', __name__)
+mainpage = Blueprint('mainpage', __name__, template_folder='templates')
 
 
 @mainpage.route('/')
 def mainPage():
-    return 'mainPage'
+    return render_template('index.html')
