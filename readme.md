@@ -32,7 +32,7 @@
 from flask import Blueprint, render_template
 from server.SQL import DatabasePool
 
-相关位置的名字 = Blueprint('相关位置的名字', __name__, template_folder='templates')
+相关模块的名字 = Blueprint('相关模块的名字', __name__, template_folder='templates')
 
 
 # templates文件夹是在当前位置下的templates文件夹
