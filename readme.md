@@ -37,7 +37,7 @@ from server.SQL import DatabasePool
 
 # templates文件夹是在当前位置下的templates文件夹
 
-@mainpage.route('/api/team/teamMember')
+@相关模块的名字.route('/api/team/teamMember')
 def teamMemberMain():
     # ……
     return something

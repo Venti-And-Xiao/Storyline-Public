@@ -43,10 +43,9 @@ import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfig
                                     />
                                 </g>
                             </svg>
-                            <div class="text-surface-900 dark:text-surface-0 text-3xl font-medium mb-4">Welcome to
-                                PrimeLand!
+                            <div class="text-surface-900 dark:text-surface-0 text-3xl font-medium mb-4">欢迎使用Storyline
                             </div>
-                            <span class="text-muted-color font-medium">Sign in to continue</span>
+                            <span class="text-muted-color font-medium">需要登录以继续使用</span>
                         </div>
 
                         <div>
@@ -68,7 +67,7 @@ import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfig
                                 <span
                                     class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">
                                     <span>忘记密码</span>
-                                    &nbsp;
+                                    &nbsp
                                     <span>注册</span>
                                 </span>
                             </div>
