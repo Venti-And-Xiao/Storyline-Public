@@ -1,7 +1,29 @@
 import os
-from flask import Blueprint
+import hashlib
+from datetime import datetime, timedelta
+
+import pytz
+from flask import Blueprint, request, jsonify
 
 from server import SQL
+
+# Get the current time in UTC
+utc_now = datetime.now(pytz.utc)
+
+# Convert the current time to the East 8th time zone (UTC+8)
+east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+
+
+def calculate_md5(input_string):
+    # Create a md5 hash object
+    md5_hash = hashlib.md5()
+
+    # Update the hash object with the bytes of the input string
+    md5_hash.update(input_string.encode('utf-8'))
+
+    # Get the hexadecimal representation of the digest
+    return md5_hash.hexdigest()
+
 
 user = Blueprint('user', __name__, template_folder='templates')
 db_config = {
@@ -22,17 +44,22 @@ def login():
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
-    resultSet = sql.executeUpdate("select * from users where username = '" + username + "'")
-    try:
-        if len(resultSet) == 1:
-            if resultSet[0][3] == password:
-                return jsonify({'status': 'success', 'message': '登录成功'})
+    rememberMe = data.get('rememberMe', False)
+    resultSet = sql.executeQuery("select * from users where username = '" + username + "'")
+    if len(resultSet) == 1:
+        if resultSet[0][3] == password:
+            token = calculate_md5(username + east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
+            if rememberMe:
+                expireTime = east_8_time + timedelta(days=7)
             else:
-                return jsonify({'status': 'failed', 'message': '密码错误'})
+                expireTime = east_8_time + timedelta(days=1)
+            sql.executeUpdate("insert into OnlineUser (uid, token, expireTime) values ('" + str(
+                resultSet[0][0]) + "', '" + token + "', '" + expireTime.strftime('%Y-%m-%d %H:%M:%S') + "')")
+            return jsonify({'status': 'success', 'message': '登录成功', 'token': token})
         else:
-            return jsonify({'status': 'failed', 'message': '用户不存在'})
-    except Exception as e:
-        return jsonify({'status': 'failed', 'message': '未知错误'})
+            return jsonify({'status': 'failed', 'message': '密码错误'})
+    else:
+        return jsonify({'status': 'failed', 'message': '用户不存在'})
 
 
 @user.route('/api/user/register', methods=['POST'])
@@ -40,9 +67,9 @@ def register():
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
-    resultSet = sql.executeUpdate("select * from users where username = '" + username + "'")
+    resultSet = sql.executeQuery("select * from users where username = '" + username + "'")
     if len(resultSet) == 0:
-        maxUid = sql.executeUpdate("select max(uid) from users")[0][0]
+        maxUid = sql.executeQuery("select max(uid) from users")[0][0]
         sql.executeUpdate("insert into users (uid, username, password) values ('" + str(
             maxUid + 1) + "', '" + username + "', '" + password + "')")
         return jsonify({'status': 'success', 'message': '注册成功'})
@@ -53,7 +80,7 @@ def register():
 @user.route('/api/user/getUserInfo', methods=['GET'])
 def getUserInfo():
     token = request.headers.get('token')
-    resultSet = sql.executeUpdate(
+    resultSet = sql.executeQuery(
         "select * from OnlineUser, users where OnlineUser.token = '" + token + "' and OnlineUser.uid = users.uid")
     if len(resultSet) == 1:
         return jsonify({
@@ -79,7 +106,7 @@ def updateQQ():
     token = request.headers.get('token')
     data = request.get_json()
     QQ = data.get('QQ')
-    resultSet = sql.executeUpdate("select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("update users set QQ = '" + QQ + "' where uid = '" + resultSet[0][1] + "'")
         return jsonify({'status': 'success', 'message': '更新成功'})
@@ -92,7 +119,7 @@ def updateWechat():
     token = request.headers.get('token')
     data = request.get_json()
     wechat = data.get('wechat')
-    resultSet = sql.executeUpdate("select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("update users set wechat = '" + wechat + "' where uid = '" + resultSet[0][1] + "'")
         return jsonify({'status': 'success', 'message': '更新成功'})
@@ -105,7 +132,7 @@ def updatePhone():
     token = request.headers.get('token')
     data = request.get_json()
     phone = data.get('phone')
-    resultSet = sql.executeUpdate("select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("update users set phone = '" + phone + "' where uid = '" + resultSet[0][1] + "'")
         return jsonify({'status': 'success', 'message': '更新成功'})
@@ -118,7 +145,7 @@ def updateEmail():
     token = request.headers.get('token')
     data = request.get_json()
     email = data.get('email')
-    resultSet = sql.executeUpdate("select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("update users set email = '" + email + "' where uid = '" + resultSet[0][1] + "'")
         return jsonify({'status': 'success', 'message': '更新成功'})
@@ -131,7 +158,7 @@ def updateSignature():
     token = request.headers.get('token')
     data = request.get_json()
     signature = data.get('signature')
-    resultSet = sql.executeUpdate("select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("update users set signature = '" + signature + "' where uid = '" + resultSet[0][1] + "'")
         return jsonify({'status': 'success', 'message': '更新成功'})
@@ -144,7 +171,7 @@ def updateAvatar():
     token = request.headers.get('token')
     data = request.get_json()
     avatar = data.get('avatar')
-    resultSet = sql.executeUpdate("select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("update users set avatar = '" + avatar + "' where uid = '" + resultSet[0][1] + "'")
         return jsonify({'status': 'success', 'message': '更新成功'})
@@ -158,7 +185,7 @@ def updatePassword():
     data = request.get_json()
     oldPassword = data.get('oldPassword')
     newPassword = data.get('newPassword')
-    resultSet = sql.executeUpdate(
+    resultSet = sql.executeQuery(
         "select * from OnlineUser, users where OnlineUser.token = '" + token + "' and OnlineUser.uid = users.uid")
     if len(resultSet) == 1:
         if resultSet[0][3] == oldPassword:
@@ -173,7 +200,7 @@ def updatePassword():
 @user.route('/api/user/logout', methods=['GET'])
 def logout():
     token = request.headers.get('token')
-    resultSet = sql.executeUpdate("select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("delete from OnlineUser where token = '" + token + "'")
         return jsonify({'status': 'success', 'message': '登出成功'})
