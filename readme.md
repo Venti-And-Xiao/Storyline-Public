@@ -67,3 +67,7 @@ res = sql.executeQuery("select * from users")
 # 更新操作
 sql.executeUpdate("update users set name = 'example_user' where id = 1")
 ```
+
+## 前端
+
+前端基于primefaces/sakai-ng
