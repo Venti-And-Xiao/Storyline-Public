@@ -10,6 +10,8 @@ from server import SQL
 from server.api.User.User import user
 from server.api.judging.user.opApi import judgingUserOpApi
 from server.api.judging.user.viewApi import judgingUserViewApi
+from server.api.team.teamMember.OpApi import teamMemberOpApi
+from server.api.userRole.OpApi import userRoleOpApi
 from server.config import db_config
 
 sql = SQL.DatabasePool('StorylineWeb', **db_config)
@@ -17,6 +19,8 @@ app = Flask(__name__, static_folder='static', template_folder='templates')
 app.register_blueprint(user)
 app.register_blueprint(judgingUserOpApi)
 app.register_blueprint(judgingUserViewApi)
+app.register_blueprint(teamMemberOpApi)
+app.register_blueprint(userRoleOpApi)
 CORS(app, supports_credentials=True)
 
 
