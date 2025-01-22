@@ -1,4 +1,3 @@
-import os
 import multiprocessing
 import time
 from datetime import datetime
@@ -11,15 +10,8 @@ from server import SQL
 from server.api.User.User import user
 from server.api.judging.user.opApi import judgingUserOpApi
 from server.api.judging.user.viewApi import judgingUserViewApi
+from server.config import db_config
 
-db_config = {
-    'host': '127.0.0.1',
-    'port': 3306,
-    'user': 'storyline',
-    'password': os.getenv('STORYLINE_DB_PASSWORD', ''),
-    'database': 'StorylineWeb',
-    'charset': 'utf8'
-}
 sql = SQL.DatabasePool('StorylineWeb', **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.register_blueprint(user)

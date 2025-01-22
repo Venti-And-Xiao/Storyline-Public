@@ -1,4 +1,3 @@
-import os
 import hashlib
 from datetime import datetime, timedelta
 
@@ -6,6 +5,7 @@ import pytz
 from flask import Blueprint, request, jsonify
 
 from server import SQL
+from server.config import db_config
 
 # Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
@@ -26,14 +26,7 @@ def calculate_md5(input_string):
 
 
 user = Blueprint('user', __name__, template_folder='templates')
-db_config = {
-    'host': '127.0.0.1',
-    'port': 3306,
-    'user': 'storyline',
-    'password': os.getenv('STORYLINE_DB_PASSWORD', ''),
-    'database': 'StorylineWeb',
-    'charset': 'utf8'
-}
+
 sql = SQL.DatabasePool('StorylineWeb', **db_config)
 
 
