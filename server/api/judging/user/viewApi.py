@@ -1,16 +1,8 @@
-import os
 from flask import Blueprint, request, jsonify
 
 from server.SQL import DatabasePool
+from server.config import db_config
 
-db_config = {
-    'host': '127.0.0.1',
-    'port': 3306,
-    'user': 'storyline',
-    'password': os.getenv('STORYLINE_DB_PASSWORD', ''),
-    'database': 'StorylineWeb',
-    'charset': 'utf8'
-}
 sql = DatabasePool('StorylineWeb', **db_config)
 
 judgingUserViewApi = Blueprint('judgingUserViewApi', __name__, template_folder='templates')
