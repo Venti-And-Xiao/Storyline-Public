@@ -9,6 +9,8 @@ from flask_cors import CORS
 
 from server import SQL
 from server.api.User.User import user
+from server.api.judging.user.opApi import judgingUserOpApi
+from server.api.judging.user.viewApi import judgingUserViewApi
 
 db_config = {
     'host': '127.0.0.1',
@@ -21,6 +23,8 @@ db_config = {
 sql = SQL.DatabasePool('StorylineWeb', **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.register_blueprint(user)
+app.register_blueprint(judgingUserOpApi)
+app.register_blueprint(judgingUserViewApi)
 CORS(app, supports_credentials=True)
 
 
@@ -38,6 +42,7 @@ def removeExpiringToken():
         print(east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
         sql.executeUpdate(
             "delete from OnlineUser where expireTime < '" + east_8_time.strftime('%Y-%m-%d %H:%M:%S') + "'")
+        print('delete from OnlineUser where expireTime < ' + east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
         time.sleep(60)
 
 
