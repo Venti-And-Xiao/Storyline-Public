@@ -86,8 +86,8 @@ import {LayoutService} from '../service/layout.service';
                         </button>
                         <button type="button" class="layout-topbar-action">
                             <a routerLink="/dashboard">
-                                <img alt="avatar" [(src)]="avatar"
-                                     style="width: 2.3rem; height: 2.3rem; border-radius: 50%;"/>
+                                <img alt="avatar"
+                                     style="width: 2.3rem; height: 2.3rem; border-radius: 50%;" #avatarImg/>
                                 <span>Profile</span>
                             </a>
                         </button>

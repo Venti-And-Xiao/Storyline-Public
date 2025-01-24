@@ -78,9 +78,9 @@ import {LayoutService} from '../service/layout.service';
                             <i class="pi pi-inbox"></i>
                             <span>Messages</span>
                         </button>
-                        <button type="button" class="layout-topbar-action">
-                            <img alt="avatar" [(src)]="avatar"
-                                 style="width: 2.3rem; height: 2.3rem; border-radius: 50%;"/>
+                        <button type="button" class="layout-topbar-action" (click)="layoutService.onProfileClick()">
+                            <img alt="avatar"
+                                 style="width: 2.3rem; height: 2.3rem; border-radius: 50%;" #avatarImg>
                             <span>Profile</span>
                         </button>
                     </div>

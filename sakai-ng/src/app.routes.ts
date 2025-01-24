@@ -8,6 +8,7 @@ import {Login} from "./app/pages/auth/login";
 import {Register} from "./app/pages/auth/register";
 import {Portal} from "./app/pages/portal/portal";
 import {AppLayoutOnlyAppTopbar} from "./app/layout/component/app.layout.onlyTopbarForPortal";
+import {UserInfo} from "./app/pages/auth/userInfo";
 
 export const appRoutes: Routes = [
     {
@@ -17,7 +18,8 @@ export const appRoutes: Routes = [
             {path: '', component: Dashboard},
             {path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes')},
             {path: 'documentation', component: Documentation},
-            {path: 'pages', loadChildren: () => import('./app/pages/pages.routes')}
+            {path: 'pages', loadChildren: () => import('./app/pages/pages.routes')},
+            {path: 'userinfo', component: UserInfo}
         ]
     },
     {
