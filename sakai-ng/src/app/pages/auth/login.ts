@@ -7,6 +7,7 @@ import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
 import {RippleModule} from 'primeng/ripple';
 import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfigurator';
+import {md5} from 'js-md5';
 
 @Component({
     selector: 'app-login',
@@ -90,7 +91,7 @@ export class Login {
     $emit(someEvent: string) {
         // 获取用户名和密码
         const username = this.username;
-        const password = this.password;
+        let password = this.password;
         const rememberMe = this.checked;
         if (username === '' && password === '') {
             alert('用户名和密码不能为空');
@@ -105,6 +106,8 @@ export class Login {
             document.getElementById('password1').focus();
             return;
         }
+        // 对password进行加密
+        password = md5(password);
         // 发送POST请求到http://127.0.0.1:5000/api/user/login，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
         fetch('http://127.0.0.1:5000/api/user/login', {
             method: 'POST',
