@@ -3,6 +3,15 @@
 ```shell
 |-- README.md      # 说明文档
 |-- client         # 客户端
+|-- sakai-ng      # 前端
+|--|-- src          # 前端代码
+|--|--|-- app         # 前端代码
+|--|--|--|-- components  # 组件
+|--|--|--|-- pages       # 页面
+|--|--|--|--|-- auth      # 登录注册
+|--|--|--|--|--|-- login.ts     # 登录
+|--|--|--|--|--|-- register.ts  # 注册
+|--|--|--|--|--|-- auth.routing.ts    # auth部分的路由（如果在auth文件夹下添加新的页面，需要在这里添加路由）
 |-- server         # 服务端
 |--|-- API            # 接口
 |--|--|-- Storyboard         # 故事板接口
