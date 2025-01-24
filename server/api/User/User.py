@@ -78,6 +78,20 @@ def register():
         return jsonify({'status': 'failed', 'message': '用户已存在'})
 
 
+@user.route('/api/user/avatar', methods=['GET'])
+def avatar():
+    cookies = request.headers.get('Cookies')
+    if cookies is None or len(cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in cookies.split('; ')])['token']
+    resultSet = sql.executeQuery(
+        "select * from OnlineUser, users where OnlineUser.token = '" + token + "' and OnlineUser.uid = users.uid")
+    if len(resultSet) == 1:
+        return jsonify({'status': 'success', 'avatar': resultSet[0][4]})
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+
+
 @user.route('/api/user/verifyLogin', methods=['GET'])
 def verifyLogin():
     Cookies = request.headers.get('Cookies')
