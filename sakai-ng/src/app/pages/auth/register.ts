@@ -97,7 +97,7 @@ export class Register implements AfterViewInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                window.location.href = '/';
+                window.location.href = '/portal';
             }
         }).catch(error => {
             alert(error);
@@ -155,7 +155,7 @@ export class Register implements AfterViewInit {
                     if (data.status === 'success') {
                         // 登录成功
                         document.cookie = 'token=' + data.token + '; path=/';
-                        window.location.href = '/';
+                        window.location.href = '/portal';
                     } else {
                         // 登录失败
                         alert(data.message);

@@ -95,7 +95,7 @@ export class Login implements AfterViewInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                window.location.href = '/';
+                window.location.href = '/portal';
             }
         }).catch(error => {
             alert(error);
@@ -144,7 +144,7 @@ export class Login implements AfterViewInit {
                 document.cookie = 'token=' + data.token + '; path=/';
                 document.cookie = 'username=' + username + '; path=/';
                 // 跳转到首页
-                window.location.href = '/';
+                window.location.href = '/portal';
             } else {
                 // 登录失败
                 alert(data.message);
