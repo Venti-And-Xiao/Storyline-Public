@@ -107,9 +107,10 @@ export class AppTopbarForPortal implements AfterViewInit {
         fetch('http://127.0.0.1:5000/api/user/avatar', {
             method: 'GET',
             headers: {
-                'Cookie': document.cookie
+                'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
+            console.log(data);
             if (data.avatar) {
                 this.avatar = data.avatar;
                 this.avatarImg.nativeElement.src = this.avatar;

@@ -85,8 +85,10 @@ def avatar():
         return jsonify({'status': 'failed', 'message': '未登录'})
     token = dict([i.split('=') for i in cookies.split('; ')])['token']
     resultSet = sql.executeQuery(
-        "select * from OnlineUser, users where OnlineUser.token = '" + token + "' and OnlineUser.uid = users.uid")
-    if len(resultSet) == 1:
+        "select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery(
+        "select * from users where uid = '" + str(resultSet[0][1]) + "'")
+    if len(resultSet) > 0:
         return jsonify({'status': 'success', 'avatar': resultSet[0][4]})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
