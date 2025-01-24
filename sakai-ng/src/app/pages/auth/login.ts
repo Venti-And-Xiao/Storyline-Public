@@ -11,6 +11,7 @@ import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfig
 @Component({
     selector: 'app-login',
     standalone: true,
+
     imports: [ButtonModule, CheckboxModule, InputTextModule, PasswordModule, FormsModule, RouterModule, RippleModule, AppFloatingConfigurator],
     template: `
         <app-floating-configurator/>
@@ -52,7 +53,7 @@ import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfig
                             <label for="Username1"
                                    class="block text-surface-900 dark:text-surface-0 text-xl font-medium mb-2">用户名</label>
                             <input pInputText id="Username1" type="text" placeholder="你的用户名"
-                                   class="w-full md:w-[30rem] mb-8" [(ngModel)]="email"/>
+                                   class="w-full md:w-[30rem] mb-8" [(ngModel)]="username"/>
 
                             <label for="password1"
                                    class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">密码</label>
@@ -67,11 +68,11 @@ import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfig
                                 <span
                                     class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">
                                     <span>忘记密码</span>
-                                    &nbsp
+                                    &nbsp;
                                     <span>注册</span>
                                 </span>
                             </div>
-                            <p-button label="Sign In" styleClass="w-full" routerLink="/"></p-button>
+                            <button pButton type="button" label="登录" class="w-full" (click)="$emit('login')"></button>
                         </div>
                     </div>
                 </div>
@@ -80,9 +81,51 @@ import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfig
     `
 })
 export class Login {
-    email: string = '';
+    username: string = '';
 
     password: string = '';
 
     checked: boolean = false;
+
+    $emit(someEvent: string) {
+        // 获取用户名和密码
+        const username = this.username;
+        const password = this.password;
+        const rememberMe = this.checked;
+        // 发送POST请求到http://127.0.0.1:5000/api/user/login，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
+        fetch('http://127.0.0.1:5000/api/user/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({username: username, password: password, rememberMe: rememberMe})
+        }).then(response => response.json()).then(data => {
+            console.log('Success:', data);
+            if (data.status === 'success') {
+                // 登录成功
+                alert(data.message);
+            } else {
+                // 登录失败
+                alert(data.message);
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
 }
+
+// document.addEventListener('DOMContentLoaded', () => {
+//     // @ts-ignore
+//     document.getElementById('username1').focus();
+//     // @ts-ignore
+//     document.getElementById('Sign In').addEventListener('click', () => {
+//         // @ts-ignore
+//         const username = document.getElementById('Username1').value;
+//         const password = document.getElementById('password1').value;
+//         if (username === 'admin' && password === 'admin') {
+//             alert('登录成功');
+//         } else {
+//             alert('登录失败');
+//         }
+//     });
+// });
