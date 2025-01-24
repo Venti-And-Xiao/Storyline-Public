@@ -9,12 +9,25 @@
     user-select: none;
     top: 6rem;
     left: 2rem;
-    transition:
-        transform var(--layout-section-transition-duration),
-        left var(--layout-section-transition-duration);
+    transition: transform var(--layout-section-transition-duration),
+    left var(--layout-section-transition-duration);
     background-color: var(--surface-overlay);
     border-radius: var(--content-border-radius);
     padding: 0.5rem 1.5rem;
+
+    /* WebKit browsers */
+    &::-webkit-scrollbar {
+        width: 0.25rem;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: var(--primary-color);
+        border-radius: 0.25rem;
+    }
+
+    &::-webkit-scrollbar-track {
+        background-color: var(--surface-overlay);
+    }
 }
 
 .layout-menu {
@@ -68,9 +81,8 @@
             cursor: pointer;
             padding: 0.75rem 1rem;
             border-radius: var(--content-border-radius);
-            transition:
-                background-color var(--element-transition-duration),
-                box-shadow var(--element-transition-duration);
+            transition: background-color var(--element-transition-duration),
+            box-shadow var(--element-transition-duration);
 
             .layout-menuitem-icon {
                 margin-right: 0.5rem;
