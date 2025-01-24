@@ -60,6 +60,9 @@ def register():
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
+    passwordConfirm = data.get('passwordConfirm')
+    if password != passwordConfirm:
+        return jsonify({'status': 'failed', 'message': '两次密码不一致'})
     resultSet = sql.executeQuery("select * from users where username = '" + username + "'")
     if len(resultSet) == 0:
         maxUid = sql.executeQuery("select max(uid) from users")[0][0]
