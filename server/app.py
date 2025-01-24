@@ -21,6 +21,7 @@ app.register_blueprint(judgingUserOpApi)
 app.register_blueprint(judgingUserViewApi)
 app.register_blueprint(teamMemberOpApi)
 app.register_blueprint(userRoleOpApi)
+
 CORS(app, supports_credentials=True)
 
 

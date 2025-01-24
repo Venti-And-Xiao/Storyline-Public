@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 
 import pytz
 from flask import Blueprint, request, jsonify
+from flask_cors import CORS
 
 from server import SQL
 from server.config import db_config
@@ -28,6 +29,8 @@ def calculate_md5(input_string):
 user = Blueprint('user', __name__, template_folder='templates')
 
 sql = SQL.DatabasePool('StorylineWeb', **db_config)
+
+CORS(user, supports_credentials=True)
 
 
 # templates文件夹是在当前位置下的templates文件夹
@@ -75,9 +78,22 @@ def register():
         return jsonify({'status': 'failed', 'message': '用户已存在'})
 
 
+@user.route('/api/user/verifyLogin', methods=['GET'])
+def verifyLogin():
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 1:
+        return jsonify({'status': 'success', 'message': '已登录'})
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+
+
 @user.route('/api/user/getUserInfo', methods=['GET'])
 def getUserInfo():
-    token = request.headers.get('token')
+    token = request.cookies.get('token')
     resultSet = sql.executeQuery(
         "select * from OnlineUser, users where OnlineUser.token = '" + token + "' and OnlineUser.uid = users.uid")
     if len(resultSet) == 1:

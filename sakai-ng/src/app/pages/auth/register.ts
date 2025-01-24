@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {AfterViewInit, Component} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterModule} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
@@ -84,7 +84,27 @@ import {md5} from 'js-md5';
         </div>
     `
 })
-export class Register {
+export class Register implements AfterViewInit {
+
+    ngAfterViewInit() {
+        // 如果存在token，则跳转到首页
+        fetch("http://127.0.0.1:5000/api/user/verifyLogin", {
+            method: "GET",
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                window.location.href = '/';
+            }
+        }).catch(error => {
+            alert(error);
+            console.error('Error:', error);
+        })
+    }
+
     username: string = '';
 
     password: string = '';
@@ -119,10 +139,30 @@ export class Register {
                 token: salt
             })
         }).then(response => response.json()).then(data => {
-            console.log('Success:', data);
             if (data.status === 'success') {
-                // 登录成功
-                alert(data.message);
+                // 注册成功
+                fetch('http://127.0.0.1:5000/api/user/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                }).then(response => response.json()).then(data => {
+                    console.log('Success:', data);
+                    if (data.status === 'success') {
+                        // 登录成功
+                        document.cookie = 'token=' + data.token + '; path=/';
+                        window.location.href = '/';
+                    } else {
+                        // 登录失败
+                        alert(data.message);
+                    }
+                }).catch(error => {
+                    console.error('Error:', error);
+                });
             } else {
                 // 登录失败
                 alert(data.message);
