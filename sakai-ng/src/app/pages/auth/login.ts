@@ -67,9 +67,9 @@ import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfig
                                 </div>
                                 <span
                                     class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">
-                                    <span>忘记密码</span>
+                                    <span><a routerLink="/auth/register">注册</a></span>
                                     &nbsp;
-                                    <span>注册</span>
+                                    <span><a routerLink="/auth/access">忘记密码</a></span>
                                 </span>
                             </div>
                             <button pButton type="button" label="登录" class="w-full" (click)="$emit('login')"></button>
@@ -92,6 +92,19 @@ export class Login {
         const username = this.username;
         const password = this.password;
         const rememberMe = this.checked;
+        if (username === '' && password === '') {
+            alert('用户名和密码不能为空');
+            // 点击username1输入框
+            // @ts-ignore
+            document.getElementById('Username1').focus();
+            return;
+        } else if (password === '') {
+            alert('密码不能为空');
+            // 点击password1输入框
+            // @ts-ignore
+            document.getElementById('password1').focus();
+            return;
+        }
         // 发送POST请求到http://127.0.0.1:5000/api/user/login，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
         fetch('http://127.0.0.1:5000/api/user/login', {
             method: 'POST',
