@@ -40,7 +40,8 @@ def login():
     rememberMe = data.get('rememberMe', False)
     resultSet = sql.executeQuery("select * from users where username = '" + username + "'")
     if len(resultSet) == 1:
-        if resultSet[0][3] == password:
+        newpassword = calculate_md5(password + resultSet[0][12])
+        if resultSet[0][3] == newpassword:
             token = calculate_md5(username + east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
             if rememberMe:
                 expireTime = east_8_time + timedelta(days=7)
@@ -61,13 +62,14 @@ def register():
     username = data.get('username')
     password = data.get('password')
     passwordConfirm = data.get('passwordConfirm')
+    salt = data.get('token')
     if password != passwordConfirm:
         return jsonify({'status': 'failed', 'message': '两次密码不一致'})
     resultSet = sql.executeQuery("select * from users where username = '" + username + "'")
     if len(resultSet) == 0:
         maxUid = sql.executeQuery("select max(uid) from users")[0][0]
-        sql.executeUpdate("insert into users (uid, username, password) values ('" + str(
-            maxUid + 1) + "', '" + username + "', '" + password + "')")
+        sql.executeUpdate("insert into users (uid, username, password, pwdSalt) values ('" + str(
+            maxUid + 1) + "', '" + username + "', '" + password + "', '" + salt + "')")
         return jsonify({'status': 'success', 'message': '注册成功'})
     else:
         return jsonify({'status': 'failed', 'message': '用户已存在'})

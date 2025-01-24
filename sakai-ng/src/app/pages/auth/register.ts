@@ -7,6 +7,7 @@ import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
 import {RippleModule} from 'primeng/ripple';
 import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfigurator';
+import {md5} from 'js-md5';
 
 @Component({
     selector: 'app-register',
@@ -93,19 +94,30 @@ export class Register {
     $emit(someEvent: string) {
         // 获取用户名和密码
         const username = this.username;
-        const password = this.password;
-        const passwordConfirm = this.passwordConfirm;
+        let password = this.password;
+        let passwordConfirm = this.passwordConfirm;
         if (password !== passwordConfirm) {
             alert('两次密码不一致');
             return;
         }
+        // 获得当期的时间戳
+        const salt = md5(new Date().getTime().toString());
+        password = md5(password);
+        passwordConfirm = md5(passwordConfirm);
+        password = md5(password + salt);
+        passwordConfirm = md5(passwordConfirm + salt);
         // 发送POST请求到http://127.0.0.1:5000/api/user/register，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
         fetch('http://127.0.0.1:5000/api/user/register', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({username: username, password: password, passwordConfirm: passwordConfirm})
+            body: JSON.stringify({
+                username: username,
+                password: password,
+                passwordConfirm: passwordConfirm,
+                token: salt
+            })
         }).then(response => response.json()).then(data => {
             console.log('Success:', data);
             if (data.status === 'success') {
