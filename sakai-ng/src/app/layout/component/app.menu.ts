@@ -23,7 +23,7 @@ export class AppMenu {
         this.model = [
             {
                 label: '首页',
-                items: [{label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/']}]
+                items: [{label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard']}]
             },
             {
                 label: '灵感',
@@ -79,6 +79,14 @@ export class AppMenu {
                     {label: '查看剧组', icon: 'pi pi-fw pi-users', routerLink: ['/documentation']},
                     {label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/documentation']},
                     {label: '历史记录', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation']}
+                ]
+            },
+            {
+                label: '用户',
+                icon: 'pi pi-fw pi-user',
+                routerLink: ['/dashboard'],
+                items: [
+                    {label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/dashboard/userinfo']},
                 ]
             },
             {
