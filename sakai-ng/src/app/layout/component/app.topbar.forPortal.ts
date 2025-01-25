@@ -39,11 +39,14 @@ import {LayoutService} from '../service/layout.service';
             </div>
 
             <div class="flex">
-                &nbsp;
+                <a routerLink="/portal">
+                    <span>首页</span>
+                </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <span>人员招募</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <span>道具转售</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <span>道具租借</span>
             </div>
 
