@@ -1,8 +1,10 @@
-import {Component} from '@angular/core';
-import {Button} from "primeng/button";
+import {AfterViewInit, Component} from '@angular/core';
+import {Button, ButtonModule} from "primeng/button";
 import {InputText} from "primeng/inputtext";
 import {Select} from "primeng/select";
 import {FormsModule} from "@angular/forms";
+import {RouterLink} from "@angular/router";
+import {DialogModule} from "primeng/dialog";
 
 @Component({
     selector: 'app-userInfo',
@@ -11,12 +13,48 @@ import {FormsModule} from "@angular/forms";
         Button,
         InputText,
         Select,
-        FormsModule
+        FormsModule,
+        RouterLink,
+        DialogModule,
+        ButtonModule
     ],
     template: `
-        <div class="card">
-            <div class="font-semibold text-xl mb-4">Empty Page</div>
-            <p>Use this page to start from scratch and place your custom content.</p>
+        <p-dialog header="删除账号" [(visible)]="deleteUserWindowDisplay" modal="modal" [responsive]="true"
+                  [style]="{width: '30vw', height: '40vh'}">
+            <div class="flex flex-col gap-4">
+                <span>{{ message }}</span>
+                <div id="inputPasswordPlace" class="flex flex-col gap-2">
+                    <label for="password">密码</label>
+                    <input pInputText type="password"/>
+                    <label for="password">确认密码</label>
+                    <input pInputText type="password"/>
+                </div>
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="deleteUserWindowDisplay = false"/>
+                    <p-button label="取消" icon="pi pi-times" (onClick)="deleteUserWindowDisplay = false"
+                              class="p-button-text"/>
+                </div>
+            </div>
+        </p-dialog>
+        <p-dialog header="提示" [(visible)]="msgWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '20vw', height: '21vh'}">
+            <div class="flex flex-col gap-4">
+                <span>{{ message }}</span>
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="msgWindow = false"/>
+                </div>
+            </div>
+        </p-dialog>
+
+        <div class="card flex gap-4">
+            <div>
+                <img [src]="avatar" alt="avatar" class="rounded-full w-24 h-24"/>
+            </div>
+            <div class="flex flex-col gap-4">
+                <div class="text-xl"></div>
+                <div class="text-xl">{{ name }}</div>
+                <div class="text-lg">{{ email }}</div>
+            </div>
         </div>
         <div class="card flex flex-col gap-4">
             <div class="font-semibold text-xl">个人信息</div>
@@ -66,33 +104,110 @@ import {FormsModule} from "@angular/forms";
                 </div>
             </div>
             <div class="flex gap-4">
-                <p-button label="保存" severity="success"/>
+                <p-button label="保存" severity="success" (onClick)="saveUserInfo()"
+                          [routerLink]="['/dashboard/userinfo']"/>
                 <p-button label="取消" severity="warn"/>
             </div>
         </div>
+
+        <div class="card flex flex-col gap-4">
+            <div class="font-semibold text-xl">用户安全</div>
+            <div class="flex gap-4 w-full">
+                <p-button label="修改密码" severity="success"/>
+                <p-button label="登出" severity="warn" (onClick)="logout()"/>
+            </div>
+        </div>
+
+        <div class="card flex flex-col gap-4">
+            <div class="font-semibold text-xl">危险区域</div>
+            <p-button label="删除账号" severity="danger" (onClick)="deleteUser()"/>
+        </div>
     `
 })
-export class UserInfo {
-    username: string = 'admin';
-    name: string = '管理员';
-    email: string = 'admin@localhost';
-    phone: string = '12345678901';
-    WeChat: string = 'admin';
-    QQ: string = '123456789';
-    sex: string = '男';
+export class UserInfo implements AfterViewInit {
+    username: string = '';
+    name: string = '';
+    email: string = '';
+    phone: string = '';
+    WeChat: string = '';
+    QQ: string = '';
+    sex: string = '';
     age: number = 18;
-    avatar: string = 'https://www.gravatar.com/avatar/?d=mp';
+    avatar: string = '';
+    deleteUserWindowDisplay: boolean = false;
+    message: String = '';
+    msgWindow: boolean = false;
 
-    constructor() {
-        this.username = 'admin';
-        this.name = '管理员';
-        this.email = 'admin@localhost';
-        this.phone = '12345678901';
-        this.WeChat = 'admin';
-        this.QQ = '123456789';
-        this.age = 18;
-        this.avatar = 'https://www.gravatar.com/avatar/?d=mp';
-        this.sex = '男';
+    ngAfterViewInit(): void {
+        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.username = data.username;
+            this.name = data.name;
+            this.email = data.email;
+            this.phone = data.phone;
+            this.WeChat = data.wechat;
+            this.QQ = data.QQ;
+            this.sex = data.sex;
+            this.age = data.age;
+            this.avatar = data.avatar;
+        }).catch(error => {
+            console.error('Error:', error);
+        })
     }
 
+    saveUserInfo() {
+        fetch('http://127.0.0.1:5000/api/user/saveUserInfo', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                name: this.name,
+                email: this.email,
+                phone: this.phone,
+                WeChat: this.WeChat,
+                QQ: this.QQ,
+                sex: this.sex,
+                age: this.age,
+                avatar: this.avatar
+            })
+        }).then(response => response.json()).then(data => {
+            console.log('Success:', data);
+            this.message = '保存成功';
+            this.msgWindow = true;
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    logout() {
+        fetch('http://127.0.0.1:5000/api/user/logout', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/login';
+            } else {
+                window.location.href = '/login';
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        })
+    }
+
+    deleteUser() {
+        this.deleteUserWindowDisplay = true;
+        this.message = '确定要删除账号吗？';
+    }
 }
