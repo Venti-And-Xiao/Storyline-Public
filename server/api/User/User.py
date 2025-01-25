@@ -99,7 +99,9 @@ def verifyLogin():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token')
+    if token is None:
+        return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         return jsonify({'status': 'success', 'message': '已登录'})
@@ -109,9 +111,13 @@ def verifyLogin():
 
 @user.route('/api/user/getUserInfo', methods=['GET'])
 def getUserInfo():
-    token = request.cookies.get('token')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
     resultSet = sql.executeQuery(
-        "select * from OnlineUser, users where OnlineUser.token = '" + token + "' and OnlineUser.uid = users.uid")
+        "select * from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select * from users where uid = '" + str(resultSet[0][1]) + "'")
     if len(resultSet) == 1:
         return jsonify({
             'status': 'success',
@@ -122,7 +128,7 @@ def getUserInfo():
             'phone': resultSet[0][5],
             'email': resultSet[0][6],
             'sex': resultSet[0][7],
-            'birthday': resultSet[0][8],
+            'age': resultSet[0][8],
             'signature': resultSet[0][9],
             'QQ': resultSet[0][10],
             'wechat': resultSet[0][11]
@@ -229,10 +235,40 @@ def updatePassword():
 
 @user.route('/api/user/logout', methods=['GET'])
 def logout():
-    token = request.headers.get('token')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
     resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         sql.executeUpdate("delete from OnlineUser where token = '" + token + "'")
         return jsonify({'status': 'success', 'message': '登出成功'})
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/saveUserInfo', methods=['POST'])
+def saveUserInfo():
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    data = request.get_json()
+    name = data.get('name')
+    phone = data.get('phone')
+    email = data.get('email')
+    sex = data.get('sex')
+    age = data.get('age')
+    avatar = data.get('avatar')
+    QQ = data.get('QQ')
+    WeChat = data.get('WeChat')
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 1:
+        currentUid = resultSet[0][1]
+        sql.executeUpdate(
+            "update users set name = '" + name + "', phone = '" + phone + "', email = '" + email + "', sex = '" + sex + "', age = " + str(
+                age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "' where uid = " + str(
+                currentUid))
+        return jsonify({'status': 'success', 'message': '更新成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
