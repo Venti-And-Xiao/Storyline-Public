@@ -111,13 +111,17 @@ def verifyLogin():
 
 @user.route('/api/user/getUserInfo', methods=['GET'])
 def getUserInfo():
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select * from OnlineUser where token = '" + token + "'")
-    resultSet = sql.executeQuery("select * from users where uid = '" + str(resultSet[0][1]) + "'")
+    if request.args.get('uid') is not None:
+        uid = request.args.get('uid')
+        resultSet = sql.executeQuery("select * from users where uid = '" + uid + "'")
+    else:
+        Cookies = request.headers.get('Cookies')
+        if Cookies is None or len(Cookies) == 0:
+            return jsonify({'status': 'failed', 'message': '未登录'})
+        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        resultSet = sql.executeQuery(
+            "select * from OnlineUser where token = '" + token + "'")
+        resultSet = sql.executeQuery("select * from users where uid = '" + str(resultSet[0][1]) + "'")
     if len(resultSet) == 1:
         return jsonify({
             'status': 'success',
@@ -134,7 +138,20 @@ def getUserInfo():
             'wechat': resultSet[0][11]
         })
     else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+        return jsonify({
+            'status': 'success',
+            'uid': '0000',
+            'username': 'unknown',
+            'name': 'unknown',
+            'avatar': 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg',
+            'phone': 'unknown',
+            'email': 'unknown',
+            'sex': 'unknown',
+            'age': 'unknown',
+            'signature': 'unknown',
+            'QQ': 'unknown',
+            'wechat': 'unknown',
+        })
 
 
 @user.route('/api/user/updateQQ', methods=['POST'])

@@ -1,0 +1,96 @@
+import { AfterViewInit, Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { MenuItem } from 'primeng/api';
+import { AppMenuitem } from './app.menuitem.for.userinfo';
+
+
+@Component({
+    selector: 'app-user-menu',
+    standalone: true,
+    imports: [CommonModule, AppMenuitem, RouterModule],
+    template: `
+        <ul class="layout-menu">
+            <ng-container>
+                <div class="flex flex-col gap-5">
+                    <div class="gap-2"></div>
+                    <div class="flex gap-6">
+                        <img src="{{avatar}}" alt="avatar" style="width: 6rem; height: 6rem; border-radius: 50%;">
+                        <div class="flex flex-col gap-2">
+                            <div style="height:0.5rem;"></div>
+                            <span class="text-lg">{{ name }}</span>
+                            <span class="text-base text-gray-400">
+                                {{ role }}
+                                <i class="pi pi-fw pi-verified" style="color: #2e78cc;"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <hr class="border-gray-200" style="margin-bottom: 0.1rem; margin-top: 0.2rem;">
+                    <div class="flex flex-col gap-2">
+                        <div class="flex items-center text-lg" style="margin-bottom: 0.1rem">个人信息</div>
+                        <div class="flex flex-col gap-2" style="margin-left: 1rem;">
+                            <div class="flex gap-2 items-center">
+                                <i class="pi pi-fw pi-comments"></i>
+                                <span class=" text-base text-gray-400">{{ QQ }}</span>
+                            </div>
+                            <div class="flex gap-2 items-center">
+                                <i class="pi pi-fw pi-envelope"></i>
+                                <span class="text-base text-gray-400">{{ email }}</span>
+                            </div>
+                            <div class="flex gap-2 items-center">
+                                <i class="pi pi-fw pi-phone"></i>
+                                <span class="text-base text-gray-400">{{ phone }}</span>
+                            </div>
+                            <div class="flex gap-2 items-center">
+                                <i class="pi pi-fw pi-whatsapp"></i>
+                                <span class="text-base text-gray-400">{{ wechat }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </ng-container>
+        </ul> `
+})
+export class AppMenu implements AfterViewInit {
+    model: MenuItem[] = [];
+
+    avatar: string = 'https://tvax3.sinaimg.cn/large/008pCFvqgy1hxx54hnfiwj31jl1jldqf.jpg';
+    name: string = '张三';
+    role: string = '导演';
+    QQ: string = '123456789';
+    email: string = 'user@example.com';
+    phone: string = '123456789';
+    wechat: string = 'wechat123';
+
+    userId: string | null = null;
+
+    constructor(private route: ActivatedRoute) {
+    }
+
+    ngOnInit(): void {
+        this.route.queryParams.subscribe(params => {
+            this.userId = params['userId'];
+        });
+    }
+
+    ngAfterViewInit(): void {
+        fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.avatar = data.avatar;
+            this.name = data.name;
+            this.role = data.role;
+            this.QQ = data.QQ;
+            this.email = data.email;
+            this.phone = data.phone;
+            this.wechat = data.wechat;
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+}

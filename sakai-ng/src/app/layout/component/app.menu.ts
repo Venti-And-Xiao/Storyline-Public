@@ -76,7 +76,7 @@ export class AppMenu {
                 label: '剧组',
                 routerLink: ['/pages'],
                 items: [
-                    {label: '查看剧组', icon: 'pi pi-fw pi-users', routerLink: ['/documentation']},
+                    {label: '查看剧组', icon: 'pi pi-fw pi-details', routerLink: ['/documentation']},
                     {label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/documentation']},
                     {label: '历史记录', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation']}
                 ]

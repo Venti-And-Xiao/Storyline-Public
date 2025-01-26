@@ -57,7 +57,7 @@ import {DialogModule} from "primeng/dialog";
             </div>
         </div>
         <div class="card flex flex-col gap-4">
-            <div class="font-semibold text-xl">个人信息</div>
+            <div class="font-semibold text-xl">个人基本信息</div>
             <div class="flex gap-4 w-full">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="username1">用户名</label>
@@ -66,24 +66,6 @@ import {DialogModule} from "primeng/dialog";
                 <div class="flex flex-col gap-2 w-full">
                     <label for="name1">昵称</label>
                     <input pInputText id="name1" type="text" [(ngModel)]=name/>
-                </div>
-                <div class="flex flex-col gap-2 w-full">
-                    <label for="email1">邮箱</label>
-                    <input pInputText id="email1" type="text" [(ngModel)]=email/>
-                </div>
-            </div>
-            <div class="flex gap-4 w-full">
-                <div class="flex flex-col gap-2 w-full">
-                    <label for="phone1">手机号</label>
-                    <input pInputText id="phone1" type="text" [(ngModel)]=phone/>
-                </div>
-                <div class="flex flex-col gap-2 w-full">
-                    <label for="WeChat1">微信号</label>
-                    <input pInputText id="WeChat1" type="text" [(ngModel)]=WeChat/>
-                </div>
-                <div class="flex flex-col gap-2 w-full">
-                    <label for="QQ1">QQ</label>
-                    <input pInputText id="QQ1" type="text" [(ngModel)]=QQ/>
                 </div>
             </div>
             <div class="flex gap-4 w-full">
@@ -97,10 +79,36 @@ import {DialogModule} from "primeng/dialog";
                     <input pInputText id="age1" type="text" [(ngModel)]=age/>
                 </div>
             </div>
+            <div class="flex flex-col gap-2 w-full">
+                <label for="avatar1">头像</label>
+                <input pInputText id="avatar1" type="text" [(ngModel)]=avatar/>
+            </div>
+            <div class="flex gap-4">
+                <p-button label="保存" severity="success" (onClick)="saveUserInfo()"
+                          [routerLink]="['/dashboard/userinfo']"/>
+                <p-button label="取消" severity="warn"/>
+            </div>
+        </div>
+        <div class="card flex flex-col gap-4">
+            <div class="font-semibold text-xl">联系方式</div>
             <div class="flex gap-4 w-full">
                 <div class="flex flex-col gap-2 w-full">
-                    <label for="avatar1">头像</label>
-                    <input pInputText id="avatar1" type="text" [(ngModel)]=avatar/>
+                    <label for="email1">邮箱</label>
+                    <input pInputText id="email1" type="text" [(ngModel)]=email/>
+                </div>
+                <div class="flex flex-col gap-2 w-full">
+                    <label for="phone1">手机号</label>
+                    <input pInputText id="phone1" type="text" [(ngModel)]=phone/>
+                </div>
+            </div>
+            <div class="flex gap-4 w-full">
+                <div class="flex flex-col gap-2 w-full">
+                    <label for="WeChat1">微信号</label>
+                    <input pInputText id="WeChat1" type="text" [(ngModel)]=WeChat/>
+                </div>
+                <div class="flex flex-col gap-2 w-full">
+                    <label for="QQ1">QQ</label>
+                    <input pInputText id="QQ1" type="text" [(ngModel)]=QQ/>
                 </div>
             </div>
             <div class="flex gap-4">
@@ -109,6 +117,7 @@ import {DialogModule} from "primeng/dialog";
                 <p-button label="取消" severity="warn"/>
             </div>
         </div>
+
 
         <div class="card flex flex-col gap-4">
             <div class="font-semibold text-xl">用户安全</div>

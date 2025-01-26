@@ -9,6 +9,7 @@ import {Register} from "./app/pages/auth/register";
 import {Portal} from "./app/pages/portal/portal";
 import {AppLayoutOnlyAppTopbar} from "./app/layout/component/app.layout.onlyTopbarForPortal";
 import {UserInfo} from "./app/pages/auth/userInfo";
+import {AppLayoutForUserinfo} from "./app/layout/component/app.layout.for.userinfo";
 
 export const appRoutes: Routes = [
     {
@@ -38,5 +39,10 @@ export const appRoutes: Routes = [
     {path: 'landing', component: Landing},
     {path: 'notfound', component: Notfound},
     {path: 'auth', loadChildren: () => import('./app/pages/auth/auth.routes')},
+    {
+        path: 'details',
+        component: AppLayoutForUserinfo,
+        loadChildren: () => import('./app/pages/details/details.routes')
+    },
     {path: '**', redirectTo: '/notfound'}
 ];
