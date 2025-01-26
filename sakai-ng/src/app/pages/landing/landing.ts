@@ -18,7 +18,8 @@ import { FooterWidget } from './components/footerwidget';
     template: `
         <div class="bg-surface-0 dark:bg-surface-900">
             <div id="home" class="landing-wrapper overflow-hidden">
-                <topbar-widget class="py-6 px-6 mx-0 md:mx-12 lg:mx-20 lg:px-20 flex items-center justify-between relative lg:static" />
+                <topbar-widget
+                    class="py-6 px-6 mx-0 md:mx-12 lg:mx-20 lg:px-20 flex items-center justify-between relative lg:static" />
                 <hero-widget />
                 <features-widget />
                 <highlights-widget />
@@ -28,4 +29,22 @@ import { FooterWidget } from './components/footerwidget';
         </div>
     `
 })
-export class Landing {}
+export class Landing {
+    ngOnInit() {
+        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                window.location.href = '/portal';
+            }
+        }).catch(error => {
+            alert(error);
+            console.error('Error:', error);
+        });
+    }
+}
