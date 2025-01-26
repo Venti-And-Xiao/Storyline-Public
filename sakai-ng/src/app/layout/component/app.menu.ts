@@ -1,8 +1,8 @@
-import {Component} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {RouterModule} from '@angular/router';
-import {MenuItem} from 'primeng/api';
-import {AppMenuitem} from './app.menuitem';
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { MenuItem } from 'primeng/api';
+import { AppMenuitem } from './app.menuitem';
 
 @Component({
     selector: 'app-menu',
@@ -23,14 +23,14 @@ export class AppMenu {
         this.model = [
             {
                 label: '首页',
-                items: [{label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard']}]
+                items: [{ label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] }]
             },
             {
                 label: '灵感',
                 items: [
-                    {label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square'},
-                    {label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/documentation']},
-                    {label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation']}
+                    { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
+                    { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/documentation'] },
+                    { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                 ]
             },
             {
@@ -38,8 +38,8 @@ export class AppMenu {
                 icon: 'pi pi-fw pi-briefcase',
                 routerLink: ['/pages'],
                 items: [
-                    {label: '查看故事线', icon: 'pi pi-fw pi-align-right', routerLink: ['/documentation']},
-                    {label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation']}
+                    { label: '查看故事线', icon: 'pi pi-fw pi-align-right', routerLink: ['/documentation'] },
+                    { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                 ]
             },
             {
@@ -76,9 +76,9 @@ export class AppMenu {
                 label: '剧组',
                 routerLink: ['/pages'],
                 items: [
-                    {label: '查看剧组', icon: 'pi pi-fw pi-details', routerLink: ['/documentation']},
-                    {label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/documentation']},
-                    {label: '历史记录', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation']}
+                    { label: '查看剧组', icon: 'pi pi-fw pi-details', routerLink: ['/documentation'] },
+                    { label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/documentation'] },
+                    { label: '历史记录', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                 ]
             },
             {
@@ -86,7 +86,8 @@ export class AppMenu {
                 icon: 'pi pi-fw pi-user',
                 routerLink: ['/dashboard'],
                 items: [
-                    {label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/dashboard/userinfo']},
+                    { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/dashboard/userinfo'] },
+                    { label: '个人职业资质申请', icon: 'pi pi-fw pi-check', routerLink: ['/documentation'] }
                 ]
             },
             {
