@@ -289,3 +289,19 @@ def saveUserInfo():
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/SearchUser', methods=['POST'])
+def SearchUser():
+    data = request.get_json()
+    username = data.get('username')
+    resultSet = sql.executeQuery("select * from users where username = '%" + username + "%'")
+    result = []
+    for i in resultSet:
+        result.append({
+            'uid': i[0],
+            'username': i[1],
+            'name': i[2],
+            'avatar': i[4]
+        })
+    return jsonify({'status': 'success', 'result': result})
