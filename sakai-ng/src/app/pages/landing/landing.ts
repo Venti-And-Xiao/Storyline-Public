@@ -42,9 +42,6 @@ export class Landing {
             if (data.status === 'success') {
                 window.location.href = '/portal';
             }
-        }).catch(error => {
-            alert(error);
-            console.error('Error:', error);
         });
     }
 }
