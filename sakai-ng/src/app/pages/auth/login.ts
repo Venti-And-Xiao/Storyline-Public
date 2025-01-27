@@ -113,6 +113,7 @@ export class Login implements AfterViewInit {
         // 获取用户名和密码
         const username = this.username;
         let password = this.password;
+        // @ts-ignore
         const rememberMe = this.checked;
         if (username === '' && password === '') {
             alert('用户名和密码不能为空');
@@ -141,10 +142,17 @@ export class Login implements AfterViewInit {
             if (data.status === 'success') {
                 // 登录成功
                 // 创建Cookie
-                document.cookie = 'token=' + data.token + '; path=/';
-                document.cookie = 'username=' + username + '; path=/';
-                // 跳转到首页
-                window.location.href = '/portal';
+                if (!rememberMe) {
+                    document.cookie = 'token=' + data.token + '; path=/';
+                    document.cookie = 'username=' + username + '; path=/';
+                    // 跳转到首页
+                    window.location.href = '/portal';
+                } else {
+                    document.cookie = 'token=' + data.token + '; path=/; max-age=' + 60 * 60 * 24 * 7;
+                    document.cookie = 'username=' + username + '; path=/; max-age' + 60 * 60 * 24 * 7;
+                    // 跳转到首页
+                    window.location.href = '/portal';
+                }
             } else {
                 // 登录失败
                 alert(data.message);
