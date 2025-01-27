@@ -13,7 +13,7 @@ import { LayoutService } from '../service/layout.service';
     template: `
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container-for-portal">
-                <a class="layout-topbar-logo" routerLink="/">
+                <a class="layout-topbar-logo" routerLink="/portal">
                     <svg viewBox="0 0 54 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path
                             fill-rule="evenodd"
@@ -39,7 +39,7 @@ import { LayoutService } from '../service/layout.service';
             </div>
 
             <div class="flex">
-                <a routerLink="/">
+                <a routerLink="/portal">
                     <span>首页</span>
                 </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;

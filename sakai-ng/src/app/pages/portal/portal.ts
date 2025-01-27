@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import { AfterViewInit, Component } from '@angular/core';
 
 @Component({
     selector: 'app-portal',
@@ -9,5 +9,35 @@ import {Component} from '@angular/core';
             <p>Use this page to start from scratch and place your custom content.</p>
         </div>`
 })
-export class Portal {
+export class Portal implements AfterViewInit {
+
+    ngAfterViewInit(): void {
+        let cookies = document.cookie.split(';');
+        let cookieMap = new Map<string, string>();
+        cookies.forEach(cookie => {
+            let [key, value] = cookie.split('=');
+            if (key && value) {
+                cookieMap.set(key.trim(), value.trim());
+            }
+        });
+        if (cookieMap.has('token')) {
+            fetch('http://localhost:8080/api/user/verifyLogin', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                console.log(data);
+                if (data.status === 'success') {
+                    console.log('Login success');
+                } else {
+                    console.log('Login failed');
+                    window.location.href = '/login';
+                }
+            }).catch(error => {
+                console.error('Error:', error);
+            });
+        }
+    }
 }
