@@ -294,8 +294,9 @@ def saveUserInfo():
 @user.route('/api/user/SearchUser', methods=['POST'])
 def SearchUser():
     data = request.get_json()
-    username = data.get('username')
-    resultSet = sql.executeQuery("select * from users where username = '%" + username + "%'")
+    keyword = data.get('keyword')
+    resultSet = sql.executeQuery(
+        "select distinct * from users where username LIKE '%" + keyword + "%' or name LIKE '%" + keyword + "%'")
     result = []
     for i in resultSet:
         result.append({

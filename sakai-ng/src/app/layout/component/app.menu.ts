@@ -23,7 +23,10 @@ export class AppMenu {
         this.model = [
             {
                 label: '首页',
-                items: [{ label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] }]
+                items: [
+                    { label: '面板', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
+                    { label: '搜索', icon: 'pi pi-fw pi-search', routerLink: ['/dashboard/search'] }
+                ]
             },
             {
                 label: '灵感',

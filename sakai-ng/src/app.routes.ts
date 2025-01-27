@@ -11,7 +11,7 @@ import { AppLayoutOnlyAppTopbar } from './app/layout/component/app.layout.onlyTo
 import { UserInfo } from './app/pages/auth/userInfo';
 import { AppLayoutForUserinfo } from './app/layout/component/app.layout.for.userinfo';
 import { Empty } from './app/pages/empty/empty';
-import { SearchUser } from './app/pages/portal/searchUser';
+import { Search } from './app/pages/portal/search';
 
 export const appRoutes: Routes = [
     {
@@ -19,9 +19,7 @@ export const appRoutes: Routes = [
         component: AppLayout,
         children: [
             { path: '', component: Dashboard },
-            { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
-            { path: 'documentation', component: Documentation },
-            { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') },
+            { path: 'search', component: Search },
             { path: 'userinfo', component: UserInfo }
         ]
     },
@@ -30,13 +28,20 @@ export const appRoutes: Routes = [
         component: AppLayoutOnlyAppTopbar,
         children: [
             { path: '', component: Portal },
-            { path: 'searchUser', component: SearchUser },
+            { path: 'search', component: Search }
+        ]
+    },
+    {
+        path: '',
+        component: AppLayoutOnlyAppTopbar,
+        children: [
+            { path: '', component: Portal },
+            { path: 'search', component: Search },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'documentation', component: Documentation },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }
         ]
     },
-    { path: '', component: Landing },
     { path: 'login', component: Login },
     { path: 'register', component: Register },
     { path: 'empty', component: Empty },

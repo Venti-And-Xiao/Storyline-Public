@@ -1,10 +1,10 @@
-import {AfterViewInit, Component, ElementRef, ViewChild} from '@angular/core';
-import {MenuItem} from 'primeng/api';
-import {RouterModule} from '@angular/router';
-import {CommonModule} from '@angular/common';
-import {StyleClassModule} from 'primeng/styleclass';
-import {AppConfigurator} from './app.configurator';
-import {LayoutService} from '../service/layout.service';
+import { AfterViewInit, Component, ElementRef, ViewChild } from '@angular/core';
+import { MenuItem } from 'primeng/api';
+import { RouterModule } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { StyleClassModule } from 'primeng/styleclass';
+import { AppConfigurator } from './app.configurator';
+import { LayoutService } from '../service/layout.service';
 
 @Component({
     selector: 'app-topbar',
@@ -25,7 +25,7 @@ import {LayoutService} from '../service/layout.service';
                               width="54" height="11">
                             <path
                                 d="M27 18.3652C10.5114 19.1944 0 8.88892 0 8.88892C0 8.88892 16.5176 14.5866 27 14.5866C37.4824 14.5866 54 8.88892 54 8.88892C54 8.88892 43.4886 17.5361 27 18.3652Z"
-                                fill="var(--primary-color)"/>
+                                fill="var(--primary-color)" />
                         </mask>
                         <g mask="url(#mask0_1413_1551)">
                             <path
@@ -39,7 +39,7 @@ import {LayoutService} from '../service/layout.service';
             </div>
 
             <div class="flex">
-                <a routerLink="/portal">
+                <a routerLink="/">
                     <span>首页</span>
                 </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
@@ -67,7 +67,7 @@ import {LayoutService} from '../service/layout.service';
                         >
                             <i class="pi pi-palette"></i>
                         </button>
-                        <app-configurator/>
+                        <app-configurator />
                     </div>
                 </div>
 
@@ -79,6 +79,10 @@ import {LayoutService} from '../service/layout.service';
 
                 <div class="layout-topbar-menu hidden lg:block">
                     <div class="layout-topbar-menu-content">
+                        <button type="button" class="layout-topbar-action" (click)="openSearch()">
+                            <i class="pi pi-search"></i>
+                            <span>search</span>
+                        </button>
                         <button type="button" class="layout-topbar-action">
                             <i class="pi pi-calendar"></i>
                             <span>Calendar</span>
@@ -90,7 +94,7 @@ import {LayoutService} from '../service/layout.service';
                         <button type="button" class="layout-topbar-action">
                             <a routerLink="/dashboard">
                                 <img alt="avatar"
-                                     style="width: 2.3rem; height: 2.3rem; border-radius: 50%;" #avatarImg/>
+                                     style="width: 2.3rem; height: 2.3rem; border-radius: 50%;" #avatarImg />
                                 <span>Profile</span>
                             </a>
                         </button>
@@ -128,6 +132,10 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     toggleDarkMode() {
-        this.layoutService.layoutConfig.update((state) => ({...state, darkTheme: !state.darkTheme}));
+        this.layoutService.layoutConfig.update((state) => ({ ...state, darkTheme: !state.darkTheme }));
+    }
+
+    openSearch() {
+        window.location.href = '/portal/search';
     }
 }
