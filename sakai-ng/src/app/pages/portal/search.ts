@@ -114,7 +114,10 @@ export class Search {
 
     searchUserGo(event: any) {
         if (this.selectedItem === 'user') {
-            if (this.searchUser1 === undefined) {
+            // @ts-ignore
+            this.searchUser1 = document.getElementById('searchUser1').value;
+            this.searchUser1 = this.searchUser1.trim();
+            if (this.searchUser1 === '') {
                 this.message = '请输入搜索内容';
                 this.msgWindow = true;
                 return;
