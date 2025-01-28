@@ -6,11 +6,15 @@ import { Notfound } from './app/pages/notfound/notfound';
 import { Login } from './app/pages/auth/login';
 import { Register } from './app/pages/auth/register';
 import { Portal } from './app/pages/portal/portal';
-import { AppLayoutOnlyAppTopbar } from './app/layout/component/app.layout.onlyTopbarForPortal';
+import { AppLayoutOnlyAppTopbar } from './app/layout/component/portal/app.layout.onlyTopbarForPortal';
 import { UserInfo } from './app/pages/auth/userInfo';
-import { AppLayoutForUserinfo } from './app/layout/component/app.layout.for.userinfo';
+import { AppLayoutForUserinfo } from './app/layout/component/portal/userinfo/app.layout.for.userinfo';
 import { Empty } from './app/pages/empty/empty';
 import { Search } from './app/pages/portal/search';
+import { AppLayoutForEditStoryline } from './app/layout/component/Storyline/app.layout.for.EditStoryline';
+import { EditStoryline } from './app/pages/functions/Storyline/EditStoryline';
+import { StorylineList } from './app/pages/functions/Storyline/StorylineList';
+import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
 
 export const appRoutes: Routes = [
     {
@@ -19,7 +23,8 @@ export const appRoutes: Routes = [
         children: [
             { path: '', component: Dashboard },
             { path: 'search', component: Search },
-            { path: 'userinfo', component: UserInfo }
+            { path: 'userinfo', component: UserInfo },
+            { path: 'Storyline', component: StorylineList }
         ]
     },
     {
@@ -51,6 +56,22 @@ export const appRoutes: Routes = [
         path: 'details',
         component: AppLayoutForUserinfo,
         loadChildren: () => import('./app/pages/details/details.routes')
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForEditStoryline,
+        children: [
+            { path: 'editStoryline/:id', component: EditStoryline },
+            { path: 'editStoryline', redirectTo: 'StorylineList' }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForViewStoryline,
+        children: [
+            { path: 'ViewStoryline/:id', component: EditStoryline },
+            { path: 'ViewStoryline', redirectTo: 'StorylineList' }
+        ]
     },
     { path: '**', redirectTo: '/notfound' }
 ];

@@ -1,19 +1,21 @@
-import {Component, Renderer2, ViewChild} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {NavigationEnd, Router, RouterModule} from '@angular/router';
-import {filter, Subscription} from 'rxjs';
-import {AppFooter} from './app.footer';
-import {LayoutService} from '../service/layout.service';
-import {AppTopbarForPortal} from "./app.topbar.forPortal";
+import { Component, Renderer2, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { filter, Subscription } from 'rxjs';
+import { AppTopbar } from '../app.topbar';
+import { AppSidebar } from './app.sidebar.for.EditStoryline';
+import { AppFooter } from '../app.footer';
+import { LayoutService } from '../../service/layout.service';
 
 @Component({
     selector: 'app-layout',
     standalone: true,
-    imports: [CommonModule, AppTopbarForPortal, RouterModule, AppFooter],
+    imports: [CommonModule, AppTopbar, AppSidebar, RouterModule, AppFooter],
     template: `
         <div class="layout-wrapper" [ngClass]="containerClass">
             <app-topbar></app-topbar>
-            <div class="layout-main-container" style="margin-left: 0;">
+            <app-sidebar></app-sidebar>
+            <div class="layout-main-container">
                 <div class="layout-main">
                     <router-outlet></router-outlet>
                 </div>
@@ -22,13 +24,14 @@ import {AppTopbarForPortal} from "./app.topbar.forPortal";
             <div class="layout-mask animate-fadein"></div>
         </div> `
 })
-
-export class AppLayoutOnlyAppTopbar {
+export class AppLayoutForViewStoryline {
     overlayMenuOpenSubscription: Subscription;
 
     menuOutsideClickListener: any;
 
-    @ViewChild(AppTopbarForPortal) appTopBar!: AppTopbarForPortal;
+    @ViewChild(AppSidebar) appSidebar!: AppSidebar;
+
+    @ViewChild(AppTopbar) appTopbar!: AppTopbar;
 
     constructor(
         public layoutService: LayoutService,
@@ -112,4 +115,3 @@ export class AppLayoutOnlyAppTopbar {
         }
     }
 }
-

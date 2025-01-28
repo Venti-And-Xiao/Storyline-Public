@@ -1,12 +1,12 @@
-import {Component, HostBinding, Input} from '@angular/core';
-import {NavigationEnd, Router, RouterModule} from '@angular/router';
-import {animate, state, style, transition, trigger} from '@angular/animations';
-import {Subscription} from 'rxjs';
-import {filter} from 'rxjs/operators';
-import {CommonModule} from '@angular/common';
-import {RippleModule} from 'primeng/ripple';
-import {MenuItem} from 'primeng/api';
-import {LayoutService} from '../service/layout.service';
+import { Component, HostBinding, Input } from '@angular/core';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { animate, state, style, transition, trigger } from '@angular/animations';
+import { Subscription } from 'rxjs';
+import { filter } from 'rxjs/operators';
+import { CommonModule } from '@angular/common';
+import { RippleModule } from 'primeng/ripple';
+import { MenuItem } from 'primeng/api';
+import { LayoutService } from '../../service/layout.service';
 
 @Component({
     // eslint-disable-next-line @angular-eslint/component-selector
@@ -131,7 +131,7 @@ export class AppMenuitem {
         });
 
         if (activeRoute) {
-            this.layoutService.onMenuStateChange({key: this.key, routeEvent: true});
+            this.layoutService.onMenuStateChange({ key: this.key, routeEvent: true });
         }
     }
 
@@ -144,7 +144,7 @@ export class AppMenuitem {
 
         // execute command
         if (this.item.command) {
-            this.item.command({originalEvent: event, item: this.item});
+            this.item.command({ originalEvent: event, item: this.item });
         }
 
         // toggle active state
@@ -152,7 +152,7 @@ export class AppMenuitem {
             this.active = !this.active;
         }
 
-        this.layoutService.onMenuStateChange({key: this.key});
+        this.layoutService.onMenuStateChange({ key: this.key });
     }
 
     get submenuAnimation() {

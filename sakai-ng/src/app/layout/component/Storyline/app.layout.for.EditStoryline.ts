@@ -1,11 +1,11 @@
-import {Component, Renderer2, ViewChild} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {NavigationEnd, Router, RouterModule} from '@angular/router';
-import {filter, Subscription} from 'rxjs';
-import {AppTopbar} from './app.topbar';
-import {AppSidebar} from './app.sidebar.for.userinfo';
-import {AppFooter} from './app.footer';
-import {LayoutService} from '../service/layout.service';
+import { Component, Renderer2, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { filter, Subscription } from 'rxjs';
+import { AppTopbar } from '../app.topbar';
+import { AppSidebar } from './app.sidebar.for.EditStoryline';
+import { AppFooter } from '../app.footer';
+import { LayoutService } from '../../service/layout.service';
 
 @Component({
     selector: 'app-layout',
@@ -24,7 +24,7 @@ import {LayoutService} from '../service/layout.service';
             <div class="layout-mask animate-fadein"></div>
         </div> `
 })
-export class AppLayoutForUserinfo {
+export class AppLayoutForEditStoryline {
     overlayMenuOpenSubscription: Subscription;
 
     menuOutsideClickListener: any;

@@ -21,14 +21,21 @@ import { visible } from 'ansi-colors';
                             <img src="{{avatar}}" alt="avatar" style="width: 6rem; height: 6rem; border-radius: 50%;">
                             <div class="flex flex-col gap-2">
                                 <div style="height:0.5rem;"></div>
-                                <span class="text-lg">{{ name }}</span>
+                                <div class="flex gap-2 items-center">
+                                    <span class="text-lg">{{ name }}</span>
+                                    <i class="pi pi-verified" style="color: #2e78cc;" *ngIf="role === '导演'"></i>
+                                </div>
                                 <span class="text-base text-gray-400">
-                                    {{ role }}
-                                    <i class="pi pi-fw pi-verified" style="color: #2e78cc;"></i>
+                                    <i class="pi pi-fw pi-venus" style="color: var(--primary-color);"
+                                       *ngIf="sex === '女'"></i>
+                                    <i class="pi pi-fw pi-mars" style="color: var(--primary-color);"
+                                       *ngIf="sex === '男'"></i>
+                                    <i class="pi pi-question" style="color: var(--primary-color);"
+                                       *ngIf="sex === '未知' || sex === '' || sex === null"></i>
                                 </span>
                             </div>
                         </div>
-                        <div class="flex items-center">
+                        <div class=" flex items-center">
                             <button pButton pRipple type="button" label="编辑个人信息" icon="pi pi-pencil"
                                     class="w-full p-button" (click)="editUserInfo()" *ngIf="userId === yourId">
                             </button>
@@ -79,6 +86,8 @@ export class AppMenu implements AfterViewInit {
     phone: string = '123456789';
     wechat: string = 'wechat123';
 
+    sex: string = '未知';
+
     isFollowed: boolean = false;
 
     yourId: string | null = null;
@@ -116,9 +125,6 @@ export class AppMenu implements AfterViewInit {
                 window.location.href = '/login';
             }
         });
-    }
-
-    ngAfterViewInit(): void {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
             method: 'GET',
             headers: {
@@ -128,14 +134,19 @@ export class AppMenu implements AfterViewInit {
         }).then(response => response.json()).then(data => {
             this.avatar = data.avatar;
             this.name = data.name;
-            this.role = data.role;
+            this.role = '导演';
             this.QQ = data.QQ;
             this.email = data.email;
             this.phone = data.phone;
             this.wechat = data.wechat;
+            this.sex = data.sex;
         }).catch(error => {
             console.error('Error:', error);
         });
+    }
+
+    ngAfterViewInit(): void {
+
     }
 
     editUserInfo() {
