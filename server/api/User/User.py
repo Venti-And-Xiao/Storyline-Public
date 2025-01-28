@@ -306,3 +306,58 @@ def SearchUser():
             'avatar': i[4]
         })
     return jsonify({'status': 'success', 'result': result})
+
+
+@user.route('/api/user/follow', methods=['GET'])
+def follow():
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    uid = request.args.get('uid')
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 1:
+        currentUid = resultSet[0][1]
+        sql.executeUpdate(
+            "insert into followingAndFollower (followingUid, FollowerUid) values (" + str(currentUid) + ", " + str(
+                uid) + ")")
+        return jsonify({'status': 'success', 'message': '关注成功'})
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/unfollow', methods=['GET'])
+def unfollow():
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    uid = request.args.get('uid')
+    resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 1:
+        currentUid = resultSet[0][1]
+        sql.executeUpdate(
+            "delete from followingAndFollower where followingUid = " + str(currentUid) + " and FollowerUid = " + str(
+                uid))
+        return jsonify({'status': 'success', 'message': '取消关注成功'})
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/getFollowing', methods=['GET'])
+def getFollowing():
+    FollowerUid = request.args.get('uid')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is not None and len(Cookies) > 0:
+        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
+        if len(resultSet) == 1:
+            FollowingUid = resultSet[0][1]
+            resultSet = sql.executeQuery(
+                "select * from followingAndFollower where followingUid = " + str(
+                    FollowingUid) + " and FollowerUid = " + str(FollowerUid))
+            if len(resultSet) > 0:
+                return jsonify({'status': 'success', 'result': True})
+            else:
+                return jsonify({'status': 'success', 'result': False})
+    return jsonify({'status': 'failed', 'message': '未登录'})
