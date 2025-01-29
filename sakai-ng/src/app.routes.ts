@@ -15,6 +15,7 @@ import { AppLayoutForEditStoryline } from './app/layout/component/Storyline/app.
 import { EditStoryline } from './app/pages/functions/Storyline/EditStoryline';
 import { StorylineList } from './app/pages/functions/Storyline/StorylineList';
 import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
+import { UserInfoUserIndex } from './app/pages/auth/userInfo.userIndex';
 
 export const appRoutes: Routes = [
     {
@@ -24,7 +25,8 @@ export const appRoutes: Routes = [
             { path: '', component: Dashboard },
             { path: 'search', component: Search },
             { path: 'userinfo', component: UserInfo },
-            { path: 'Storyline', component: StorylineList }
+            { path: 'Storyline', component: StorylineList },
+            { path: 'userinfoUserIndex', component: UserInfoUserIndex }
         ]
     },
     {

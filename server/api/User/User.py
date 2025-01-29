@@ -133,9 +133,10 @@ def getUserInfo():
             'email': resultSet[0][6],
             'sex': resultSet[0][7],
             'age': resultSet[0][8],
-            'signature': resultSet[0][9],
+            'introduce': resultSet[0][9],
             'QQ': resultSet[0][10],
-            'wechat': resultSet[0][11]
+            'wechat': resultSet[0][11],
+            'location': resultSet[0][13]
         })
     else:
         return jsonify({
@@ -151,6 +152,7 @@ def getUserInfo():
             'signature': 'unknown',
             'QQ': 'unknown',
             'wechat': 'unknown',
+            'location': 'unknown'
         })
 
 
@@ -360,4 +362,19 @@ def getFollowing():
                 return jsonify({'status': 'success', 'result': True})
             else:
                 return jsonify({'status': 'success', 'result': False})
+    return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/saveIntroduce', methods=['POST'])
+def updateOtherThings():
+    data = request.get_json()
+    introduce = data.get('introduce')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is not None and len(Cookies) > 0:
+        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
+        if len(resultSet) == 1:
+            currentUid = resultSet[0][1]
+            sql.executeUpdate("update users set introduce = '" + introduce + "' where uid = " + str(currentUid))
+            return jsonify({'status': 'success', 'message': '更新成功'})
     return jsonify({'status': 'failed', 'message': '未登录'})

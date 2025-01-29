@@ -23,6 +23,7 @@
         "@primeng/themes": "^19.0.5",
         "chart.js": "4.4.2",
         "js-md5": "^0.8.3",
+        "marked": "^15.0.6",
         "primeclt": "^0.1.5",
         "primeicons": "^7.0.0",
         "primeng": "^19.0.5",
