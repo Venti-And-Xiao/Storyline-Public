@@ -281,12 +281,13 @@ def saveUserInfo():
     avatar = data.get('avatar')
     QQ = data.get('QQ')
     WeChat = data.get('WeChat')
+    location = data.get('location')
     resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         currentUid = resultSet[0][1]
         sql.executeUpdate(
             "update users set name = '" + name + "', phone = '" + phone + "', email = '" + email + "', sex = '" + sex + "', age = " + str(
-                age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "' where uid = " + str(
+                age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "', location = '" + location + "' where uid = " + str(
                 currentUid))
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:

@@ -1,10 +1,10 @@
-import {AfterViewInit, Component} from '@angular/core';
-import {Button, ButtonModule} from "primeng/button";
-import {InputText} from "primeng/inputtext";
-import {Select} from "primeng/select";
-import {FormsModule} from "@angular/forms";
-import {RouterLink} from "@angular/router";
-import {DialogModule} from "primeng/dialog";
+import { AfterViewInit, Component } from '@angular/core';
+import { Button, ButtonModule } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { DialogModule } from 'primeng/dialog';
 
 @Component({
     selector: 'app-userInfo',
@@ -25,14 +25,14 @@ import {DialogModule} from "primeng/dialog";
                 <span>{{ message }}</span>
                 <div id="inputPasswordPlace" class="flex flex-col gap-2">
                     <label for="password">密码</label>
-                    <input pInputText type="password"/>
+                    <input pInputText type="password" />
                     <label for="password">确认密码</label>
-                    <input pInputText type="password"/>
+                    <input pInputText type="password" />
                 </div>
                 <div class="flex gap-4">
-                    <p-button label="确定" icon="pi pi-check" (onClick)="deleteUserWindowDisplay = false"/>
+                    <p-button label="确定" icon="pi pi-check" (onClick)="deleteUserWindowDisplay = false" />
                     <p-button label="取消" icon="pi pi-times" (onClick)="deleteUserWindowDisplay = false"
-                              class="p-button-text"/>
+                              class="p-button-text" />
                 </div>
             </div>
         </p-dialog>
@@ -41,14 +41,14 @@ import {DialogModule} from "primeng/dialog";
             <div class="flex flex-col gap-4">
                 <span>{{ message }}</span>
                 <div class="flex gap-4">
-                    <p-button label="确定" icon="pi pi-check" (onClick)="msgWindow = false"/>
+                    <p-button label="确定" icon="pi pi-check" (onClick)="msgWindow = false" />
                 </div>
             </div>
         </p-dialog>
 
         <div class="card flex gap-4">
             <div>
-                <img [src]="avatar" alt="avatar" class="rounded-full w-24 h-24"/>
+                <img [src]="avatar" alt="avatar" class="rounded-full w-24 h-24" />
             </div>
             <div class="flex flex-col gap-4">
                 <div class="text-xl"></div>
@@ -79,14 +79,20 @@ import {DialogModule} from "primeng/dialog";
                     <input pInputText id="age1" type="text" [(ngModel)]=age/>
                 </div>
             </div>
-            <div class="flex flex-col gap-2 w-full">
-                <label for="avatar1">头像</label>
-                <input pInputText id="avatar1" type="text" [(ngModel)]=avatar/>
+            <div class="flex gap-4 w-full">
+                <div class="flex flex-col gap-2 w-full">
+                    <label for="age1">所处地址</label>
+                    <input pInputText id="age1" type="text" [(ngModel)]=location/>
+                </div>
+                <div class="flex flex-col gap-2 w-full">
+                    <label for="avatar1">头像</label>
+                    <input pInputText id="avatar1" type="text" [(ngModel)]=avatar/>
+                </div>
             </div>
             <div class="flex gap-4">
                 <p-button label="保存" severity="success" (onClick)="saveUserInfo()"
-                          [routerLink]="['/dashboard/userinfo']"/>
-                <p-button label="取消" severity="warn"/>
+                          [routerLink]="['/dashboard/userinfo']" />
+                <p-button label="取消" severity="warn" />
             </div>
         </div>
         <div class="card flex flex-col gap-4">
@@ -113,8 +119,8 @@ import {DialogModule} from "primeng/dialog";
             </div>
             <div class="flex gap-4">
                 <p-button label="保存" severity="success" (onClick)="saveUserInfo()"
-                          [routerLink]="['/dashboard/userinfo']"/>
-                <p-button label="取消" severity="warn"/>
+                          [routerLink]="['/dashboard/userinfo']" />
+                <p-button label="取消" severity="warn" />
             </div>
         </div>
 
@@ -122,14 +128,14 @@ import {DialogModule} from "primeng/dialog";
         <div class="card flex flex-col gap-4">
             <div class="font-semibold text-xl">用户安全</div>
             <div class="flex gap-4 w-full">
-                <p-button label="修改密码" severity="success"/>
-                <p-button label="登出" severity="warn" (onClick)="logout()"/>
+                <p-button label="修改密码" severity="success" />
+                <p-button label="登出" severity="warn" (onClick)="logout()" />
             </div>
         </div>
 
         <div class="card flex flex-col gap-4">
             <div class="font-semibold text-xl">危险区域</div>
-            <p-button label="删除账号" severity="danger" (onClick)="deleteUser()"/>
+            <p-button label="删除账号" severity="danger" (onClick)="deleteUser()" />
         </div>
     `
 })
@@ -146,6 +152,7 @@ export class UserInfo implements AfterViewInit {
     deleteUserWindowDisplay: boolean = false;
     message: String = '';
     msgWindow: boolean = false;
+    location: string = '';
 
     ngAfterViewInit(): void {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
@@ -164,9 +171,10 @@ export class UserInfo implements AfterViewInit {
             this.sex = data.sex;
             this.age = data.age;
             this.avatar = data.avatar;
+            this.location = data.location;
         }).catch(error => {
             console.error('Error:', error);
-        })
+        });
     }
 
     saveUserInfo() {
@@ -184,7 +192,8 @@ export class UserInfo implements AfterViewInit {
                 QQ: this.QQ,
                 sex: this.sex,
                 age: this.age,
-                avatar: this.avatar
+                avatar: this.avatar,
+                location: this.location
             })
         }).then(response => response.json()).then(data => {
             console.log('Success:', data);
@@ -212,7 +221,7 @@ export class UserInfo implements AfterViewInit {
             }
         }).catch(error => {
             console.error('Error:', error);
-        })
+        });
     }
 
     deleteUser() {

@@ -29,7 +29,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
     ],
     template: `
         <p-dialog header="消息" [(visible)]="msgWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '30vw', height: '40vh'}">
+                  [style]="{width: '30vw', height: '15vh'}">
             <div class="flex flex-col gap-4">
                 <span>{{ message }}</span>
             </div>
