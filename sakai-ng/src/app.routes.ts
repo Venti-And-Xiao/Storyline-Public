@@ -13,9 +13,10 @@ import { Empty } from './app/pages/empty/empty';
 import { Search } from './app/pages/portal/search';
 import { AppLayoutForEditStoryline } from './app/layout/component/Storyline/app.layout.for.EditStoryline';
 import { EditStoryline } from './app/pages/functions/Storyline/EditStoryline';
-import { StorylineList } from './app/pages/functions/Storyline/StorylineList';
+import { StorylineList } from './app/pages/dashboard/StorylineList';
 import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
 import { UserInfoUserIndex } from './app/pages/auth/userInfo.userIndex';
+import { ScriptList } from './app/pages/dashboard/ScriptList';
 
 export const appRoutes: Routes = [
     {
@@ -24,8 +25,17 @@ export const appRoutes: Routes = [
         children: [
             { path: '', component: Dashboard },
             { path: 'search', component: Search },
-            { path: 'userinfo', component: UserInfo },
             { path: 'Storyline', component: StorylineList },
+            { path: 'StorylineList', component: StorylineList },
+            { path: 'ScriptList', component: ScriptList }
+        ]
+    },
+    {
+        path: 'usr',
+        component: AppLayout,
+        children: [
+            { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+            { path: 'userinfo', component: UserInfo },
             { path: 'userinfoUserIndex', component: UserInfoUserIndex }
         ]
     },
