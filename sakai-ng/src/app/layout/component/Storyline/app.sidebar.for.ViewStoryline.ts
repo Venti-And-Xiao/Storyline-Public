@@ -1,16 +1,16 @@
 import { Component, ElementRef } from '@angular/core';
-import { AppMenuForEditStoryline } from './app.menu.for.EditStoryline';
+import { AppMenuForViewStoryline } from './app.menu.for.ViewStoryline';
 
 @Component({
     selector: 'app-sidebar',
     standalone: true,
-    imports: [AppMenuForEditStoryline],
+    imports: [AppMenuForViewStoryline],
     template: `
         <div class="layout-sidebar">
             <app-Storyline-menu></app-Storyline-menu>
         </div>`
 })
-export class AppSidebar {
+export class AppSidebarViewStoryline {
     constructor(public el: ElementRef) {
     }
 }

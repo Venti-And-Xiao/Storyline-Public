@@ -70,7 +70,7 @@ import { LayoutService } from '../../service/layout.service';
     ],
     providers: [LayoutService]
 })
-export class AppMenuitem {
+export class AppMenuitemEditStoryline {
     @Input() item!: MenuItem;
 
     @Input() index!: number;

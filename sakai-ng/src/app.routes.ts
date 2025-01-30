@@ -63,16 +63,14 @@ export const appRoutes: Routes = [
         path: 'functions',
         component: AppLayoutForEditStoryline,
         children: [
-            { path: 'editStoryline/:id', component: EditStoryline },
-            { path: 'editStoryline', redirectTo: 'StorylineList' }
+            { path: 'editStoryline', component: EditStoryline }
         ]
     },
     {
         path: 'functions',
         component: AppLayoutForViewStoryline,
         children: [
-            { path: 'ViewStoryline/:id', component: EditStoryline },
-            { path: 'ViewStoryline', redirectTo: 'StorylineList' }
+            { path: 'ViewStoryline', component: EditStoryline }
         ]
     },
     { path: '**', redirectTo: '/notfound' }

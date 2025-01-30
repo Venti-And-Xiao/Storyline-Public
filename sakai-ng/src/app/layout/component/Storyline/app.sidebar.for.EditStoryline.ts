@@ -10,7 +10,7 @@ import { AppMenuForEditStoryline } from './app.menu.for.EditStoryline';
             <app-Storyline-menu></app-Storyline-menu>
         </div>`
 })
-export class AppSidebar {
+export class AppSidebarEditStoryline {
     constructor(public el: ElementRef) {
     }
 }

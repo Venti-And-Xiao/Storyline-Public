@@ -1,13 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
-import { AppMenuitem } from '../app.menuitem';
+import { AppMenuitemViewStoryline } from './app.menuitem.for.ViewStoryline';
 
 @Component({
     selector: 'app-Storyline-menu',
     standalone: true,
-    imports: [CommonModule, AppMenuitem, RouterModule],
+    imports: [CommonModule, AppMenuitemViewStoryline, RouterModule],
     template: `
         <ul class="layout-menu">
             <ng-container *ngFor="let item of model; let i = index">
@@ -16,10 +16,16 @@ import { AppMenuitem } from '../app.menuitem';
             </ng-container>
         </ul> `
 })
-export class AppMenuForEditStoryline {
+export class AppMenuForViewStoryline implements OnInit {
     model: MenuItem[] = [];
 
+    storylineId: string | null = null;
+
+    constructor(private route: ActivatedRoute) {
+    }
+
     ngOnInit() {
+        this.storylineId = this.route.snapshot.queryParams['id'];
         this.model = [
             {
                 label: '特别操作',
@@ -28,17 +34,19 @@ export class AppMenuForEditStoryline {
                         label: '返回到用户面板',
                         icon: 'pi pi-fw pi-home',
                         routerLink: ['/dashboard']
+                    },
+                    {
+                        label: '编辑故事线',
+                        icon: 'pi pi-fw pi-pencil',
+                        routerLink: ['/functions/editStoryline'],
+                        queryParams: { id: this.storylineId }
                     }
                 ]
             },
             {
                 label: '故事线',
                 items: [
-                    { label: '故事线信息', icon: 'pi pi-fw pi-align-right' },
-                    { label: '添加故事结点', icon: 'pi pi-fw pi-plus' },
-                    { label: '预览故事线', icon: 'pi pi-fw pi-eye' },
-                    { label: '保存故事线', icon: 'pi pi-fw pi-save' },
-                    { label: '删除故事线', icon: 'pi pi-fw pi-trash' }
+                    { label: '故事线信息', icon: 'pi pi-fw pi-align-right' }
                 ]
             }
         ];

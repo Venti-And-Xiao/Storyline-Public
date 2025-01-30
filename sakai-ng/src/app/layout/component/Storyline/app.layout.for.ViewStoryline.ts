@@ -3,14 +3,14 @@ import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { AppTopbar } from '../app.topbar';
-import { AppSidebar } from './app.sidebar.for.EditStoryline';
+import { AppSidebarViewStoryline } from './app.sidebar.for.ViewStoryline';
 import { AppFooter } from '../app.footer';
 import { LayoutService } from '../../service/layout.service';
 
 @Component({
     selector: 'app-layout',
     standalone: true,
-    imports: [CommonModule, AppTopbar, AppSidebar, RouterModule, AppFooter],
+    imports: [CommonModule, AppTopbar, AppSidebarViewStoryline, RouterModule, AppFooter],
     template: `
         <div class="layout-wrapper" [ngClass]="containerClass">
             <app-topbar></app-topbar>
@@ -29,7 +29,7 @@ export class AppLayoutForViewStoryline {
 
     menuOutsideClickListener: any;
 
-    @ViewChild(AppSidebar) appSidebar!: AppSidebar;
+    @ViewChild(AppSidebarViewStoryline) appSidebar!: AppSidebarViewStoryline;
 
     @ViewChild(AppTopbar) appTopbar!: AppTopbar;
 

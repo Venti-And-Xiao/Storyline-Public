@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { marked } from 'marked';
+// @ts-ignore
 import { Base64 } from '../../../base64';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
