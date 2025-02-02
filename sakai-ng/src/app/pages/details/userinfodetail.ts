@@ -13,7 +13,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
     standalone: true,
     template: `
         <div class="card">
-            <div [innerHTML]="introduce"></div>
+            <div [innerHTML]="introduce" style="font-family: Consolas, 'Microsoft YaHei UI';"></div>
         </div>
     `
 })
