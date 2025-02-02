@@ -2,7 +2,7 @@ import { Component, Renderer2, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
-import { AppTopbar } from '../../app.topbar';
+import { AppTopbarForPortal } from '../app.topbar.forPortal';
 import { AppSidebar } from './app.sidebar.for.userinfo';
 import { AppFooter } from '../../app.footer';
 import { LayoutService } from '../../../service/layout.service';
@@ -10,7 +10,7 @@ import { LayoutService } from '../../../service/layout.service';
 @Component({
     selector: 'app-layout',
     standalone: true,
-    imports: [CommonModule, AppTopbar, AppSidebar, RouterModule, AppFooter],
+    imports: [CommonModule, AppTopbarForPortal, AppSidebar, RouterModule, AppFooter],
     template: `
         <div class="layout-wrapper" [ngClass]="containerClass">
             <app-topbar></app-topbar>
@@ -31,7 +31,7 @@ export class AppLayoutForUserinfo {
 
     @ViewChild(AppSidebar) appSidebar!: AppSidebar;
 
-    @ViewChild(AppTopbar) appTopbar!: AppTopbar;
+    @ViewChild(AppTopbarForPortal) appTopbar!: AppTopbarForPortal;
 
     constructor(
         public layoutService: LayoutService,

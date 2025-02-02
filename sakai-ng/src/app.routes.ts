@@ -17,6 +17,7 @@ import { StorylineList } from './app/pages/dashboard/StorylineList';
 import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
 import { UserInfoUserIndex } from './app/pages/auth/userInfo.userIndex';
 import { ScriptList } from './app/pages/dashboard/ScriptList';
+import { StoryboardList } from './app/pages/dashboard/StoryboardList';
 
 export const appRoutes: Routes = [
     {
@@ -27,7 +28,8 @@ export const appRoutes: Routes = [
             { path: 'search', component: Search },
             { path: 'Storyline', component: StorylineList },
             { path: 'StorylineList', component: StorylineList },
-            { path: 'ScriptList', component: ScriptList }
+            { path: 'ScriptList', component: ScriptList },
+            { path: 'StoryboardList', component: StoryboardList }
         ]
     },
     {
@@ -39,6 +41,16 @@ export const appRoutes: Routes = [
             { path: 'userinfoUserIndex', component: UserInfoUserIndex }
         ]
     },
+    // {
+    //     path: 'team',
+    //     component: AppLayout,
+    //     children: [
+    //         { path: '' },
+    //         { path: 'manageTeams' },
+    //         { path: 'createATeam' },
+    //         { path: 'modifyATeam' }
+    //     ]
+    // },
     {
         path: 'portal',
         component: AppLayoutOnlyAppTopbar,

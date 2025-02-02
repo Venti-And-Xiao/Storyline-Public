@@ -39,6 +39,7 @@ import { LayoutService } from '../../service/layout.service';
             </div>
 
             <div class="flex">
+                <div style="width: 1em"></div>
                 <a routerLink="/portal">
                     <span>首页</span>
                 </a>
@@ -91,12 +92,14 @@ import { LayoutService } from '../../service/layout.service';
                             <i class="pi pi-inbox"></i>
                             <span>Messages</span>
                         </button>
-                        <button type="button" class="layout-topbar-action">
-                            <a routerLink="/dashboard">
-                                <img alt="avatar"
-                                     style="width: 2.3rem; height: 2.3rem; border-radius: 50%;" #avatarImg />
-                                <span>Profile</span>
-                            </a>
+                        <button type="button" class="layout-topbar-action" (click)="GoToDashboard()">
+                            <i class="pi pi-cog"></i>
+                            <span>Settings</span>
+                        </button>
+                        <button type=" button" class="layout-topbar-action" (click)="GoToProfile()">
+                            <img alt="avatar"
+                                 style="width: 2.3rem; height: 2.3rem; border-radius: 50%;" #avatarImg />
+                            <span>Profile</span>
                         </button>
                     </div>
                 </div>
@@ -109,8 +112,20 @@ export class AppTopbarForPortal implements AfterViewInit {
     items!: MenuItem[];
 
     avatar: string = 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg';
+    yourId: string | undefined;
 
     ngAfterViewInit() {
+        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.yourId = data.uid.toString();
+        }).catch(error => {
+            console.error('Error:', error);
+        });
         fetch('http://127.0.0.1:5000/api/user/avatar', {
             method: 'GET',
             headers: {
@@ -137,5 +152,13 @@ export class AppTopbarForPortal implements AfterViewInit {
 
     openSearch() {
         window.location.href = 'portal/search';
+    }
+
+    GoToProfile() {
+        window.location.href = 'details/UsrDetail?userId=' + this.yourId;
+    }
+
+    GoToDashboard() {
+        window.location.href = 'dashboard';
     }
 }
