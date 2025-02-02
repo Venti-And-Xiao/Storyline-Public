@@ -39,7 +39,7 @@ import { DataView } from 'primeng/dataview';
                 <p-button label="导入剧本" icon="pi pi-upload" pc355></p-button>
             </div>
             <div style="height: 10px"></div>
-            <p-dataview [value]="scripts" [layout]="layout">
+            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
 
                 <ng-template #grid let-items>
                     <div class="grid grid-cols-12 gap-4">
