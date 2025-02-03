@@ -58,7 +58,7 @@ interface expandedRows {
                    [(ngModel)]="searchUser1" style="width: 30rem;" id="searchUser1">
             <p-button label="Search" icon="pi pi-search" (onClick)="searchUserGo($event)"></p-button>
         </div>
-        <div class="card flex flex-col gap-4">
+        <div class="card flex flex-col gap-4" id="resTable" style="display: none;">
             <div class="font-semibold text-xl">搜索结果</div>
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
                      [responsive]="true" [scrollable]="true">
@@ -96,7 +96,11 @@ export class Search {
     message: string = '';
     userOptions = [
         { label: '用户', value: 'user' },
-        { label: '剧组', value: 'crew' }
+        { label: '剧组', value: 'crew' },
+        { label: '我的灵感集', value: 'myIdea' },
+        { label: '我的故事线', value: 'myStoryline' },
+        { label: '我的剧本', value: 'myScript' },
+        { label: '我的分镜', value: 'myStoryboard' }
     ];
     selectedItem: any = 'user';
     msgWindow: boolean | WritableSignal<boolean> = false;
@@ -113,6 +117,8 @@ export class Search {
     }
 
     searchUserGo(event: any) {
+        // @ts-ignore
+        document.getElementById('resTable').style.display = 'block';
         if (this.selectedItem === 'user') {
             // @ts-ignore
             this.searchUser1 = document.getElementById('searchUser1').value;
