@@ -41,7 +41,7 @@ export class AppMenu {
                 icon: 'pi pi-fw pi-briefcase',
                 routerLink: ['/pages'],
                 items: [
-                    { label: '查看故事线', icon: 'pi pi-fw pi-align-right', routerLink: ['/documentation'] },
+                    { label: '查看故事线', icon: 'pi pi-fw pi-align-right', routerLink: ['/dashboard/StorylineList'] },
                     { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                 ]
             },
@@ -51,7 +51,7 @@ export class AppMenu {
                     {
                         label: '查看剧本',
                         icon: 'pi pi-fw pi-list',
-                        routerLink: ['/documentation']
+                        routerLink: ['/dashboard/ScriptList']
                     },
                     {
                         label: '回收站',
@@ -66,7 +66,7 @@ export class AppMenu {
                     {
                         label: '查看分镜',
                         icon: 'pi pi-fw pi-table',
-                        routerLink: ['/documentation']
+                        routerLink: ['/dashboard/StoryboardList']
                     },
                     {
                         label: '回收站',
@@ -79,8 +79,8 @@ export class AppMenu {
                 label: '剧组',
                 routerLink: ['/pages'],
                 items: [
-                    { label: '查看剧组', icon: 'pi pi-fw pi-users', routerLink: ['/documentation'] },
-                    { label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/documentation'] },
+                    { label: '查看剧组', icon: 'pi pi-fw pi-users', routerLink: ['/dashboard/GroupList'] },
+                    { label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/dashboard/MangeGroup'] },
                     { label: '历史记录', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                 ]
             },
@@ -89,9 +89,9 @@ export class AppMenu {
                 icon: 'pi pi-fw pi-user',
                 routerLink: ['/dashboard'],
                 items: [
-                    { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/dashboard/userinfo'] },
-                    { label: '编辑个人主页', icon: 'pi pi-fw pi-pencil', routerLink: ['/dashboard/userinfoUserIndex'] },
-                    { label: '个人职业资质申请', icon: 'pi pi-fw pi-check', routerLink: ['/documentation'] }
+                    { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                    { label: '编辑个人主页', icon: 'pi pi-fw pi-pencil', routerLink: ['/usr/userinfoUserIndex'] },
+                    { label: '个人职业资质申请', icon: 'pi pi-fw pi-check', routerLink: ['/usr/userVerify'] }
                 ]
             },
             {
