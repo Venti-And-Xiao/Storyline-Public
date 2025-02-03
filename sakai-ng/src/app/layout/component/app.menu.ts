@@ -25,7 +25,8 @@ export class AppMenu {
                 label: '首页',
                 items: [
                     { label: '面板', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
-                    { label: '搜索', icon: 'pi pi-fw pi-search', routerLink: ['/dashboard/search'] }
+                    { label: '搜索', icon: 'pi pi-fw pi-search', routerLink: ['/dashboard/search'] },
+                    { label: '返回门户', icon: 'pi pi-fw pi-arrow-left', routerLink: ['/portal'] }
                 ]
             },
             {
