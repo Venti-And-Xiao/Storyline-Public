@@ -65,6 +65,11 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <!-- 微信 -->
                 <input pInputText type="text" [(ngModel)]="WeChat" placeholder="微信" class="w-full" [required]="true">
             </div>
+            <div class="flex gap-4">
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearPersonInfo()"
+                          severity="danger"></p-button>
+            </div>
         </div>
 
         <div class="card flex gap-4 flex-col">
@@ -75,6 +80,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearWorkExperiencen()"
                           severity="danger"></p-button>
             </div>
@@ -88,6 +94,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearRepresentativeWork()"
                           severity="danger"></p-button>
             </div>
@@ -101,6 +108,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearEducationBackground()"
                           severity="danger"></p-button>
             </div>
@@ -110,7 +118,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">相关操作</div>
             <div class="flex gap-4">
                 <div class="flex gap-4">
-                    <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                    <p-button label="保存全部" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
                 </div>
                 <div class="flex gap-4">
                     <p-button label="提交" icon="pi pi-check" (click)="uploadApplication()"
@@ -166,6 +174,10 @@ export class UserVerify implements OnInit {
     }
 
     ngOnInit(): void {
-        
+
+    }
+
+    clearPersonInfo() {
+
     }
 }
