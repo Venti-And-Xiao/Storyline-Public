@@ -2,7 +2,6 @@ import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
-import { AppMenuitem } from './app.menuitem.for.userinfo';
 import { ButtonModule } from 'primeng/button';
 import { visible } from 'ansi-colors';
 
@@ -10,7 +9,7 @@ import { visible } from 'ansi-colors';
 @Component({
     selector: 'app-user-menu',
     standalone: true,
-    imports: [CommonModule, AppMenuitem, RouterModule, ButtonModule],
+    imports: [CommonModule, RouterModule, ButtonModule],
     template: `
         <ul class="layout-menu">
             <ng-container>

@@ -1,22 +1,20 @@
 import { AfterViewInit, Component } from '@angular/core';
 import { Button, ButtonModule } from 'primeng/button';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
+import { RouterLink } from '@angular/router';
+import { Select } from 'primeng/select';
 
 @Component({
     selector: 'app-userInfo',
     standalone: true,
     imports: [
         Button,
-        InputText,
-        Select,
         FormsModule,
         RouterLink,
         DialogModule,
-        ButtonModule
+        ButtonModule,
+        Select
     ],
     template: `
         <p-dialog header="删除账号" [(visible)]="deleteUserWindowDisplay" modal="modal" [responsive]="true"

@@ -1,9 +1,6 @@
 import { AfterViewInit, Component } from '@angular/core';
 import { Button, ButtonModule } from 'primeng/button';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { marked } from 'marked';
@@ -19,10 +16,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
     standalone: true,
     imports: [
         Button,
-        InputText,
-        Select,
         FormsModule,
-        RouterLink,
         DialogModule,
         ButtonModule,
         InputTextarea

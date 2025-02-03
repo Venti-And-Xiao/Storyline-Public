@@ -2,9 +2,7 @@ import { Component } from '@angular/core';
 import { Button } from 'primeng/button';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
-import { NgClass, NgForOf, NgStyle, NgTemplateOutlet } from '@angular/common';
-import { Carousel } from 'primeng/carousel';
-import { Tag } from 'primeng/tag';
+import { NgForOf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
 
 @Component({
@@ -15,17 +13,7 @@ import { DataView } from 'primeng/dataview';
         SelectButton,
         FormsModule,
         NgForOf,
-        NgTemplateOutlet,
-        Button,
-        Carousel,
-        Tag,
-        NgStyle,
-        Button,
-        DataView,
-        NgForOf,
-        SelectButton,
-        Tag,
-        NgClass
+        DataView
     ],
     template: `
         <div class="card">
