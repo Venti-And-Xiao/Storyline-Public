@@ -197,8 +197,12 @@ export class AppMenu implements AfterViewInit, OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            alert('关注成功');
-            window.location.reload();
+            if (data.status === 'success') {
+                alert('关注成功');
+                window.location.reload();
+            } else {
+                alert('关注失败');
+            }
         });
     }
 
