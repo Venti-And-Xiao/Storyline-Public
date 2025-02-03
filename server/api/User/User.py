@@ -1,6 +1,7 @@
 import hashlib
 from datetime import datetime, timedelta
 
+import pymysql
 import pytz
 from flask import Blueprint, request, jsonify
 from flask_cors import CORS
@@ -321,10 +322,13 @@ def follow():
     resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         currentUid = resultSet[0][1]
-        sql.executeUpdate(
-            "insert into followingAndFollower (followingUid, FollowerUid) values (" + str(currentUid) + ", " + str(
-                uid) + ")")
-        return jsonify({'status': 'success', 'message': '关注成功'})
+        try:
+            sql.executeUpdate(
+                "insert into followingAndFollower (followingUid, FollowerUid) values (" + str(currentUid) + ", " + str(
+                    uid) + ")")
+            return jsonify({'status': 'success', 'message': '关注成功'})
+        except pymysql.err.OperationalError as e:
+            return jsonify({'status': 'failed', 'message': '关注失败'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
 
