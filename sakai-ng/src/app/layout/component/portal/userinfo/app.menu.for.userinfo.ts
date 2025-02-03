@@ -1,4 +1,4 @@
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
@@ -101,7 +101,7 @@ import { visible } from 'ansi-colors';
         </ul>
     `
 })
-export class AppMenu implements AfterViewInit {
+export class AppMenu implements AfterViewInit, OnInit {
     model: MenuItem[] = [];
 
     avatar: string = 'https://tvax3.sinaimg.cn/large/008pCFvqgy1hxx54hnfiwj31jl1jldqf.jpg';
@@ -179,13 +179,17 @@ export class AppMenu implements AfterViewInit {
     }
 
     editUserInfo() {
-        window.location.href = '/dashboard/userinfo';
+        window.location.href = '/usr/userinfo';
     }
 
     protected readonly visible = visible;
 
 
     followUser() {
+        if (this.userId === this.yourId) {
+            alert('不能关注自己');
+            return;
+        }
         fetch('http://127.0.0.1:5000/api/user/follow?uid=' + this.userId, {
             method: 'GET',
             headers: {
@@ -199,6 +203,10 @@ export class AppMenu implements AfterViewInit {
     }
 
     unfollowUser() {
+        if (this.userId === this.yourId) {
+            alert('不能取消关注自己');
+            return;
+        }
         fetch('http://127.0.0.1:5000/api/user/unfollow?uid=' + this.userId, {
             method: 'GET',
             headers: {
