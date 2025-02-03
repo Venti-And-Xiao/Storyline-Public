@@ -31,9 +31,8 @@ import { DataView } from 'primeng/dataview';
         <div class="card">
             <div class="font-semibold text-xl mb-4">所有剧本</div>
             <div class="flex w-full gap-4 items-center">
-                <p-selectbutton [(ngModel)]="selectedOption"
-                                [options]="scriptOptions"
-                                (onChange)="showAllScripts($event)">
+                <p-selectbutton [(ngModel)]="selectedOption" ariaLabel="Select a script"
+                                [options]="scriptOptions" (onOptionClick)="processSelectionFunction($event)">
                 </p-selectbutton>
                 <p-button label="创建剧本" icon="pi pi-plus" pc355></p-button>
                 <p-button label="导入剧本" icon="pi pi-upload" pc355></p-button>
@@ -54,12 +53,10 @@ import { DataView } from 'primeng/dataview';
                                              [alt]="item.name" style="max-width: 300px" />
                                         <div class="absolute bg-black/70 rounded-border"
                                              [style]="{ left: '4px', top: '4px' }">
-                                            <p-tag [value]="item.inventoryStatus"
-                                            ></p-tag>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="pt-12">
+                                <div class="pt-6">
                                     <div class="flex flex-row justify-between items-start gap-2">
                                         <div>
                                             <span
@@ -68,7 +65,7 @@ import { DataView } from 'primeng/dataview';
                                         </div>
                                     </div>
                                 </div>
-                                <div class="flex flex-col gap-6 mt-6">
+                                <div class="flex flex-col gap-6 mt-2">
                                     <span class="text-2xl font-semibold">{{ item.name }}</span>
                                     <div class="flex gap-2 justify-end">
                                         <p-button icon=" pi pi-pencil
@@ -87,11 +84,12 @@ import { DataView } from 'primeng/dataview';
 })
 export class ScriptList {
     scriptOptions = [
-        { label: '所有剧本', value: 'all' },
-        { label: '个人剧本', value: 'personal' },
-        { label: '团队剧本', value: 'team' }
+        { label: '所有', value: 'all' },
+        { label: '个人', value: 'personal' },
+        { label: '团队', value: 'team' }
     ];
-    selectedOption = 'all';
+    selectedOption: string = 'all';
+    lastSelectedOption: string = 'all';
     scripts = [
         {
             name: '剧本1',
@@ -163,7 +161,7 @@ export class ScriptList {
 
     }
 
-    showAllScripts($event: SelectButtonChangeEvent) {
+    showAllScripts() {
 
     }
 
@@ -172,4 +170,25 @@ export class ScriptList {
     }
 
 
+    processSelectionFunction($event: SelectButtonChangeEvent) {
+        let selectedEvent = $event;
+        // @ts-ignore
+        let selectedOption = selectedEvent['option']['value'];
+
+        switch (selectedOption) {
+            case 'all':
+                this.showAllScripts();
+                this.selectedOption = 'all';
+                break;
+            case 'personal':
+                this.showPersonalScripts();
+                this.selectedOption = 'personal';
+                break;
+            case 'team':
+                this.showTeamScripts();
+                this.selectedOption = 'team';
+                break;
+        }
+        console.log('Selected option: ' + selectedOption);
+    }
 }

@@ -16,8 +16,11 @@ import { EditStoryline } from './app/pages/functions/Storyline/EditStoryline';
 import { StorylineList } from './app/pages/dashboard/StorylineList';
 import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
 import { UserInfoUserIndex } from './app/pages/auth/userInfo.userIndex';
-import { ScriptList } from './app/pages/dashboard/ScriptList';
-import { StoryboardList } from './app/pages/dashboard/StoryboardList';
+// @ts-ignore
+import { ScriptList } from './app/pages/dashboard/scriptList';
+// @ts-ignore
+import { StoryboardList } from './app/pages/dashboard/storyboardList';
+import { UserVerify } from './app/pages/auth/userVerify';
 
 export const appRoutes: Routes = [
     {
@@ -38,7 +41,8 @@ export const appRoutes: Routes = [
         children: [
             { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
             { path: 'userinfo', component: UserInfo },
-            { path: 'userinfoUserIndex', component: UserInfoUserIndex }
+            { path: 'userinfoUserIndex', component: UserInfoUserIndex },
+            { path: 'userVerify', component: UserVerify }
         ]
     },
     // {
