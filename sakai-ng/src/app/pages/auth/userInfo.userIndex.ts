@@ -37,17 +37,15 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col">
             <div class="font-semibold text-xl">个人介绍</div>
+            <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex">
-                <div class="flex flex-col gap-4 items-center">
+                <div class="auto-resize-div">
                     <textarea pInputTextarea type="text" [(ngModel)]="introduce" placeholder="个人介绍"
-                              style="height: 35rem; width: 35rem;"
+                              style="width: 100%; height: 100%;"
                               (ngModelChange)="transformIntroduce()"></textarea>
                 </div>
-                <div class="flex flex-col gap-4 items-center">
-                    <div pInputTextarea
-                         style="height: 35rem; overflow-y: auto; width: 35rem; border: 1px solid #e2e8f0; border-radius: 0.5rem;"
-                         [innerHTML]="ViewIntroduce"></div>
-                </div>
+                <div style="width: 1em"></div>
+                <div class="auto-resize-div" [innerHTML]="ViewIntroduce"></div>
             </div>
             <div class="flex gap-4">
                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
