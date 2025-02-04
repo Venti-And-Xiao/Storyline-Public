@@ -1,21 +1,24 @@
-import {AfterViewInit, Component} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {RouterModule} from '@angular/router';
-import {ButtonModule} from 'primeng/button';
-import {CheckboxModule} from 'primeng/checkbox';
-import {InputTextModule} from 'primeng/inputtext';
-import {PasswordModule} from 'primeng/password';
-import {RippleModule} from 'primeng/ripple';
-import {AppFloatingConfigurator} from '../../layout/component/app.floatingconfigurator';
-import {md5} from 'js-md5';
+import { AfterViewInit, Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { InputTextModule } from 'primeng/inputtext';
+import { PasswordModule } from 'primeng/password';
+import { RippleModule } from 'primeng/ripple';
+import { AppFloatingConfigurator } from '../../layout/component/app.floatingconfigurator';
+import { md5 } from 'js-md5';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 
 @Component({
     selector: 'app-register',
     standalone: true,
 
-    imports: [ButtonModule, CheckboxModule, InputTextModule, PasswordModule, FormsModule, RouterModule, RippleModule, AppFloatingConfigurator],
+    imports: [ButtonModule, CheckboxModule, InputTextModule, PasswordModule, FormsModule, RouterModule, RippleModule, AppFloatingConfigurator, ToastModule],
     template: `
-        <app-floating-configurator/>
+        <app-floating-configurator />
+        <p-toast />
         <div
             class="bg-surface-50 dark:bg-surface-950 flex items-center justify-center min-h-screen min-w-[100vw] overflow-hidden">
             <div class="flex flex-col items-center justify-center">
@@ -36,7 +39,7 @@ import {md5} from 'js-md5';
                                       y="8" width="54" height="11">
                                     <path
                                         d="M27 18.3652C10.5114 19.1944 0 8.88892 0 8.88892C0 8.88892 16.5176 14.5866 27 14.5866C37.4824 14.5866 54 8.88892 54 8.88892C54 8.88892 43.4886 17.5361 27 18.3652Z"
-                                        fill="var(--primary-color)"/>
+                                        fill="var(--primary-color)" />
                                 </mask>
                                 <g mask="url(#mask0_1413_1551)">
                                     <path
@@ -54,7 +57,7 @@ import {md5} from 'js-md5';
                             <label for="Username1"
                                    class="block text-surface-900 dark:text-surface-0 text-xl font-medium mb-2">用户名</label>
                             <input pInputText id="Username1" type="text" placeholder="你的用户名"
-                                   class="w-full md:w-[30rem] mb-8" [(ngModel)]="username"/>
+                                   class="w-full md:w-[30rem] mb-8" [(ngModel)]="username" />
 
                             <label for="password1"
                                    class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">密码</label>
@@ -82,14 +85,15 @@ import {md5} from 'js-md5';
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class Register implements AfterViewInit {
 
     ngAfterViewInit() {
         // 如果存在token，则跳转到首页
-        fetch("http://127.0.0.1:5000/api/user/verifyLogin", {
-            method: "GET",
+        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            method: 'GET',
             credentials: 'include',
             headers: {
                 'Content-Type': 'application/json',
@@ -102,7 +106,7 @@ export class Register implements AfterViewInit {
         }).catch(error => {
             alert(error);
             console.error('Error:', error);
-        })
+        });
     }
 
     username: string = '';
@@ -111,18 +115,48 @@ export class Register implements AfterViewInit {
 
     passwordConfirm: string = '';
 
+    constructor(private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     $emit(someEvent: string) {
         // 获取用户名和密码
         const username = this.username;
+        // username must be characters or numbers
+        if (!/^[a-zA-Z0-9]{1,}$/.test(username)) {
+            this.showWarnViaToast('用户名格式错误', '用户名只能包含字母和数字');
+            return;
+        }
         let password = this.password;
         let passwordConfirm = this.passwordConfirm;
+        // 密码必须大于等于6位，且必须包含字母和数字
+        if (!/^(?=.*[a-zA-Z])(?=.*\d)[a-zA-Z\d]{6,}$/.test(password)) {
+            this.showWarnViaToast('密码格式错误', '密码必须包含字母和数字，且长度不得小于6位');
+            return;
+        }
         if (password !== passwordConfirm) {
-            alert('两次密码不一致');
+            this.showWarnViaToast('两次密码不一致', '请检查两次输入的密码是否一致');
             return;
         }
         // 获得当期的时间戳
         const salt = md5(new Date().getTime().toString());
         password = md5(password);
+        let originalPassword = password;
         passwordConfirm = md5(passwordConfirm);
         password = md5(password + salt);
         passwordConfirm = md5(passwordConfirm + salt);
@@ -148,7 +182,7 @@ export class Register implements AfterViewInit {
                     },
                     body: JSON.stringify({
                         username: username,
-                        password: password
+                        password: originalPassword
                     })
                 }).then(response => response.json()).then(data => {
                     console.log('Success:', data);
@@ -158,33 +192,17 @@ export class Register implements AfterViewInit {
                         window.location.href = '/portal';
                     } else {
                         // 登录失败
-                        alert(data.message);
+                        this.showWarnViaToast('登录失败', data.message);
                     }
                 }).catch(error => {
                     console.error('Error:', error);
                 });
             } else {
                 // 登录失败
-                alert(data.message);
+                this.showWarnViaToast('注册失败', data.message);
             }
         }).catch(error => {
             console.error('Error:', error);
         });
     }
 }
-
-// document.addEventListener('DOMContentLoaded', () => {
-//     // @ts-ignore
-//     document.getElementById('username1').focus();
-//     // @ts-ignore
-//     document.getElementById('Sign In').addEventListener('click', () => {
-//         // @ts-ignore
-//         const username = document.getElementById('Username1').value;
-//         const password = document.getElementById('password1').value;
-//         if (username === 'admin' && password === 'admin') {
-//             alert('登录成功');
-//         } else {
-//             alert('登录失败');
-//         }
-//     });
-// });

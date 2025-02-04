@@ -8,14 +8,17 @@ import { PasswordModule } from 'primeng/password';
 import { RippleModule } from 'primeng/ripple';
 import { AppFloatingConfigurator } from '../../layout/component/app.floatingconfigurator';
 import { md5 } from 'js-md5';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 
 @Component({
     selector: 'app-login',
     standalone: true,
 
-    imports: [ButtonModule, CheckboxModule, InputTextModule, PasswordModule, FormsModule, RouterModule, RippleModule, AppFloatingConfigurator],
+    imports: [ButtonModule, CheckboxModule, InputTextModule, PasswordModule, FormsModule, RouterModule, RippleModule, AppFloatingConfigurator, ToastModule],
     template: `
         <app-floating-configurator />
+        <p-toast />
         <div
             class="bg-surface-50 dark:bg-surface-950 flex items-center justify-center min-h-screen min-w-[100vw] overflow-hidden">
             <div class="flex flex-col items-center justify-center">
@@ -79,7 +82,8 @@ import { md5 } from 'js-md5';
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class Login implements AfterViewInit {
 
@@ -103,6 +107,25 @@ export class Login implements AfterViewInit {
         });
     }
 
+    constructor(private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     username: string = '';
 
     password: string = '';
@@ -116,13 +139,13 @@ export class Login implements AfterViewInit {
         // @ts-ignore
         const rememberMe = this.checked;
         if (username === '' && password === '') {
-            alert('用户名和密码不能为空');
+            this.showErrorViaToast('错误', '用户名和密码不能为空');
             // 点击username1输入框
             // @ts-ignore
             document.getElementById('Username1').focus();
             return;
         } else if (password === '') {
-            alert('密码不能为空');
+            this.showErrorViaToast('错误', '密码不能为空');
             // 点击password1输入框
             // @ts-ignore
             document.getElementById('password1').focus();
@@ -155,7 +178,7 @@ export class Login implements AfterViewInit {
                 }
             } else {
                 // 登录失败
-                alert(data.message);
+                this.showWarnViaToast('错误', data.message);
             }
         }).catch(error => {
             console.error('Error:', error);
