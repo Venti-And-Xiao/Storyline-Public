@@ -31,7 +31,6 @@ export class UserInfoDetail implements OnInit {
     wechat: string = 'wechat123';
     username: string | undefined;
     sex: string = '未知';
-    isFollowed: boolean = false;
 
     yourId: string | null = null;
 
@@ -52,28 +51,18 @@ export class UserInfoDetail implements OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.yourId = data.uid.toString();
+            if (data.status === 'success' && data.username !== 'unknown') {
+                this.yourId = data.uid.toString();
+            } else if (data.username === 'unknown') {
+                this.yourId = '-1';
+            }
         }).catch(error => {
             console.error('Error:', error);
-        });
-        fetch('http://127.0.0.1:5000/api/user/getFollowing?uid=' + this.userId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.result === true || data.result === false) {
-                this.isFollowed = data.result;
-            } else {
-                window.location.href = '/login';
-            }
         });
         fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
             method: 'GET',
             headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
+                'Content-Type': 'application/json'
             }
         }).then(response => response.json()).then(data => {
             this.avatar = data.avatar;

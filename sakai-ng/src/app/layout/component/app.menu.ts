@@ -20,6 +20,22 @@ export class AppMenu {
     model: MenuItem[] = [];
 
     ngOnInit() {
+        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                console.log(data);
+            } else if (data.status === 'fail' && data.message === '未登录') {
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/login';
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
         this.model = [
             {
                 label: '首页',

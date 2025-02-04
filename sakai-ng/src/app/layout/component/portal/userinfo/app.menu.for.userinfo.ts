@@ -28,9 +28,10 @@ import { ToastModule } from 'primeng/toast';
                                 <span class="text-base text-gray-400">{{ username }}</span>
                             </div>
                         </div>
-                        <div class=" flex items-center">
+                        <div class=" flex items-center" *ngIf="yourId !== '-1'">
                             <button pButton pRipple type="button" label="编辑个人信息" icon="pi pi-pencil"
-                                    class="w-full p-button" (click)="editUserInfo()" *ngIf="userId === yourId">
+                                    class="w-full p-button" (click)="editUserInfo()"
+                                    *ngIf="userId === yourId && yourId !== '-1'">
                             </button>
                             <button pButton pRipple type="button" label="关注" icon="pi pi-check"
                                     class="w-full p-button" (click)="followUser()"
@@ -153,40 +154,44 @@ export class AppMenu implements AfterViewInit, OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.yourId = data.uid.toString();
-        }).catch(error => {
-            console.error('Error:', error);
-        });
-        fetch('http://127.0.0.1:5000/api/user/getFollowing?uid=' + this.userId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.result === true || data.result === false) {
-                this.isFollowed = data.result;
+            if (data.status === 'success' && data.username !== 'unknown') {
+                this.yourId = data.uid.toString();
             } else {
-                window.location.href = '/login';
+                this.yourId = '-1';
             }
-        });
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
+            console.log(this.yourId);
+            if (this.yourId !== '-1') {
+                fetch('http://127.0.0.1:5000/api/user/getFollowing?uid=' + this.userId, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    }
+                }).then(response => response.json()).then(data => {
+                    if (data.result === true || data.result === false) {
+                        this.isFollowed = data.result;
+                    }
+                });
             }
-        }).then(response => response.json()).then(data => {
-            this.avatar = data.avatar;
-            this.name = data.name;
-            this.role = '导演';
-            this.QQ = data.QQ;
-            this.email = data.email;
-            this.phone = data.phone;
-            this.wechat = data.wechat;
-            this.sex = data.sex;
-            this.username = data.username;
-            this.location = data.location;
+            fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }).then(response => response.json()).then(data => {
+                this.avatar = data.avatar;
+                this.name = data.name;
+                this.role = '导演';
+                this.QQ = data.QQ;
+                this.email = data.email;
+                this.phone = data.phone;
+                this.wechat = data.wechat;
+                this.sex = data.sex;
+                this.username = data.username;
+                this.location = data.location;
+            }).catch(error => {
+                console.error('Error:', error);
+            });
         }).catch(error => {
             console.error('Error:', error);
         });

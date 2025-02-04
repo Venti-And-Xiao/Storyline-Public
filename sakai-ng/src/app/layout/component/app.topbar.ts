@@ -74,13 +74,17 @@ import { LayoutService } from '../service/layout.service';
                             <i class="pi pi-search"></i>
                             <span>search</span>
                         </button>
-                        <button type="button" class="layout-topbar-action">
-                            <i class="pi pi-calendar"></i>
-                            <span>Calendar</span>
-                        </button>
-                        <button type="button" class="layout-topbar-action">
-                            <i class="pi pi-inbox"></i>
-                            <span>Messages</span>
+                        <!--                        <button type="button" class="layout-topbar-action">-->
+                        <!--                            <i class="pi pi-calendar"></i>-->
+                        <!--                            <span>Calendar</span>-->
+                        <!--                        </button>-->
+                        <!--                        <button type="button" class="layout-topbar-action">-->
+                        <!--                            <i class="pi pi-inbox"></i>-->
+                        <!--                            <span>Messages</span>-->
+                        <!--                        </button>-->
+                        <button type="button" class="layout-topbar-action" (click)="Logout()" *ngIf="isLogged">
+                            <i class="pi pi-sign-out"></i>
+                            <span>Logout</span>
                         </button>
                         <button type="button" class="layout-topbar-action" (click)="layoutService.onProfileClick()">
                             <img alt="avatar"
@@ -99,6 +103,7 @@ export class AppTopbar implements AfterViewInit {
     items!: MenuItem[];
 
     avatar: string = 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg';
+    isLogged: boolean = false;
 
     ngAfterViewInit() {
         fetch('http://127.0.0.1:5000/api/user/avatar', {
@@ -110,6 +115,10 @@ export class AppTopbar implements AfterViewInit {
             if (data.avatar) {
                 this.avatar = data.avatar;
                 this.avatarImg.nativeElement.src = this.avatar;
+                this.isLogged = true;
+            } else if (data.status === 'failed' && data.message === '未登录') {
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/login';
             }
             console.log('Avatar:', this.avatar);
         }).catch(error => {
@@ -126,5 +135,27 @@ export class AppTopbar implements AfterViewInit {
 
     openSearch() {
         window.location.href = '/dashboard/search';
+    }
+
+    Logout() {
+        fetch('http://127.0.0.1:5000/api/user/logout', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/login';
+            } else {
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/login';
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
     }
 }

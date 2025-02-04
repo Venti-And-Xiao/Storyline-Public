@@ -33,6 +33,7 @@ export class Portal implements AfterViewInit {
                     console.log('Login success');
                 } else {
                     console.log('Login failed');
+                    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                     window.location.href = '/login';
                 }
             }).catch(error => {
