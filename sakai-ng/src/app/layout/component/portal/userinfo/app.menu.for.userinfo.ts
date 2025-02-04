@@ -1,16 +1,18 @@
 import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { MenuItem } from 'primeng/api';
+import { MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { visible } from 'ansi-colors';
+import { ToastModule } from 'primeng/toast';
 
 
 @Component({
     selector: 'app-user-menu',
     standalone: true,
-    imports: [CommonModule, RouterModule, ButtonModule],
+    imports: [CommonModule, RouterModule, ButtonModule, ToastModule],
     template: `
+        <p-toast />
         <ul class="layout-menu">
             <ng-container>
                 <div class="flex flex-col gap-4">
@@ -98,7 +100,8 @@ import { visible } from 'ansi-colors';
                 </div>
             </ng-container>
         </ul>
-    `
+    `,
+    providers: [MessageService]
 })
 export class AppMenu implements AfterViewInit, OnInit {
     model: MenuItem[] = [];
@@ -120,7 +123,23 @@ export class AppMenu implements AfterViewInit, OnInit {
 
     userId: string | null = null;
 
-    constructor(private route: ActivatedRoute) {
+    constructor(private route: ActivatedRoute, private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
     ngOnInit(): void {
@@ -197,17 +216,17 @@ export class AppMenu implements AfterViewInit, OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                alert('关注成功');
+                this.showSuccessViaToast('成功', '关注成功');
                 window.location.reload();
             } else {
-                alert('关注失败');
+                this.showErrorViaToast('错误', '不能关注自己');
             }
         });
     }
 
     unfollowUser() {
         if (this.userId === this.yourId) {
-            alert('不能取消关注自己');
+            this.showErrorViaToast('错误', '不能取消关注自己');
             return;
         }
         fetch('http://127.0.0.1:5000/api/user/unfollow?uid=' + this.userId, {
@@ -217,8 +236,12 @@ export class AppMenu implements AfterViewInit, OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            alert('取消关注成功');
-            window.location.reload();
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '取消关注成功');
+                window.location.reload();
+            } else {
+                this.showErrorViaToast('错误', '取消关注失败');
+            }
         });
     }
 }
