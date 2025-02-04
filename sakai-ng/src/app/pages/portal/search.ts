@@ -15,7 +15,6 @@ import { ButtonModule } from 'primeng/button';
 import { RatingModule } from 'primeng/rating';
 import { RippleModule } from 'primeng/ripple';
 import { IconFieldModule } from 'primeng/iconfield';
-import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 
@@ -38,12 +37,10 @@ interface expandedRows {
         ProgressBarModule,
         ToggleButtonModule,
         CommonModule,
-        FormsModule,
         ButtonModule,
         RatingModule,
         RippleModule,
         IconFieldModule,
-        Dialog,
         MessageModule,
         ToastModule
     ],
