@@ -23,7 +23,8 @@ import { RouterLink } from '@angular/router';
             <div class="font-semibold text-xl mb-4">所有剧本</div>
             <div class="flex w-full gap-4 items-center">
                 <p-selectbutton [(ngModel)]="selectedOption"
-                                [options]="scriptOptions" (onOptionClick)="processSelectionFunction($event)">
+                                [options]="scriptOptions" (onOptionClick)="processSelectionFunction($event)"
+                                [allowEmpty]="false">
                 </p-selectbutton>
                 <p-button label="创建剧本" icon="pi pi-plus"></p-button>
                 <p-button label="导入剧本" icon="pi pi-upload"></p-button>

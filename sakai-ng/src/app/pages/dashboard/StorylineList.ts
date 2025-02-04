@@ -24,7 +24,7 @@ import { RouterLink } from '@angular/router';
             <div class="flex w-full gap-4 items-center">
                 <p-selectbutton [(ngModel)]="selectedOption"
                                 [options]="scriptOptions"
-                                (onChange)="showAllScripts($event)">
+                                (onChange)="showAllScripts($event)" [allowEmpty]="false">
                 </p-selectbutton>
                 <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
                 <p-button label="导入故事线项目" icon="pi pi-upload"></p-button>
