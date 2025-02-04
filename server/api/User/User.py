@@ -64,6 +64,9 @@ def login():
 def register():
     data = request.get_json()
     username = data.get('username')
+    # username must be characters or numbers
+    if not username.isalnum():
+        return jsonify({'status': 'failed', 'message': '用户名只能包含字母和数字'})
     password = data.get('password')
     passwordConfirm = data.get('passwordConfirm')
     salt = data.get('token')
@@ -103,7 +106,7 @@ def verifyLogin():
     token = dict([i.split('=') for i in Cookies.split('; ')]).get('token')
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select uid from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery("select 1 from OnlineUser where token = '" + token + "' LIMIT 1")
     if len(resultSet) == 1:
         return jsonify({'status': 'success', 'message': '已登录'})
     else:
@@ -117,7 +120,7 @@ def getUserInfo():
         uid = request.args.get('uid')
         resultSet = sql.executeQuery(
             "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location from users where uid = '" + uid + "'")
-        print("start time: ", time.time() - start)
+        print("delta time: ", time.time() - start, 's')
     else:
         Cookies = request.headers.get('Cookies')
         if Cookies is None or len(Cookies) == 0:
