@@ -2,8 +2,9 @@ import { Component } from '@angular/core';
 import { Button } from 'primeng/button';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
-import { NgForOf } from '@angular/common';
+import { NgClass, NgForOf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
+import { RouterLink } from '@angular/router';
 
 @Component({
     selector: 'app-empty',
@@ -13,7 +14,9 @@ import { DataView } from 'primeng/dataview';
         SelectButton,
         FormsModule,
         NgForOf,
-        DataView
+        DataView,
+        NgClass,
+        RouterLink
     ],
     template: `
         <div class="card">
@@ -23,44 +26,41 @@ import { DataView } from 'primeng/dataview';
                                 [options]="scriptOptions"
                                 (onChange)="showAllScripts($event)">
                 </p-selectbutton>
-                <p-button label="创建故事线项目" icon="pi pi-plus" pc355></p-button>
-                <p-button label="导入故事线项目" icon="pi pi-upload" pc355></p-button>
+                <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
+                <p-button label="导入故事线项目" icon="pi pi-upload"></p-button>
             </div>
             <div style="height: 10px"></div>
             <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
-
-                <ng-template #grid let-items>
-                    <div class="grid grid-cols-12 gap-4">
-                        <div *ngFor="let item of items; let i = index"
-                             class="col-span-12 sm:col-span-6 lg:col-span-4 p-2">
-                            <div
-                                class="p-6 border border-surface-200 dark:border-surface-700 bg-surface-0 dark:bg-surface-900 rounded flex flex-col">
-                                <div class="bg-surface-50 flex justify-center rounded p-6">
-                                    <div class="relative mx-auto">
-                                        <img class="rounded w-full"
-                                             src="{{ item.image }}"
-                                             [alt]="item.name" style="max-width: 300px" />
-                                        <div class="absolute bg-black/70 rounded-border"
-                                             [style]="{ left: '4px', top: '4px' }">
-                                        </div>
-                                    </div>
+                <ng-template #list let-items>
+                    <div class="flex flex-col">
+                        <div *ngFor="let item of items; let i = index">
+                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                <div class="md:w-40 relative">
+                                    <img class="block xl:block mx-auto rounded w-24 h-24"
+                                         src="{{ item.image }}"
+                                         [alt]="item.name" />
                                 </div>
-                                <div class="pt-6">
-                                    <div class="flex flex-row justify-between items-start gap-2">
+                                <div class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                    <div class="flex flex-row md:flex-col justify-between items-start gap-2">
                                         <div>
                                             <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.category }}</span>
-                                            <div class="text-lg font-medium mt-1">{{ item.owner }}</div>
+                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="flex flex-col gap-6 mt-2">
-                                    <span class="text-2xl font-semibold">{{ item.name }}</span>
-                                    <div class="flex gap-2 justify-end">
-                                        <p-button icon=" pi pi-pencil
-                                    " styleClass="h-ful"></p-button>
-                                        <p-button icon="pi pi-cog" styleClass="h-full"
-                                                  [outlined]="true"></p-button>
+                                    <div class="flex flex-col md:items-end gap-8">
+                                        <div class="flex flex-row-reverse md:flex-row gap-2">
+                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
+                                                      [queryParams]="{id: item.id}"></p-button>
+                                            <p-button icon=" pi pi-eye
+                                            " severity="info" styleClass="h-full"
+                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                      [queryParams]="{id: item.id}"></p-button>
+                                            <p-button icon="pi pi-cog" styleClass="h-full"
+                                                      severity="warn"></p-button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -143,7 +143,7 @@ export class StorylineList {
             numScroll: 1
         }
     ];
-    layout: 'list' | 'grid' = 'grid';
+    layout: 'list' | 'grid' = 'list';
 
     showPersonalScripts() {
 
