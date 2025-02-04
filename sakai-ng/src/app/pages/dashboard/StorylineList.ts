@@ -5,6 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
 import { RouterLink } from '@angular/router';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
 
 @Component({
     selector: 'app-empty',
@@ -16,7 +19,10 @@ import { RouterLink } from '@angular/router';
         NgForOf,
         DataView,
         NgClass,
-        RouterLink
+        RouterLink,
+        IconField,
+        InputIcon,
+        InputText
     ],
     template: `
         <div class="card">
@@ -28,6 +34,12 @@ import { RouterLink } from '@angular/router';
                 </p-selectbutton>
                 <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
                 <p-button label="导入故事线项目" icon="pi pi-upload"></p-button>
+                <p-iconfield iconPosition="left" class="ml-auto">
+                    <p-inputicon>
+                        <i class="pi pi-search"></i>
+                    </p-inputicon>
+                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)" placeholder="Search keyword" />
+                </p-iconfield>
             </div>
             <div style="height: 10px"></div>
             <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
@@ -144,6 +156,7 @@ export class StorylineList {
         }
     ];
     layout: 'list' | 'grid' = 'list';
+    dt1 = [];
 
     showPersonalScripts() {
 
@@ -154,6 +167,10 @@ export class StorylineList {
     }
 
     showTeamScripts() {
+
+    }
+
+    onGlobalFilter(dt1: any, $event: Event) {
 
     }
 }
