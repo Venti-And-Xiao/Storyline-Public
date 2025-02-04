@@ -16,6 +16,8 @@ import { RatingModule } from 'primeng/rating';
 import { RippleModule } from 'primeng/ripple';
 import { IconFieldModule } from 'primeng/iconfield';
 import { Dialog } from 'primeng/dialog';
+import { MessageService } from 'primeng/api';
+import { MessageModule } from 'primeng/message';
 
 interface expandedRows {
     [key: string]: boolean;
@@ -35,22 +37,18 @@ interface expandedRows {
         SliderModule,
         ProgressBarModule,
         ToggleButtonModule,
-        ToastModule,
         CommonModule,
         FormsModule,
         ButtonModule,
         RatingModule,
         RippleModule,
         IconFieldModule,
-        Dialog
+        Dialog,
+        MessageModule,
+        ToastModule
     ],
     template: `
-        <p-dialog header="提示" [(visible)]="msgWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '20vw', height: '18vh'}">
-            <div class="flex flex-col gap-4">
-                <span class="text-lg">{{ message }}</span>
-            </div>
-        </p-dialog>
+        <p-toast />
         <div class="card flex items-center w-ful gap-4">
             <p-select [options]="userOptions" [(ngModel)]="selectedItem" placeholder=""
                       (onChange)="changeInputPlaceHolder($event)"></p-select>
@@ -87,7 +85,8 @@ interface expandedRows {
                 </ng-template>
             </p-table>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 
 export class Search {
@@ -106,6 +105,9 @@ export class Search {
     msgWindow: boolean | WritableSignal<boolean> = false;
     userResult: any[] = [];
 
+    constructor(private service: MessageService) {
+    }
+
     changeInputPlaceHolder(event: any) {
         if (event.value === 'user') {
             // @ts-ignore
@@ -116,16 +118,30 @@ export class Search {
         }
     }
 
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     searchUserGo(event: any) {
-        // @ts-ignore
-        document.getElementById('resTable').style.display = 'block';
         if (this.selectedItem === 'user') {
             // @ts-ignore
             this.searchUser1 = document.getElementById('searchUser1').value;
             this.searchUser1 = this.searchUser1.trim();
-            if (this.searchUser1 === '') {
-                this.message = '请输入搜索内容';
-                this.msgWindow = true;
+            if (this.searchUser1 === '' || this.searchUser1 === null) {
+                this.showWarnViaToast('提示', '请输入搜索关键字');
+                console.log(this.searchUser1 === '');
                 return;
             } else {
                 fetch('http://127.0.0.1:5000/api/user/SearchUser', {
@@ -143,6 +159,8 @@ export class Search {
                     if (data.status === 'success') {
                         this.userResult = data.result;
                     }
+                    // @ts-ignore
+                    document.getElementById('resTable').style.display = 'block';
                 });
             }
         }
