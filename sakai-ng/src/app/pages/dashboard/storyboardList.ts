@@ -30,7 +30,7 @@ import { InputText } from 'primeng/inputtext';
             <div class="flex w-full gap-4 items-center">
                 <p-selectbutton [(ngModel)]="selectedOption"
                                 [options]="scriptOptions"
-                                (onChange)="showAllScripts($event)" [allowEmpty]="false">
+                                (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
                 <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
                 <p-button label="导入分镜表" icon="pi pi-upload"></p-button>
@@ -38,7 +38,7 @@ import { InputText } from 'primeng/inputtext';
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)" placeholder="Search keyword" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="Search keyword" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
@@ -92,6 +92,7 @@ export class StoryboardList implements OnInit {
     ];
     selectedOption = 'all';
     storyboards = [];
+    originalStoryboards = [];
 
     carouselResponsiveOptions: any[] = [
         {
@@ -111,7 +112,6 @@ export class StoryboardList implements OnInit {
         }
     ];
     layout: 'list' | 'grid' = 'list';
-    dt1 = [];
 
     showPersonalScripts() {
         fetch('http://127.0.0.1:5000/api/storyboard/list?type=personal', {
@@ -127,7 +127,7 @@ export class StoryboardList implements OnInit {
         });
     }
 
-    showAllScripts($event: SelectButtonChangeEvent) {
+    showAllScripts() {
         fetch('http://127.0.0.1:5000/api/storyboard/list?type=all', {
             method: 'GET',
             headers: {
@@ -164,12 +164,37 @@ export class StoryboardList implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             this.storyboards = data.data;
+            this.originalStoryboards = [...this.storyboards];
         }).catch((error) => {
             console.error('Error:', error);
         });
     }
 
-    onGlobalFilter(dt1: any, $event: Event) {
+    onGlobalFilter($event: Event) {
+        let keyword = ($event.target as HTMLInputElement).value;
+        if (keyword === '') {
+            this.storyboards = this.originalStoryboards;
+        } else {
+            this.storyboards = this.originalStoryboards.filter((item: any) => item.name.includes(keyword) || item.owner.includes(keyword));
+        }
+    }
 
+    processSelectbuttonChange($event: SelectButtonChangeEvent) {
+        let selectedOption = $event.value;
+        switch (selectedOption) {
+            case 'all':
+                this.showAllScripts();
+                this.selectedOption = 'all';
+                break;
+            case 'personal':
+                this.showPersonalScripts();
+                this.selectedOption = 'personal';
+                break;
+            case 'team':
+                this.showTeamScripts();
+                this.selectedOption = 'team';
+                break;
+        }
+        this.originalStoryboards = [...this.storyboards];
     }
 }
