@@ -21,7 +21,7 @@ export class Portal implements AfterViewInit {
             }
         });
         if (cookieMap.has('token')) {
-            fetch('http://localhost:8080/api/user/verifyLogin', {
+            fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
