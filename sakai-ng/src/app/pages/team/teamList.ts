@@ -175,7 +175,7 @@ export class TeamList implements OnInit {
         if (keyword === '') {
             this.teamList = this.originalTeamList;
         } else {
-            this.teamList = this.originalTeamList.filter((item: any) => item.name.includes(keyword) || item.owner.includes(keyword));
+            this.teamList = this.originalTeamList.filter((item: any) => item.teamName.includes(keyword) || item.teamCreator.includes(keyword));
         }
     }
 
