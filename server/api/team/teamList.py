@@ -36,16 +36,20 @@ CORS(teamList, supports_credentials=True)
 @teamList.route('/api/teams/list', methods=['GET'])
 def list_team():
     Cookies = request.headers.get('Cookies')
+    uid = request.args.get('uid')
     queryType = request.args.get('qt')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
+    if uid is None:
+        if Cookies is None or len(Cookies) == 0:
+            return jsonify({'status': 'failed', 'message': '未登录'})
+        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        resultSet = sql.executeQuery(
+            "select uid from OnlineUser where token = '" + token + "'")
+        if len(resultSet) > 0:
+            uid = resultSet[0][0]
+        else:
+            return jsonify({'status': 'failed', 'message': '未登录'})
     else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+        uid = int(uid)
     if queryType == 'all':
         resultSet = sql.executeQuery(
             "select teams.teamId, teams.teamName, creators.name, teamAvatar from teams, ThePermissionsOfTheUserInTheTeam, users as creators where ThePermissionsOfTheUserInTheTeam.uid = " + str(
