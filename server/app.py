@@ -4,17 +4,20 @@ from datetime import datetime
 
 import pytz
 from flask import Flask
+from flask_caching import Cache
 from flask_cors import CORS
 
 from server import SQL
+from server.api.Storyboard.Storyboard import storyboardView
 from server.api.User.User import user
 from server.api.judging.user.opApi import judgingUserOpApi
 from server.api.judging.user.viewApi import judgingUserViewApi
+from server.api.team.teamList import teamList
 from server.api.team.teamMember.OpApi import teamMemberOpApi
 from server.api.userRole.OpApi import userRoleOpApi
-from server.config import db_config
+from server.config import db_config, db
 
-sql = SQL.DatabasePool('StorylineWeb', **db_config)
+sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.register_blueprint(user)
 app.register_blueprint(judgingUserOpApi)
@@ -22,7 +25,13 @@ app.register_blueprint(judgingUserViewApi)
 app.register_blueprint(teamMemberOpApi)
 app.register_blueprint(userRoleOpApi)
 
+app.register_blueprint(storyboardView)
+
+app.register_blueprint(teamList)
+
 CORS(app, supports_credentials=True)
+
+cache = Cache(app)
 
 
 def run():

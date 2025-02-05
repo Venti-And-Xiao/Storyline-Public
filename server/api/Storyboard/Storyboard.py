@@ -6,7 +6,7 @@ from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
 from server import SQL
-from server.config import db_config
+from server.config import db_config, db
 
 # Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
@@ -28,7 +28,7 @@ def calculate_md5(input_string):
 
 storyboardView = Blueprint('storyboardView', __name__, template_folder='templates')
 
-sql = SQL.DatabasePool('StorylineWeb', **db_config)
+sql = SQL.DatabasePool(db, **db_config)
 
 CORS(storyboardView, supports_credentials=True)
 
@@ -73,7 +73,7 @@ def list_storyboard():
     elif type == 'team':
         resultSet = sql.executeQuery(
             "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
-            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam"
+            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
             "where storyboard_team.storyboardId = storyboard.storyboardId "
             "and storyboard_team.teamId = teams.teamId "
             "and storyboard_team.teamId in ("

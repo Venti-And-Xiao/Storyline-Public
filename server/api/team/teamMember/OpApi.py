@@ -1,9 +1,9 @@
 from flask import Blueprint
 
 from server import SQL
-from server.config import db_config
+from server.config import db_config, db
 
-sql = SQL.DatabasePool('StorylineWeb', **db_config)
+sql = SQL.DatabasePool(db, **db_config)
 teamMemberOpApi = Blueprint('teamMemberOpApi', __name__, template_folder='templates')
 
 

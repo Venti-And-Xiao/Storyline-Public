@@ -1,9 +1,9 @@
 from flask import Blueprint, jsonify
 
 from server import SQL
-from server.config import db_config
+from server.config import db_config, db
 
-sql = SQL.DatabasePool('StorylineWeb', **db_config)
+sql = SQL.DatabasePool(db, **db_config)
 userRoleOpApi = Blueprint('userRoleOpApi', __name__, template_folder='templates')
 
 
