@@ -23,7 +23,7 @@ interface expandedRows {
 }
 
 @Component({
-    selector: 'app-searchUser',
+    selector: 'app-search',
     standalone: true,
     imports: [
         FormsModule,
@@ -59,11 +59,12 @@ interface expandedRows {
                      [responsive]="true" [scrollable]="true">
                 <ng-template pTemplate="header">
                     <tr>
-                        <th>uid</th>
-                        <th>昵称</th>
-                        <th>操作</th>
+                        <th *ngFor="let col of columns">
+                            {{ col.header }}
+                        </th>
                     </tr>
                 </ng-template>
+
                 <ng-template pTemplate="body" let-user>
                     <tr>
                         <td>{{ user.uid }}</td>
@@ -101,6 +102,7 @@ export class Search {
     selectedItem: any = 'user';
     msgWindow: boolean | WritableSignal<boolean> = false;
     userResult: any[] = [];
+    columns = [{ header: 'UID' }, { header: '用户名' }, { header: '操作' }];
 
     constructor(private service: MessageService) {
     }
@@ -156,10 +158,24 @@ export class Search {
                     if (data.status === 'success') {
                         this.userResult = data.result;
                     }
+                    this.columns = [
+                        { header: 'UID' },
+                        { header: '用户名' },
+                        { header: '操作' }
+                    ];
                     // @ts-ignore
                     document.getElementById('resTable').style.display = 'block';
                 });
             }
+        } else if (this.selectedItem === 'crew') {
+            console.log('search crew');
+            this.columns = [
+                { header: 'Team ID' },
+                { header: '剧组名' },
+                { header: '操作' }
+            ];
+            // @ts-ignore
+            document.getElementById('resTable').style.display = 'block';
         }
     }
 
