@@ -22,6 +22,7 @@ import { ScriptList } from './app/pages/dashboard/scriptList';
 import { StoryboardList } from './app/pages/dashboard/storyboardList';
 import { UserVerify } from './app/pages/auth/userVerify';
 import { TeamList } from './app/pages/team/teamList';
+import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
 
 export const appRoutes: Routes = [
     {
@@ -38,7 +39,7 @@ export const appRoutes: Routes = [
     },
     {
         path: 'usr',
-        component: AppLayout,
+        component: AppLayout,       // AppLayout 包含了 AppTopbar, AppSidebar
         children: [
             { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
             { path: 'userinfo', component: UserInfo },
@@ -52,14 +53,13 @@ export const appRoutes: Routes = [
         children: [
             // { path: '' },
             { path: 'list', component: TeamList }
-            // { path: 'manageTeams' },
             // { path: 'createATeam' },
             // { path: 'modifyATeam' }
         ]
     },
     {
         path: 'portal',
-        component: AppLayoutOnlyAppTopbar,
+        component: AppLayoutOnlyAppTopbar,      // AppLayout 包含了 AppTopbar
         children: [
             { path: '', component: Portal },
             { path: 'search', component: Search }
@@ -84,19 +84,26 @@ export const appRoutes: Routes = [
     { path: 'auth', loadChildren: () => import('./app/pages/auth/auth.routes') },
     {
         path: 'details',
-        component: AppLayoutForUserinfo,
+        component: AppLayoutForUserinfo,        // AppLayout 包含了 AppTopbar, AppSidebarForUserinfo
         loadChildren: () => import('./app/pages/details/details.routes')
     },
     {
+        path: 'details',
+        component: AppLayoutOnlyAppTopbar,        // AppLayout 包含了 AppTopbar, AppSidebarForUserinfo
+        children: [
+            { path: 'teamDetails', component: teamInfoDetail }
+        ]
+    },
+    {
         path: 'functions',
-        component: AppLayoutForEditStoryline,
+        component: AppLayoutForEditStoryline,       // AppLayout 包含了 AppTopbar, AppSidebarEditStoryline
         children: [
             { path: 'editStoryline', component: EditStoryline }
         ]
     },
     {
         path: 'functions',
-        component: AppLayoutForViewStoryline,
+        component: AppLayoutForViewStoryline,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
         children: [
             { path: 'ViewStoryline', component: EditStoryline }
         ]
