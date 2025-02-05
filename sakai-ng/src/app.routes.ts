@@ -21,6 +21,7 @@ import { ScriptList } from './app/pages/dashboard/scriptList';
 // @ts-ignore
 import { StoryboardList } from './app/pages/dashboard/storyboardList';
 import { UserVerify } from './app/pages/auth/userVerify';
+import { TeamList } from './app/pages/team/teamList';
 
 export const appRoutes: Routes = [
     {
@@ -45,16 +46,17 @@ export const appRoutes: Routes = [
             { path: 'userVerify', component: UserVerify }
         ]
     },
-    // {
-    //     path: 'team',
-    //     component: AppLayout,
-    //     children: [
-    //         { path: '' },
-    //         { path: 'manageTeams' },
-    //         { path: 'createATeam' },
-    //         { path: 'modifyATeam' }
-    //     ]
-    // },
+    {
+        path: 'teams',
+        component: AppLayout,
+        children: [
+            // { path: '' },
+            { path: 'list', component: TeamList }
+            // { path: 'manageTeams' },
+            // { path: 'createATeam' },
+            // { path: 'modifyATeam' }
+        ]
+    },
     {
         path: 'portal',
         component: AppLayoutOnlyAppTopbar,
