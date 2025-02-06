@@ -13,6 +13,7 @@ import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Menu } from 'primeng/menu';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -37,7 +38,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
         DataView,
         NgForOf,
         RouterLink,
-        NgClass
+        NgClass,
+        Menu
     ],
     template: `
         <div class="flex flex-col items-center h-full w-full">
@@ -410,6 +412,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                     </div>
 
                     <div *ngIf="selectedTab === 1" class="w-full">
+                        <p-menu #menu [popup]="true" [model]="overlayMenuItems"
+                                (click)="processOptionsMenu($event)"></p-menu>
                         <p-table
                             #dt1
                             [value]="customers1"
@@ -514,6 +518,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                                                       severity="info" [outlined]="true"
                                                       [routerLink]="['/details/UsrDetail']"
                                                       [queryParams]="{userId: customer.uid}"></p-button>
+                                            <button type="button" pButton icon="pi pi-chevron-down" label="更多"
+                                                    (click)="menu.toggle($event)" style="width:auto"></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -1006,6 +1012,20 @@ export class teamInfoDetail implements OnInit {
         'teamIntroduce': '<p>一个神奇的团队</p>'
     };
 
+    overlayMenuItems = [
+        {
+            label: '查看详细信息',
+            icon: 'pi pi-id-card',
+            command: (event: any) => {
+                console.log(event);
+            }
+        },
+        {
+            label: '删除用户',
+            icon: 'pi pi-user-minus'
+        }
+    ];
+
     clear(table: Table) {
         table.clear();
         this.filter.nativeElement.value = '';
@@ -1080,6 +1100,10 @@ export class teamInfoDetail implements OnInit {
     }
 
     onGlobalFilterStorylines($event: Event) {
+
+    }
+
+    processOptionsMenu($event: MouseEvent) {
 
     }
 }
