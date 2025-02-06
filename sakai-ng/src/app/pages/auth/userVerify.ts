@@ -17,13 +17,13 @@ function parseMarkdown(markdown: string): string | Promise<string> {
     selector: 'app-userInfo',
     standalone: true,
     imports: [
-        Button,
         InputText,
         Select,
         FormsModule,
         DialogModule,
+        InputTextarea,
         ButtonModule,
-        InputTextarea
+        Button
     ],
     template: `
         <p-dialog header="消息" [(visible)]="msgWindow" modal="modal" [responsive]="true"

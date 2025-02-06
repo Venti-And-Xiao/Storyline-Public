@@ -5,8 +5,7 @@ import pytz
 from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
-from server import SQL
-from server.config import db_config, db
+from server.SQL import sql
 
 # Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
@@ -27,8 +26,6 @@ def calculate_md5(input_string):
 
 
 storyboardView = Blueprint('storyboardView', __name__, template_folder='templates')
-
-sql = SQL.DatabasePool(db, **db_config)
 
 CORS(storyboardView, supports_credentials=True)
 

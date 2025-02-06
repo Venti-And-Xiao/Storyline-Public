@@ -1,0 +1,672 @@
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Tab, TabList, Tabs } from 'primeng/tabs';
+import { Badge } from 'primeng/badge';
+import { CurrencyPipe, DatePipe, NgClass, NgForOf, NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Button, ButtonDirective } from 'primeng/button';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { ProgressBar } from 'primeng/progressbar';
+import { Table, TableModule } from 'primeng/table';
+import { Tag } from 'primeng/tag';
+import { Customer, Representative } from '../service/customer.service';
+import { DataView } from 'primeng/dataview';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+@Component({
+    selector: 'app-team-management',
+    standalone: true,
+    imports: [
+        TabList,
+        Tabs,
+        Tab,
+        Badge,
+        NgIf,
+        FormsModule,
+        ButtonDirective,
+        CurrencyPipe,
+        DatePipe,
+        IconField,
+        InputIcon,
+        InputText,
+        ProgressBar,
+        TableModule,
+        Tag,
+        Button,
+        DataView,
+        NgForOf,
+        RouterLink,
+        NgClass
+    ],
+    template: `
+        <div class="flex flex-col items-center h-full w-full">
+            <div class="card w-full flex flex-col">
+                <div class="flex gap-4">
+                    <img class="rounded" style="width: 7rem; height: 7rem; margin-left: 0.4rem;"
+                         src="https://tvax4.sinaimg.cn/large/008pCFvqgy1hxx5523desj30bz0bz45a.jpg" alt="Avatar" />
+                    <div class="flex flex-col gap-2">
+                        <span class="font-semibold text-2xl">{{ data['teamName'] }}</span>
+                        <span class="text-sx">{{ data['teamDescription'] }}</span>
+                        <div style="padding-top: 0.6rem;"></div>
+                        <div class="flex gap-2">
+                            <div class="flex gap-1 items-center" *ngIf="data['location']">
+                                <svg viewBox="0 0 16 16" version="1.1" aria-hidden="true" class="pi-fw">
+                                    <path
+                                        d="m12.596 11.596-3.535 3.536a1.5 1.5 0 0 1-2.122 0l-3.535-3.536a6.5 6.5 0 1 1 9.192-9.193 6.5 6.5 0 0 1 0 9.193Zm-1.06-8.132v-.001a5 5 0 1 0-7.072 7.072L8 14.07l3.536-3.534a5 5 0 0 0 0-7.072ZM8 9a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 9Z"></path>
+                                </svg>
+                                <span class="text-sm">{{ data['location'] }}</span>
+                            </div>
+                            <div style="padding-left: 0.5rem;" *ngIf="data['location']"></div>
+                            <div class="flex items-center gap-1" *ngIf="data['theEmailOfTeam']">
+                                <i class="pi pi-fw pi-envelope" title="邮箱"></i>
+                                <span class="text-base text-gray-400">{{ data['theEmailOfTeam'] }}</span>
+                            </div>
+                            <div style="padding-left: 0.5rem;" *ngIf="data['theEmailOfTeam']"></div>
+                            <div class="flex gap-1 items-center" *ngIf="data['theWechatOfTeam']">
+                                <svg t="1738759745007" class="icon" viewBox="0 0 1194 1024" version="1.1"
+                                     xmlns="http://www.w3.org/2000/svg" p-id="1459" width="16" height="16">
+                                    <path
+                                        d="M728.064 535.296a35.498667 35.498667 0 1 1-70.912 0 35.498667 35.498667 0 0 1 70.912 0M974.08 535.296a35.498667 35.498667 0 1 1-70.997333 0 35.498667 35.498667 0 0 1 70.997333 0"
+                                        fill="#2c2c2c" p-id="1460"></path>
+                                    <path
+                                        d="M902.144 930.133333l-6.656 1.450667a594.176 594.176 0 0 1-18.602667 3.669333c-26.453333 4.778667-44.629333 6.826667-64 6.144-167.850667-5.546667-298.666667-87.893333-351.061333-218.709333a446.464 446.464 0 0 1-6.826667-19.114667l-1.962666-6.058666a199.68 199.68 0 0 1-3.84-13.653334 338.858667 338.858667 0 0 1-9.216-75.690666c0-171.008 157.013333-305.92 354.304-314.709334l8.874666-0.682666c7.850667-0.597333 12.970667-0.853333 18.773334-0.853334H836.693333l9.301334 0.170667c188.16 14.677333 340.394667 156.672 340.394666 323.925333 0 78.336-38.826667 155.733333-109.653333 222.293334a303.530667 303.530667 0 0 1-7.082667 6.4l9.984 71.082666a49.152 49.152 0 0 1-69.12 58.453334l-98.816-46.421334a582.485333 582.485333 0 0 1-9.472 2.304z m220.16-314.026666c0-131.754667-124.586667-247.978667-279.125333-260.096H821.930667c-3.754667 0-7.68 0.085333-13.994667 0.597333l-10.666667 0.768C631.466667 364.8 503.978667 474.453333 503.978667 608.256c0 18.773333 2.730667 40.874667 7.509333 60.842667 0.597333 2.474667 1.450667 5.632 2.56 9.216l1.706667 4.949333c2.133333 6.570667 4.266667 12.629333 5.632 15.957333 42.325333 105.728 149.930667 173.397333 293.717333 178.176 13.738667 0.512 28.16-1.109333 50.346667-5.12a531.626667 531.626667 0 0 0 16.64-3.242666l5.632-1.28c4.693333-1.109333 8.448-1.962667 19.370666-4.778667a32 32 0 0 1 21.418667 2.133333l85.248 40.106667-9.984-69.290667a32 32 0 0 1 13.909333-31.232c1.194667-0.853333 8.618667-6.912 15.189334-13.056 58.709333-55.210667 89.429333-116.394667 89.429333-175.616z m-1109.333333-237.909334C12.970667 171.52 206.677333 5.376 442.709333 5.376c208.384 0 394.24 130.304 431.872 306.090667 1.28 5.973333 1.28 11.264 0.512 16.896a32 32 0 0 1-63.658666-5.973334C779.178667 179.2 621.482667 69.376 442.709333 69.376 240.042667 69.376 76.970667 209.152 76.970667 378.282667c0 89.941333 46.165333 171.52 136.021333 237.568a32 32 0 0 1 11.434667 35.84l-23.296 69.973333 104.96-48.896a32 32 0 0 1 22.442666-1.706667l5.461334 1.706667c54.357333 11.093333 76.288 14.506667 108.714666 14.506667a200.789333 200.789333 0 0 0 32.256-4.010667c-0.512 0.170667-1.536 0.512-2.730666 1.536a33.109333 33.109333 0 0 1 39.253333 1.109333 32 32 0 0 1 5.376 44.970667c-11.776 14.848-47.36 20.309333-74.24 20.309333-37.12 0-62.037333-3.584-119.893333-15.530666L198.570667 793.6a49.493333 49.493333 0 0 1-68.949334-59.733333l26.88-80.64C62.976 577.706667 12.970667 482.986667 12.970667 378.197333z"
+                                        fill="#2c2c2c" p-id="1461"></path>
+                                    <path
+                                        d="M344.576 254.378667a44.373333 44.373333 0 1 1-88.746667 0.085333 44.373333 44.373333 0 0 1 88.746667 0M636.586667 254.378667a44.373333 44.373333 0 1 1-88.746667 0.085333 44.373333 44.373333 0 0 1 88.746667 0"
+                                        fill="#2c2c2c" p-id="1462"></path>
+                                </svg>
+                                <span class="text-base text-gray-400">{{ data['theWechatOfTeam'] }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="padding-top: 2rem;"></div>
+                <p-tabs [(value)]="selectedTab" (click)="onTabChange($event)">
+                    <p-tablist [class]="['flex', 'gap-2', 'items-center']">
+                        <p-tab [value]="1" class="flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M17 15q-1.05 0-1.775-.725T14.5 12.5t.725-1.775T17 10t1.775.725t.725 1.775t-.725 1.775T17 15m-5 5v-1.4q0-.6.313-1.112t.887-.738q.9-.375 1.863-.562T17 16t1.938.188t1.862.562q.575.225.888.738T22 18.6V20zm-2-8q-1.65 0-2.825-1.175T6 8t1.175-2.825T10 4t2.825 1.175T14 8t-1.175 2.825T10 12m-8 8v-2.8q0-.85.425-1.562T3.6 14.55q1.5-.75 3.113-1.15T10 13q.875 0 1.75.15t1.75.35l-.85.85l-.85.85q-.45-.125-.9-.162T10 15q-1.45 0-2.838.35t-2.662 1q-.25.125-.375.35T4 17.2v.8h6v2zm8-10q.825 0 1.413-.587T12 8t-.587-1.412T10 6t-1.412.588T8 8t.588 1.413T10 10" />
+                            </svg>
+                            成员
+                            <p-badge value="{{ data['memberCount'] }}"
+                                     [style]="{ 'background-color': 'var(--surface-ground)', 'color': 'var(--primary-color)' }" />
+                        </p-tab>
+                        <p-tab [value]="2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M4 21q-.825 0-1.412-.587T2 19V8q0-.825.588-1.412T4 6h4V4q0-.825.588-1.412T10 2h4q.825 0 1.413.588T16 4v2h4q.825 0 1.413.588T22 8v11q0 .825-.587 1.413T20 21zm0-2h16V8H4zm6-13h4V4h-4zM4 19V8z" />
+                            </svg>
+                            人才需求
+                        </p-tab>
+                        <p-tab [value]="3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />
+                            </svg>
+                            物品需求
+                        </p-tab>
+                        <p-tab [value]="4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
+                            </svg>
+                            设置
+                        </p-tab>
+                    </p-tablist>
+                </p-tabs>
+                <div style="padding-top: 2rem;"></div>
+                <div class="flex flex-col w-full items-center">
+
+                    <div *ngIf="selectedTab === 1" class="w-full">
+                        <p-table
+                            #dt1
+                            [value]="customers1"
+                            dataKey="id"
+                            [rows]="10"
+                            [loading]="loading"
+                            [rowHover]="true"
+                            [showGridlines]="true"
+                            [paginator]="true"
+                            [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
+                            responsiveLayout="scroll"
+                        >
+                            <ng-template #caption>
+                                <div style="padding-top: 2px;"></div>
+                                <div class="flex justify-between items-center flex-column sm:flex-row">
+                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                            (click)="clear(dt1)"></button>
+                                    <div style="padding-left: 0.5rem;"></div>
+                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2"
+                                            icon="pi pi-filter-slash"
+                                            (click)="clear(dt1)"></button>
+                                    <p-iconfield iconPosition="left" class="ml-auto">
+                                        <p-inputicon>
+                                            <i class="pi pi-search"></i>
+                                        </p-inputicon>
+                                        <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
+                                               placeholder="请输入姓名或职务" />
+                                    </p-iconfield>
+                                </div>
+                            </ng-template>
+                            <ng-template #header>
+                                <tr>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            UID
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            用户名
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 8em">
+                                        <div class="flex justify-between items-center">
+                                            姓名
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                        <div class="flex justify-between items-center">
+                                            电话号码
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                        <div class="flex justify-between items-center">
+                                            微信号
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 8rem">
+                                        <div class="flex justify-between items-center">
+                                            职务
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 4rem">
+                                        <div class="flex justify-between items-center">
+                                            是否实名认证
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 2rem">
+                                        <div class="flex justify-between items-center">
+                                            操作
+                                        </div>
+                                    </th>
+                                </tr>
+                            </ng-template>
+                            <ng-template #body let-customer>
+                                <tr>
+                                    <td>
+                                        {{ customer.uid }}
+                                    </td>
+                                    <td>
+                                        {{ customer.username }}
+                                    </td>
+                                    <td>
+                                        {{ customer.name }}
+                                    </td>
+                                    <td>
+                                        {{ customer.phone }}
+                                    </td>
+                                    <td>
+                                        {{ customer.Wechat }}
+                                    </td>
+                                    <td>
+                                        {{ customer.permission }}
+                                    </td>
+                                    <td>
+                                        <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
+                                               styleClass="dark:!bg-surface-900" />
+                                    </td>
+                                    <td>
+                                        <div class="flex gap-2">
+                                            <p-button icon="pi pi-eye" styleClass="h-full"
+                                                      severity="info" [outlined]="true"
+                                                      [routerLink]="['/details/UsrDetail']"
+                                                      [queryParams]="{userId: customer.uid}"></p-button>
+                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                      severity="primary" [outlined]="true"
+                                                      [routerLink]="['/teams/editUser']"
+                                                      [queryParams]="{userId: customer.uid}"></p-button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage>
+                                <tr>
+                                    <td colspan="8">No customers found.</td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #loadingbody>
+                                <tr>
+                                    <td colspan="8">Loading customers data. Please wait.</td>
+                                </tr>
+                            </ng-template>
+                        </p-table>
+                    </div>
+
+                    <div *ngIf="selectedTab === 2" class="w-full">
+                        <div class="flex w-full gap-4 items-center">
+                            <div></div>
+                            <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
+                            <p-iconfield iconPosition="left" class="ml-auto">
+                                <p-inputicon>
+                                    <i class="pi pi-search"></i>
+                                </p-inputicon>
+                                <input pInputText type="text" (input)="onGlobalFilterStorylines($event)"
+                                       placeholder="Search keyword" />
+                            </p-iconfield>
+                        </div>
+                        <div style="height: 10px"></div>
+                        <div class="flex w-full gap-4 items-center">
+                            <div *ngIf="storylines.length === 0"></div>
+                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true"
+                                        [class]="'w-full h-full'">
+                                <ng-template #list let-items>
+                                    <div class="flex flex-col">
+                                        <div *ngFor="let item of items; let i = index">
+                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                                <div class="md:w-40 relative">
+                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                         src="{{ item.image }}"
+                                                         [alt]="item.name" />
+                                                </div>
+                                                <div
+                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                    <div
+                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                        <div>
+                                            <span
+                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex flex-col md:items-end gap-8">
+                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                      severity="primary"
+                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon=" pi pi-eye
+                                            " severity="info" styleClass="h-full"
+                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                      severity="warn"></p-button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </ng-template>
+                            </p-dataview>
+                        </div>
+                    </div>
+
+                    <div *ngIf="selectedTab === 3" class="w-full">
+                        <div class="flex w-full gap-4 items-center">
+                            <div></div>
+                            <p-button label="创建剧本" icon="pi pi-plus"></p-button>
+                            <p-iconfield iconPosition="left" class="ml-auto">
+                                <p-inputicon>
+                                    <i class="pi pi-search"></i>
+                                </p-inputicon>
+                                <input pInputText type="text" (input)="onGlobalFilterScripts($event)"
+                                       placeholder="Search keyword" />
+                            </p-iconfield>
+                        </div>
+                        <div style="height: 10px"></div>
+                        <div class="flex w-full gap-4 items-center">
+                            <div *ngIf="scripts.length === 0"></div>
+                            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true"
+                                        [class]="'w-full h-full'">
+                                <ng-template #list let-items>
+                                    <div class="flex flex-col">
+                                        <div *ngFor="let item of items; let i = index">
+                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                                <div class="md:w-40 relative">
+                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                         src="{{ item.image }}"
+                                                         [alt]="item.name" />
+                                                </div>
+                                                <div
+                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                    <div
+                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                        <div>
+                                            <span
+                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex flex-col md:items-end gap-8">
+                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <!-- todo: 修改剧本编辑页面的路由 -->
+                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                      severity="primary"
+                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon=" pi pi-eye
+                                            " severity="info" styleClass="h-full"
+                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                      severity="warn"></p-button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </ng-template>
+                            </p-dataview>
+                        </div>
+                    </div>
+
+                    <div *ngIf="selectedTab === 4" class="w-full">
+                        <div class="flex w-full gap-4 items-center">
+                            <div></div>
+                            <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
+                            <p-iconfield iconPosition="left" class="ml-auto">
+                                <p-inputicon>
+                                    <i class="pi pi-search"></i>
+                                </p-inputicon>
+                                <input pInputText type="text" (input)="onGlobalFilterStoryboards($event)"
+                                       placeholder="Search keyword" />
+                            </p-iconfield>
+                        </div>
+                        <div style="height: 10px"></div>
+                        <div class="flex w-full gap-4 items-center">
+                            <div *ngIf="storyboards.length === 0"></div>
+                            <p-dataview [value]="storyboards" [layout]="layout" [rows]="9" [paginator]="true"
+                                        [class]="'w-full h-full'">
+                                <ng-template #list let-items>
+                                    <div class="flex flex-col">
+                                        <div *ngFor="let item of items; let i = index">
+                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                                <div class="md:w-40 relative">
+                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                         src="{{ item.image }}"
+                                                         [alt]="item.name" />
+                                                </div>
+                                                <div
+                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                    <div
+                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                        <div>
+                                                <span
+                                                    class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex flex-col md:items-end gap-8">
+                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <!-- todo: 修改分镜表编辑页面的路由 -->
+                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                      severity="primary"
+                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon=" pi pi-eye
+                                                " severity="info" styleClass="h-full"
+                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                      severity="warn"></p-button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </ng-template>
+                            </p-dataview>
+                        </div>
+                    </div>
+                </div>
+
+                <div *ngIf="selectedTab === 7" class="w-full">
+                    <p-table
+                        #dt1
+                        [value]="customers1"
+                        dataKey="id"
+                        [rows]="10"
+                        [loading]="loading"
+                        [rowHover]="true"
+                        [showGridlines]="true"
+                        [paginator]="true"
+                        [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
+                        responsiveLayout="scroll"
+                    >
+                        <ng-template #caption>
+                            <div style="padding-top: 2px;"></div>
+                            <div class="flex justify-between items-center flex-column sm:flex-row">
+                                <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                        (click)="clear(dt1)"></button>
+                                <div style="padding-left: 0.5rem;"></div>
+                                <button pButton label="清空搜索框" class="p-button-outlined mb-2"
+                                        icon="pi pi-filter-slash"
+                                        (click)="clear(dt1)"></button>
+                                <p-iconfield iconPosition="left" class="ml-auto">
+                                    <p-inputicon>
+                                        <i class="pi pi-search"></i>
+                                    </p-inputicon>
+                                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
+                                           placeholder="请输入姓名或职务" />
+                                </p-iconfield>
+                            </div>
+                        </ng-template>
+                        <ng-template #header>
+                            <tr>
+                                <th style="min-width: 6rem">
+                                    <div class="flex justify-between items-center">
+                                        UID
+                                    </div>
+                                </th>
+                                <th style="min-width: 6rem">
+                                    <div class="flex justify-between items-center">
+                                        用户名
+                                    </div>
+                                </th>
+                                <th style="min-width: 8em">
+                                    <div class="flex justify-between items-center">
+                                        姓名
+                                    </div>
+                                </th>
+                                <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                    <div class="flex justify-between items-center">
+                                        电话号码
+                                    </div>
+                                </th>
+                                <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                    <div class="flex justify-between items-center">
+                                        微信号
+                                    </div>
+                                </th>
+                                <th style="min-width: 8rem">
+                                    <div class="flex justify-between items-center">
+                                        职务
+                                    </div>
+                                </th>
+                                <th style="min-width: 4rem">
+                                    <div class="flex justify-between items-center">
+                                        是否实名认证
+                                    </div>
+                                </th>
+                                <th style="min-width: 2rem">
+                                    <div class="flex justify-between items-center">
+                                        操作
+                                    </div>
+                                </th>
+                            </tr>
+                        </ng-template>
+                        <ng-template #body let-customer>
+                            <tr>
+                                <td>
+                                    {{ customer.name }}
+                                </td>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <img
+                                            src="https://primefaces.org/cdn/primeng/images/demo/flag/flag_placeholder.png"
+                                            [class]="'flag flag-' + customer.country.code" width="30" />
+                                        <span>{{ customer.country.name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <img [alt]="customer.representative.name"
+                                             src="https://primefaces.org/cdn/primeng/images/demo/avatar/{{ customer.representative.image }}"
+                                             width="32" style="vertical-align: middle" />
+                                        <span class="image-text">{{ customer.representative.name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    {{ customer.date | date: 'MM/dd/yyyy' }}
+                                </td>
+                                <td>
+                                    {{ customer.balance | currency: 'USD' : 'symbol' }}
+                                </td>
+                                <td>
+                                    <p-tag [value]="customer.status.toLowerCase()"
+                                           styleClass="dark:!bg-surface-900" />
+                                </td>
+                                <td>
+                                    <p-progressbar [value]="customer.activity" [showValue]="false"
+                                                   [style]="{ height: '0.5rem' }" />
+                                </td>
+                                <td class="text-center">
+                                    <p-tag [value]="customer.status.toLowerCase()"
+                                           styleClass="dark:!bg-surface-900" />
+                                </td>
+                            </tr>
+                        </ng-template>
+                        <ng-template #emptymessage>
+                            <tr>
+                                <td colspan="8">No customers found.</td>
+                            </tr>
+                        </ng-template>
+                        <ng-template #loadingbody>
+                            <tr>
+                                <td colspan="8">Loading customers data. Please wait.</td>
+                            </tr>
+                        </ng-template>
+                    </p-table>
+                </div>
+            </div>
+        </div>
+    `
+})
+export class teamManagement implements OnInit {
+
+    @ViewChild('filter') filter!: ElementRef;
+
+    teamIntro: string = '';
+    teamId: string = '';
+
+    selectedTab = 1;
+
+    customers1: Customer[] = [];
+    representatives: Representative[] = [];
+    statuses: any[] = [];
+    activityValues: number[] = [0, 100];
+    loading: boolean = false;
+    isAMemberOfTeam: boolean = true;
+    layout: 'list' | 'grid' = 'list';
+
+    scripts = [];
+    storylines = [];
+    storyboards = [];
+    data = {
+        'isInTeam': false,
+        'memberCount': 0,
+        'permission': '游客',
+        'scriptCountAll': 0,
+        'scriptCountDoing': 0,
+        'scriptCountDone': 0,
+        'scriptCountTrash': 0,
+        'storyboardCountAll': 0,
+        'storyboardCountDoing': 0,
+        'storyboardCountDone': 0,
+        'storyboardCountTrash': 0,
+        'storylineCountAll': 0,
+        'storylineCountDoing': 0,
+        'storylineCountDone': 0,
+        'storylineCountTrash': 0,
+        'teamAvatar': 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg',
+        'teamDescription': '一个神奇的团队',
+        'teamName': '神奇的团队',
+        'theEmailOfTeam': '23',
+        'thePhoneOfTeam': '23',
+        'location': null,
+        'theWechatOfTeam': null,
+        'teamIntroduce': '<p>一个神奇的团队</p>'
+    };
+
+    clear(table: Table) {
+        table.clear();
+        this.filter.nativeElement.value = '';
+    }
+
+    onGlobalFilter(table: Table, event: Event) {
+        table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
+    }
+
+    onTabChange($event: MouseEvent) {
+        if (this.selectedTab === 7) {
+            // todo: 跳转到团队设置页面
+            window.location.href = '/functions/teamSetting';
+        } else if (this.selectedTab === 1) {
+            fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.customers1 = data.data;
+                }
+            });
+        }
+    }
+
+    // todo: 最开始时候要加载概况数据
+
+    constructor(private route: ActivatedRoute) {
+    }
+
+    ngOnInit() {
+        this.route.queryParams.subscribe(params => {
+            this.teamId = params['teamid'];
+        });
+        fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.customers1 = data.data;
+                this.data['memberCount'] = this.customers1.length;
+            }
+        });
+    }
+
+    // todo: 以下四个方法需要实现
+    onGlobalFilterStoryboards($event: Event) {
+
+    }
+
+    onGlobalFilterScripts($event: Event) {
+
+    }
+
+    onGlobalFilterStorylines($event: Event) {
+
+    }
+}

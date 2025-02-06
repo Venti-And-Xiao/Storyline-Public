@@ -45,3 +45,36 @@
         top: 100px;
     }
 }
+
+/* script-list.component.css */
+.custom-selectbutton .p-button {
+    background-color: #4CAF50; /* Green background */
+    color: white; /* White text */
+    border-radius: 5px; /* Rounded corners */
+    border: none; /* No border */
+    cursor: pointer; /* Pointer/hand cursor */
+}
+
+.custom-selectbutton .p-button:hover {
+    background-color: #45a049; /* Darker green on hover */
+}
+
+.ScriptBox {
+    width: 15vw;
+    height: 20vw;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.ScriptImage {
+    width: 15vw;
+    height: 15vw;
+    border-radius: 5px 5px 0 0;
+}
+
+.ScriptInfo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}

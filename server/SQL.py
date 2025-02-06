@@ -2,6 +2,8 @@ import os
 import pymysql
 from dbutils.pooled_db import PooledDB
 
+from server.config import db, db_config
+
 
 class DatabasePool:
     def __init__(self, db, **config):
@@ -65,3 +67,5 @@ if __name__ == '__main__':
     print(res)
     res = sql.executeQuery("select * from users")
     print(res)
+else:
+    sql = DatabasePool(db, **db_config)

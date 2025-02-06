@@ -5,7 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
 import { RouterLink } from '@angular/router';
-import { Listbox } from 'primeng/listbox';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -21,7 +20,6 @@ import { InputText } from 'primeng/inputtext';
         DataView,
         NgClass,
         RouterLink,
-        Listbox,
         IconField,
         InputIcon,
         InputText

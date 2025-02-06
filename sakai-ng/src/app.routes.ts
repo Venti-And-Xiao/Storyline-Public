@@ -23,6 +23,7 @@ import { StoryboardList } from './app/pages/dashboard/storyboardList';
 import { UserVerify } from './app/pages/auth/userVerify';
 import { TeamList } from './app/pages/team/teamList';
 import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
+import { teamManagement } from './app/pages/team/teamManage';
 
 export const appRoutes: Routes = [
     {
@@ -52,7 +53,8 @@ export const appRoutes: Routes = [
         component: AppLayout,
         children: [
             // { path: '' },
-            { path: 'list', component: TeamList }
+            { path: 'list', component: TeamList },
+            { path: 'teamManagement', component: teamManagement }
             // { path: 'createATeam' },
             // { path: 'modifyATeam' }
         ]

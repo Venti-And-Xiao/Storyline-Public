@@ -74,3 +74,15 @@ def judgingUserReject():
     sql.executeUpdate(
         'update judgingUserVerified set ApplicationStatus = \'不通过\', Reason = \'' + data.get('rejectedReason',
                                                                                                 '') + '\' where ApplicationId = ' + ApplicationId)
+
+
+@judgingUserOpApi.route('/api/judgingUser/add', methods=['POST'])
+def judgingUserAdd():
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    data = request.get_json()
+    WorkExperience = data.get('WorkExperience', None)
+    RepresentativeWorks = data.get('RepresentativeWorks', None)
+    EducationBackground = data.get('EducationBackground', None)

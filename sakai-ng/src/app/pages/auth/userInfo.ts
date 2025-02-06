@@ -4,12 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { InputText } from 'primeng/inputtext';
 
 @Component({
     selector: 'app-userInfo',
     standalone: true,
     imports: [
         Button,
+        InputText,
         FormsModule,
         RouterLink,
         DialogModule,
@@ -215,6 +217,8 @@ export class UserInfo implements AfterViewInit {
                 document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 window.location.href = '/login';
             } else {
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 window.location.href = '/login';
             }
         }).catch(error => {

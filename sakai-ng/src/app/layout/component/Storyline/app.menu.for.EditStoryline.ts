@@ -54,6 +54,11 @@ export class AppMenuForEditStoryline implements OnInit {
                         label: '返回到用户面板',
                         icon: 'pi pi-fw pi-home',
                         routerLink: ['/dashboard']
+                    },
+                    {
+                        label: '返回到故事线列表',
+                        icon: 'pi pi-fw pi-list',
+                        routerLink: ['/dashboard/StorylineList']
                     }
                 ]
             },
