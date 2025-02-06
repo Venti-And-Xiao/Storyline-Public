@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Tab, TabList, Tabs } from 'primeng/tabs';
 import { Badge } from 'primeng/badge';
 import { CurrencyPipe, DatePipe, NgClass, NgForOf, NgIf } from '@angular/common';
@@ -12,8 +12,7 @@ import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
-import { SelectButton } from 'primeng/selectbutton';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -38,8 +37,7 @@ import { SelectButton } from 'primeng/selectbutton';
         DataView,
         NgForOf,
         RouterLink,
-        NgClass,
-        SelectButton
+        NgClass
     ],
     template: `
         <div class="flex flex-col items-center h-full w-full">
@@ -48,24 +46,24 @@ import { SelectButton } from 'primeng/selectbutton';
                     <img class="rounded" style="width: 7rem; height: 7rem; margin-left: 0.4rem;"
                          src="https://tvax4.sinaimg.cn/large/008pCFvqgy1hxx5523desj30bz0bz45a.jpg" alt="Avatar" />
                     <div class="flex flex-col gap-2">
-                        <span class="font-semibold text-2xl">Team Name</span>
-                        <span class="text-sx">Team Description</span>
+                        <span class="font-semibold text-2xl">{{ data['teamName'] }}</span>
+                        <span class="text-sx">{{ data['teamDescription'] }}</span>
                         <div style="padding-top: 0.6rem;"></div>
                         <div class="flex gap-2">
-                            <div class="flex gap-1 items-center">
+                            <div class="flex gap-1 items-center" *ngIf="data['location']">
                                 <svg viewBox="0 0 16 16" version="1.1" aria-hidden="true" class="pi-fw">
                                     <path
                                         d="m12.596 11.596-3.535 3.536a1.5 1.5 0 0 1-2.122 0l-3.535-3.536a6.5 6.5 0 1 1 9.192-9.193 6.5 6.5 0 0 1 0 9.193Zm-1.06-8.132v-.001a5 5 0 1 0-7.072 7.072L8 14.07l3.536-3.534a5 5 0 0 0 0-7.072ZM8 9a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 9Z"></path>
                                 </svg>
-                                <span class="text-sm">Shanghai</span>
+                                <span class="text-sm">{{ data['location'] }}</span>
                             </div>
-                            <div style="padding-left: 0.5rem;"></div>
-                            <div class="flex items-center gap-1">
+                            <div style="padding-left: 0.5rem;" *ngIf="data['location']"></div>
+                            <div class="flex items-center gap-1" *ngIf="data['theEmailOfTeam']">
                                 <i class="pi pi-fw pi-envelope" title="邮箱"></i>
-                                <span class="text-base text-gray-400">contact&#64;example.com</span>
+                                <span class="text-base text-gray-400">{{ data['theEmailOfTeam'] }}</span>
                             </div>
-                            <div style="padding-left: 0.5rem;"></div>
-                            <div class="flex gap-1 items-center">
+                            <div style="padding-left: 0.5rem;" *ngIf="data['theEmailOfTeam']"></div>
+                            <div class="flex gap-1 items-center" *ngIf="data['theWechatOfTeam']">
                                 <svg t="1738759745007" class="icon" viewBox="0 0 1194 1024" version="1.1"
                                      xmlns="http://www.w3.org/2000/svg" p-id="1459" width="16" height="16">
                                     <path
@@ -78,13 +76,13 @@ import { SelectButton } from 'primeng/selectbutton';
                                         d="M344.576 254.378667a44.373333 44.373333 0 1 1-88.746667 0.085333 44.373333 44.373333 0 0 1 88.746667 0M636.586667 254.378667a44.373333 44.373333 0 1 1-88.746667 0.085333 44.373333 44.373333 0 0 1 88.746667 0"
                                         fill="#2c2c2c" p-id="1462"></path>
                                 </svg>
-                                <span class="text-base text-gray-400">123</span>
+                                <span class="text-base text-gray-400">{{ data['theWechatOfTeam'] }}</span>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div style="padding-top: 2rem;"></div>
-                <p-tabs [(value)]="slelectedTab" (click)="onTabChange($event)">
+                <p-tabs [(value)]="selectedTab" (click)="onTabChange($event)">
                     <p-tablist [class]="['flex', 'gap-2', 'items-center']">
                         <p-tab [value]="0">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
@@ -99,7 +97,7 @@ import { SelectButton } from 'primeng/selectbutton';
                                       d="M17 15q-1.05 0-1.775-.725T14.5 12.5t.725-1.775T17 10t1.775.725t.725 1.775t-.725 1.775T17 15m-5 5v-1.4q0-.6.313-1.112t.887-.738q.9-.375 1.863-.562T17 16t1.938.188t1.862.562q.575.225.888.738T22 18.6V20zm-2-8q-1.65 0-2.825-1.175T6 8t1.175-2.825T10 4t2.825 1.175T14 8t-1.175 2.825T10 12m-8 8v-2.8q0-.85.425-1.562T3.6 14.55q1.5-.75 3.113-1.15T10 13q.875 0 1.75.15t1.75.35l-.85.85l-.85.85q-.45-.125-.9-.162T10 15q-1.45 0-2.838.35t-2.662 1q-.25.125-.375.35T4 17.2v.8h6v2zm8-10q.825 0 1.413-.587T12 8t-.587-1.412T10 6t-1.412.588T8 8t.588 1.413T10 10" />
                             </svg>
                             成员
-                            <p-badge value="2"
+                            <p-badge value="{{ data['memberCount'] }}"
                                      [style]="{ 'background-color': 'var(--surface-ground)', 'color': 'var(--primary-color)' }" />
                         </p-tab>
                         <p-tab [value]="2">
@@ -148,7 +146,7 @@ import { SelectButton } from 'primeng/selectbutton';
                 </p-tabs>
                 <div style="padding-top: 2rem;"></div>
                 <div class="flex flex-col w-full items-center">
-                    <div class="flex flex-col gap-4 w-full" *ngIf="slelectedTab === 0">
+                    <div class="flex flex-col gap-4 w-full" *ngIf="selectedTab === 0">
                         <div class="flex gap-4">
                             <div class="rounded-border border border-surface p-6 w-4/12">
                                 <span class="font-semibold text-lg">故事线</span>
@@ -159,13 +157,25 @@ import { SelectButton } from 'primeng/selectbutton';
                                         <span
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">正在创作的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 50%"></div>
+                                                <div class="bg-orange-500 h-full"
+                                                     [style]="{ 'width': data['storylineCountDoing']/data['storylineCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%50</span>
+                                            <span
+                                                class="text-orange-500 ml-4 font-medium">%{{ data['storylineCountDoing'] / data['storylineCountAll'] }}</span>
+                                        </div>
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] === 0">
+                                            <div
+                                                class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
+                                                style="height: 8px">
+                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                            </div>
+                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -173,41 +183,51 @@ import { SelectButton } from 'primeng/selectbutton';
                                         <span
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">已完成的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 100%"></div>
+                                                <div class="bg-cyan-500 h-full"
+                                                     [style]="{ 'width': data['storylineCountDone']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%100</span>
+                                            <span
+                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storylineCountDone'] * 100 / data['storylineCountAll'] }}</span>
+                                        </div>
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] === 0">
+                                            <div
+                                                class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
+                                                style="height: 8px">
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
+                                            </div>
+                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
                                         <div>
                                         <span
-                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">需要我编写的（未完成）</span>
+                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">废弃的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 40%"></div>
+                                                <div class="bg-cyan-500 h-full"
+                                                     [style]="{ 'width': data['storylineCountTrash']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%40</span>
+                                            <span
+                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storylineCountTrash'] * 100 / data['storylineCountAll'] }}</span>
                                         </div>
-                                    </li>
-                                    <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
-                                        <div>
-                                        <span
-                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">需要我编写的（已完成）</span>
-                                        </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 40%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%40</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -221,13 +241,25 @@ import { SelectButton } from 'primeng/selectbutton';
                                         <span
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">正在创作的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 50%"></div>
+                                                <div class="bg-orange-500 h-full"
+                                                     [style]="{ 'width': data['storylineCountDoing']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%50</span>
+                                            <span
+                                                class="text-orange-500 ml-4 font-medium">%{{ data['storylineCountDoing'] * 100 / data['storyboardCountAll'] }}</span>
+                                        </div>
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] === 0">
+                                            <div
+                                                class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
+                                                style="height: 8px">
+                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                            </div>
+                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -235,41 +267,51 @@ import { SelectButton } from 'primeng/selectbutton';
                                         <span
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">已完成的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 100%"></div>
+                                                <div class="bg-cyan-500 h-full"
+                                                     [style]="{ 'width': data['storyboardCountDone']/data['storyboardCountAll']*100+'%' }"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%100</span>
+                                            <span
+                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storyboardCountDone'] * 100 / data['storyboardCountAll'] }}</span>
+                                        </div>
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] === 0">
+                                            <div
+                                                class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
+                                                style="height: 8px">
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
+                                            </div>
+                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
                                         <div>
                                         <span
-                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">需要我编写的（未完成）</span>
+                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">废弃的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 40%"></div>
+                                                <div class="bg-cyan-500 h-full"
+                                                     [style]="{ 'width': data['storyboardCountTrash']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%40</span>
+                                            <span
+                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storyboardCountTrash'] * 100 / data['storyboardCountAll'] }}</span>
                                         </div>
-                                    </li>
-                                    <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
-                                        <div>
-                                        <span
-                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">需要我编写的（已完成）</span>
-                                        </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['storyboardCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 40%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%40</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -283,13 +325,25 @@ import { SelectButton } from 'primeng/selectbutton';
                                         <span
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">正在创作的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 flex items-center">
+                                        <div class="mt-2 md:mt-0 flex items-center"
+                                             *ngIf="data['scriptCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 50%"></div>
+                                                <div class="bg-cyan-500 h-full"
+                                                     [style]="{ 'width': data['scriptCountDoing']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%50</span>
+                                            <span
+                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountDoing'] * 100 / data['scriptCountAll'] }}</span>
+                                        </div>
+                                        <div class="mt-2 md:mt-0 flex items-center"
+                                             *ngIf="data['scriptCountAll'] === 0">
+                                            <div
+                                                class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
+                                                style="height: 8px">
+                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                            </div>
+                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -297,41 +351,51 @@ import { SelectButton } from 'primeng/selectbutton';
                                         <span
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">已完成的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['scriptCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 100%"></div>
+                                                <div class="bg-cyan-500 h-full"
+                                                     [style]="{ 'width': data['scriptCountDone']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%100</span>
+                                            <span
+                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountDone'] * 100 / data['scriptCountAll'] }}</span>
+                                        </div>
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['scriptCountAll'] === 0">
+                                            <div
+                                                class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
+                                                style="height: 8px">
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
+                                            </div>
+                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
                                         <div>
                                         <span
-                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">需要我编写的（未完成）</span>
+                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">废弃的</span>
                                         </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['scriptCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 40%"></div>
+                                                <div class="bg-cyan-500 h-full"
+                                                     [style]="{ 'width': data['scriptCountTrash']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%40</span>
+                                            <span
+                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountTrash'] * 100 / data['scriptCountAll'] }}</span>
                                         </div>
-                                    </li>
-                                    <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
-                                        <div>
-                                        <span
-                                            class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">需要我编写的（已完成）</span>
-                                        </div>
-                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center">
+                                        <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
+                                             *ngIf="data['scriptCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full" style="width: 40%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%40</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -340,11 +404,12 @@ import { SelectButton } from 'primeng/selectbutton';
                         <div class="rounded-border border border-surface p-6 w-full">
                             <span class="font-semibold text-lg">团队介绍</span>
                             <div style="padding-top: 1rem;"></div>
-                            <div [innerHTML]="teamIntro"></div>
+                            <div [innerHTML]="data['teamIntroduce']" *ngIf="data['teamIntroduce']"></div>
+                            <div [innerHTML]="'<p>没有相关的团队介绍</p>'" *ngIf="!data['teamIntroduce']"></div>
                         </div>
                     </div>
 
-                    <div *ngIf="slelectedTab === 1" class="w-full">
+                    <div *ngIf="selectedTab === 1" class="w-full">
                         <p-table
                             #dt1
                             [value]="customers1"
@@ -422,41 +487,34 @@ import { SelectButton } from 'primeng/selectbutton';
                             <ng-template #body let-customer>
                                 <tr>
                                     <td>
+                                        {{ customer.uid }}
+                                    </td>
+                                    <td>
+                                        {{ customer.username }}
+                                    </td>
+                                    <td>
                                         {{ customer.name }}
                                     </td>
                                     <td>
-                                        <div class="flex items-center gap-2">
-                                            <img
-                                                src="https://primefaces.org/cdn/primeng/images/demo/flag/flag_placeholder.png"
-                                                [class]="'flag flag-' + customer.country.code" width="30" />
-                                            <span>{{ customer.country.name }}</span>
-                                        </div>
+                                        {{ customer.phone }}
                                     </td>
                                     <td>
-                                        <div class="flex items-center gap-2">
-                                            <img [alt]="customer.representative.name"
-                                                 src="https://primefaces.org/cdn/primeng/images/demo/avatar/{{ customer.representative.image }}"
-                                                 width="32" style="vertical-align: middle" />
-                                            <span class="image-text">{{ customer.representative.name }}</span>
-                                        </div>
+                                        {{ customer.Wechat }}
                                     </td>
                                     <td>
-                                        {{ customer.date | date: 'MM/dd/yyyy' }}
+                                        {{ customer.permission }}
                                     </td>
                                     <td>
-                                        {{ customer.balance | currency: 'USD' : 'symbol' }}
-                                    </td>
-                                    <td>
-                                        <p-tag [value]="customer.status.toLowerCase()"
+                                        <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
                                                styleClass="dark:!bg-surface-900" />
                                     </td>
                                     <td>
-                                        <p-progressbar [value]="customer.activity" [showValue]="false"
-                                                       [style]="{ height: '0.5rem' }" />
-                                    </td>
-                                    <td class="text-center">
-                                        <p-tag [value]="customer.status.toLowerCase()"
-                                               styleClass="dark:!bg-surface-900" />
+                                        <div class="flex gap-2">
+                                            <p-button icon="pi pi-eye" styleClass="h-full"
+                                                      severity="info" [outlined]="true"
+                                                      [routerLink]="['/details/UsrDetail']"
+                                                      [queryParams]="{userId: customer.uid}"></p-button>
+                                        </div>
                                     </td>
                                 </tr>
                             </ng-template>
@@ -473,7 +531,7 @@ import { SelectButton } from 'primeng/selectbutton';
                         </p-table>
                     </div>
 
-                    <div *ngIf="slelectedTab === 2" class="w-full">
+                    <div *ngIf="selectedTab === 2" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
                             <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
@@ -533,7 +591,7 @@ import { SelectButton } from 'primeng/selectbutton';
                         </div>
                     </div>
 
-                    <div *ngIf="slelectedTab === 3" class="w-full">
+                    <div *ngIf="selectedTab === 3" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
                             <p-button label="创建剧本" icon="pi pi-plus"></p-button>
@@ -572,6 +630,7 @@ import { SelectButton } from 'primeng/selectbutton';
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
                                                         <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <!-- todo: 修改剧本编辑页面的路由 -->
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
@@ -593,7 +652,7 @@ import { SelectButton } from 'primeng/selectbutton';
                         </div>
                     </div>
 
-                    <div *ngIf="slelectedTab === 4" class="w-full">
+                    <div *ngIf="selectedTab === 4" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
                             <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
@@ -632,6 +691,7 @@ import { SelectButton } from 'primeng/selectbutton';
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
                                                         <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <!-- todo: 修改分镜表编辑页面的路由 -->
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
@@ -653,7 +713,7 @@ import { SelectButton } from 'primeng/selectbutton';
                         </div>
                     </div>
 
-                    <div *ngIf="slelectedTab === 5" class="w-full">
+                    <div *ngIf="selectedTab === 5" class="w-full">
                         <p-table
                             #dt1
                             [value]="customers1"
@@ -731,40 +791,25 @@ import { SelectButton } from 'primeng/selectbutton';
                             <ng-template #body let-customer>
                                 <tr>
                                     <td>
+                                        {{ customer.uid }}
+                                    </td>
+                                    <td>
+                                        {{ customer.username }}
+                                    </td>
+                                    <td>
                                         {{ customer.name }}
                                     </td>
                                     <td>
-                                        <div class="flex items-center gap-2">
-                                            <img
-                                                src="https://primefaces.org/cdn/primeng/images/demo/flag/flag_placeholder.png"
-                                                [class]="'flag flag-' + customer.country.code" width="30" />
-                                            <span>{{ customer.country.name }}</span>
-                                        </div>
+                                        {{ customer.phone }}
                                     </td>
                                     <td>
-                                        <div class="flex items-center gap-2">
-                                            <img [alt]="customer.representative.name"
-                                                 src="https://primefaces.org/cdn/primeng/images/demo/avatar/{{ customer.representative.image }}"
-                                                 width="32" style="vertical-align: middle" />
-                                            <span class="image-text">{{ customer.representative.name }}</span>
-                                        </div>
+                                        {{ customer.Wechat }}
                                     </td>
                                     <td>
-                                        {{ customer.date | date: 'MM/dd/yyyy' }}
+                                        {{ customer.permission }}
                                     </td>
                                     <td>
-                                        {{ customer.balance | currency: 'USD' : 'symbol' }}
-                                    </td>
-                                    <td>
-                                        <p-tag [value]="customer.status.toLowerCase()"
-                                               styleClass="dark:!bg-surface-900" />
-                                    </td>
-                                    <td>
-                                        <p-progressbar [value]="customer.activity" [showValue]="false"
-                                                       [style]="{ height: '0.5rem' }" />
-                                    </td>
-                                    <td class="text-center">
-                                        <p-tag [value]="customer.status.toLowerCase()"
+                                        <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
                                                styleClass="dark:!bg-surface-900" />
                                     </td>
                                 </tr>
@@ -783,7 +828,7 @@ import { SelectButton } from 'primeng/selectbutton';
                     </div>
                 </div>
 
-                <div *ngIf="slelectedTab === 6" class="w-full">
+                <div *ngIf="selectedTab === 6" class="w-full">
                     <p-table
                         #dt1
                         [value]="customers1"
@@ -915,13 +960,14 @@ import { SelectButton } from 'primeng/selectbutton';
         </div>
     `
 })
-export class teamInfoDetail {
+export class teamInfoDetail implements OnInit {
 
     @ViewChild('filter') filter!: ElementRef;
 
     teamIntro: string = '';
+    teamId: string = '';
 
-    slelectedTab = 0;
+    selectedTab = 0;
 
     customers1: Customer[] = [];
     representatives: Representative[] = [];
@@ -929,57 +975,36 @@ export class teamInfoDetail {
     activityValues: number[] = [0, 100];
     loading: boolean = false;
     isAMemberOfTeam: boolean = true;
-    storyboards = [];
     layout: 'list' | 'grid' = 'list';
 
-    scripts = [
-        {
-            name: '剧本1',
-            owner: '作者1',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本2',
-            owner: '作者2',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本3',
-            owner: '作者3',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本1',
-            owner: '作者1',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本2',
-            owner: '作者2',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本3',
-            owner: '作者3',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本1',
-            owner: '作者1',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本2',
-            owner: '作者2',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本3',
-            owner: '作者3',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        }
-    ];
+    scripts = [];
     storylines = [];
+    storyboards = [];
+    data = {
+        'isInTeam': false,
+        'memberCount': 0,
+        'permission': '游客',
+        'scriptCountAll': 0,
+        'scriptCountDoing': 0,
+        'scriptCountDone': 0,
+        'scriptCountTrash': 0,
+        'storyboardCountAll': 0,
+        'storyboardCountDoing': 0,
+        'storyboardCountDone': 0,
+        'storyboardCountTrash': 0,
+        'storylineCountAll': 0,
+        'storylineCountDoing': 0,
+        'storylineCountDone': 0,
+        'storylineCountTrash': 0,
+        'teamAvatar': 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg',
+        'teamDescription': '一个神奇的团队',
+        'teamName': '神奇的团队',
+        'theEmailOfTeam': '23',
+        'thePhoneOfTeam': '23',
+        'location': null,
+        'theWechatOfTeam': null,
+        'teamIntroduce': '<p>一个神奇的团队</p>'
+    };
 
     clear(table: Table) {
         table.clear();
@@ -991,11 +1016,48 @@ export class teamInfoDetail {
     }
 
     onTabChange($event: MouseEvent) {
-        if (this.slelectedTab === 7) {
+        if (this.selectedTab === 7) {
+            // todo: 跳转到团队设置页面
             window.location.href = '/functions/teamSetting';
+        } else if (this.selectedTab === 1) {
+            fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.customers1 = data.data;
+                }
+            });
         }
     }
 
+    // todo: 最开始时候要加载概况数据
+
+    constructor(private route: ActivatedRoute) {
+    }
+
+    ngOnInit() {
+        this.route.queryParams.subscribe(params => {
+            this.teamId = params['teamid'];
+        });
+        fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.data = data.data;
+                console.log(this.data);
+            }
+        });
+    }
+
+    // todo: 以下四个方法需要实现
     onGlobalFilterStoryboards($event: Event) {
 
     }

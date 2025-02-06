@@ -1,4 +1,3 @@
-import hashlib
 from datetime import datetime
 
 import pytz
@@ -13,18 +12,6 @@ utc_now = datetime.now(pytz.utc)
 
 # Convert the current time to the East 8th time zone (UTC+8)
 east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
-
-
-def calculate_md5(input_string):
-    # Create a md5 hash object
-    md5_hash = hashlib.md5()
-
-    # Update the hash object with the bytes of the input string
-    md5_hash.update(input_string.encode('utf-8'))
-
-    # Get the hexadecimal representation of the digest
-    return md5_hash.hexdigest()
-
 
 teamList = Blueprint('teamList', __name__, template_folder='templates')
 

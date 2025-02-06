@@ -75,8 +75,9 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{id: item.teamId}" [outlined]="true"></p-button>
+                                                      [routerLink]="['/details/teamDetails']"
+                                                      [queryParams]="{teamid: item.teamId}"
+                                                      [outlined]="true"></p-button>
                                         </div>
                                     </div>
                                 </div>

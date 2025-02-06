@@ -4,8 +4,7 @@ import pytz
 from flask import Blueprint, request
 from flask_cors import CORS
 
-from server import SQL
-from server.config import db_config, db
+from server.SQL import sql
 
 # Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
@@ -15,8 +14,6 @@ east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
 
 overviewTeam = Blueprint('overviewTeam', __name__, template_folder='templates')
 
-sql = SQL.DatabasePool(db, **db_config)
-
 CORS(overviewTeam, supports_credentials=True)
 
 
@@ -24,7 +21,6 @@ CORS(overviewTeam, supports_credentials=True)
 def overview_team():
     res = {}
     Cookies = request.headers.get('Cookies')
-    uid = request.args.get('uid')
     teamId = request.args.get('teamId')
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
@@ -32,7 +28,7 @@ def overview_team():
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
-        senderId = resultSet[0][0]
+        uid = resultSet[0][0]
     else:
         return {'status': 'failed', 'message': 'Token无效'}
     if teamId is None:
@@ -40,54 +36,150 @@ def overview_team():
     else:
         teamId = int(teamId)
     resultSet = sql.executeQuery(
-        "select teams.teamName, teams.teamDescription, teams.teamAvatar from teams where teams.teamId = " + str(teamId))
+        "select teams.teamName, teams.teamDescription, teams.teamAvatar, teams.theWechatOfTeam, teams.thePhoneOfTeam, teams.location, teams.theEmailOfTeam, teams.teamIntroduce from teams where teams.teamId = " + str(
+            teamId))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '团队不存在'}
-    for (i) in resultSet:
+    for i in resultSet:
         res['teamName'] = i[0]
         res['teamDescription'] = i[1]
         res['teamAvatar'] = i[2]
+        res['theWechatOfTeam'] = i[3]
+        res['thePhoneOfTeam'] = i[4]
+        res['location'] = i[5]
+        res['theEmailOfTeam'] = i[6]
+        res['teamIntroduce'] = i[7]
+        break
     resultSet = sql.executeQuery(
-        "select ThePermissionsOfTheUserInTheTeam.permission from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and ThePermissionsOfTheUserInTheTeam.teamId = " + str(teamId))
-    if len(resultSet) == 0:
-        res['isInTeam'] = False
-    else:
-        res['isInTeam'] = True
-        res['permission'] = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(*) from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
             teamId))
-    res['memberCount'] = resultSet[0][0]
+    res['memberCount'] = len(resultSet)
+    res['isInTeam'] = False
+    for i in resultSet:
+        if i[1] == uid:
+            res['permission'] = i[0]
+            res['isInTeam'] = True
+            break
     if res['isInTeam']:
+        # 统计所有的storyboard
         resultSet = sql.executeQuery(
-            "select count(storyboardId) from storyboards, storyboard_team where storyboard_team.storyboardId = storyboards.storyboardId and storyboard_team.teamId = " + str(
+            "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and storyboard_team.teamId = " + str(
                 teamId))
-        res['storyboardCountAll'] = resultSet[0][0]
-        # 统计进行中的storyboard
+        res1 = []
+        for i in resultSet:
+            res1.append({
+                'storyboardId': i[0],
+                'isFinished': i[1],
+                'isInTrashBin': i[2]
+            })
+        res['storyboardCountAll'] = len(res1)
+        res['storyboardCountDoing'], res['storyboardCountDone'], res['storyboardCountTrash'] = 0, 0, 0
+        for i in res1:
+            if i['isFinished'] == 0 and i['isInTrashBin'] == 0:
+                res['storyboardCountDoing'] += 1
+            elif i['isFinished'] == 1 and i['isInTrashBin'] == 0:
+                res['storyboardCountDone'] += 1
+            elif i['isInTrashBin'] == 1:
+                res['storyboardCountTrash'] += 1
+        # 统计所有的Storyline
         resultSet = sql.executeQuery(
-            "select count(storyboardId) from storyboards, storyboard_team where storyboard_team.storyboardId = storyboards.storyboardId and storyboard_team.teamId = " + str(
-                teamId) + " and isFinished = 0")
-        res['storyboardCountDoing'] = resultSet[0][0]
-        # 统计已完成的storyboard
+            "select Storyline_team.StorylineId, Storyline.isFinished, Storyline.isInTrashBin from Storyline, Storyline_team where Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = " + str(
+                teamId))
+        res1 = []
+        for i in resultSet:
+            res1.append({
+                'storylineId': i[0],
+                'isFinished': i[1],
+                'isInTrashBin': i[2]
+            })
+        res['storylineCountAll'] = len(res1)
+        res['storylineCountDoing'], res['storylineCountDone'], res['storylineCountTrash'] = 0, 0, 0
+        for i in res1:
+            if i['isFinished'] == 0 and i['isInTrashBin'] == 0:
+                res['storylineCountDoing'] += 1
+            elif i['isFinished'] == 1 and i['isInTrashBin'] == 0:
+                res['storylineCountDone'] += 1
+            elif i['isInTrashBin'] == 1:
+                res['storylineCountTrash'] += 1
+        # 统计所有的Script
         resultSet = sql.executeQuery(
-            "select count(storyboardId) from storyboards, storyboard_team where storyboard_team.storyboardId = storyboards.storyboardId and storyboard_team.teamId = " + str(
-                teamId) + " and isFinished = 1")
-        res['storyboardCountDone'] = resultSet[0][0]
+            "select script_team.ScriptId, Script.isFinished, Script.isInTrashBin from Script, script_team where script_team.ScriptId = Script.ScriptId and script_team.teamId = " + str(
+                teamId))
+        res1 = []
+        for i in resultSet:
+            res1.append({
+                'scriptId': i[0],
+                'isFinished': i[1],
+                'isInTrashBin': i[2]
+            })
+        res['scriptCountAll'] = len(res1)
+        res['scriptCountDoing'], res['scriptCountDone'], res['scriptCountTrash'] = 0, 0, 0
+        for i in res1:
+            if i['isFinished'] == 0 and i['isInTrashBin'] == 0:
+                res['scriptCountDoing'] += 1
+            elif i['isFinished'] == 1 and i['isInTrashBin'] == 0:
+                res['scriptCountDone'] += 1
+            elif i['isInTrashBin'] == 1:
+                res['scriptCountTrash'] += 1
     else:
         # 统计公开的storyboard
         resultSet = sql.executeQuery(
-            "select count(storyboardId) from storyboards, storyboard_team where storyboard_team.storyboardId = storyboards.storyboardId and storyboard_team.teamId = " + str(
+            "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and storyboard_team.teamId = " + str(
                 teamId) + " and isPublic = 1")
-        res['storyboardCountAll'] = resultSet[0][0]
-        # 统计进行中的storyboard
+        res1 = []
+        for i in resultSet:
+            res1.append({
+                'storyboardId': i[0],
+                'isFinished': i[1],
+                'isInTrashBin': i[2]
+            })
+        res['storyboardCountAll'] = len(res1)
+        res['storyboardCountDoing'], res['storyboardCountDone'], res['storyboardCountTrash'] = 0, 0, 0
+        for i in res1:
+            if i['isFinished'] == 0 and i['isInTrashBin'] == 0:
+                res['storyboardCountDoing'] += 1
+            elif i['isFinished'] == 1 and i['isInTrashBin'] == 0:
+                res['storyboardCountDone'] += 1
+            elif i['isInTrashBin'] == 1:
+                res['storyboardCountTrash'] += 1
+        # 统计公开的Storyline
         resultSet = sql.executeQuery(
-            "select count(storyboardId) from storyboards, storyboard_team where storyboard_team.storyboardId = storyboards.storyboardId and storyboard_team.teamId = " + str(
-                teamId) + " and isPublic = 1 and isFinished = 0")
-        res['storyboardCountDoing'] = resultSet[0][0]
-        # 统计已完成的storyboard
+            "select Storyline_team.StorylineId, Storyline.isFinished, Storyline.isInTrashBin from Storyline, Storyline_team where Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = " + str(
+                teamId) + " and isPublic = 1")
+        res1 = []
+        for i in resultSet:
+            res1.append({
+                'storylineId': i[0],
+                'isFinished': i[1],
+                'isInTrashBin': i[2]
+            })
+        res['storylineCountAll'] = len(res1)
+        res['storylineCountDoing'], res['storylineCountDone'], res['storylineCountTrash'] = 0, 0, 0
+        for i in res1:
+            if i['isFinished'] == 0 and i['isInTrashBin'] == 0:
+                res['storylineCountDoing'] += 1
+            elif i['isFinished'] == 1 and i['isInTrashBin'] == 0:
+                res['storylineCountDone'] += 1
+            elif i['isInTrashBin'] == 1:
+                res['storylineCountTrash'] += 1
+        # 统计公开的Script
         resultSet = sql.executeQuery(
-            "select count(storyboardId) from storyboards, storyboard_team where storyboard_team.storyboardId = storyboards.storyboardId and storyboard_team.teamId = " + str(
-                teamId) + " and isPublic = 1 and isFinished = 1")
-        res['storyboardCountDone'] = resultSet[0][0]
-    return {'status': 'success', 'team': res}
+            "select script_team.ScriptId, Script.isFinished, Script.isInTrashBin from Script, script_team where script_team.ScriptId = Script.ScriptId and script_team.teamId = " + str(
+                teamId) + " and isPublic = 1")
+        res1 = []
+        for i in resultSet:
+            res1.append({
+                'scriptId': i[0],
+                'isFinished': i[1],
+                'isInTrashBin': i[2]
+            })
+        res['scriptCountAll'] = len(res1)
+        res['scriptCountDoing'], res['scriptCountDone'], res['scriptCountTrash'] = 0, 0, 0
+        for i in res1:
+            if i['isFinished'] == 0 and i['isInTrashBin'] == 0:
+                res['scriptCountDoing'] += 1
+            elif i['isFinished'] == 1 and i['isInTrashBin'] == 0:
+                res['scriptCountDone'] += 1
+            elif i['isInTrashBin'] == 1:
+                res['scriptCountTrash'] += 1
+    return {'status': 'success', 'data': res}

@@ -12,8 +12,10 @@ from server.api.Storyboard.Storyboard import storyboardView
 from server.api.User.User import user
 from server.api.judging.user.opApi import judgingUserOpApi
 from server.api.judging.user.viewApi import judgingUserViewApi
+from server.api.team.overviewTeam import overviewTeam
 from server.api.team.teamList import teamList
 from server.api.team.teamMember.OpApi import teamMemberOpApi
+from server.api.team.teamMember.teamMember import teamMember
 from server.api.userRole.OpApi import userRoleOpApi
 from server.config import db_config, db
 
@@ -28,6 +30,8 @@ app.register_blueprint(userRoleOpApi)
 app.register_blueprint(storyboardView)
 
 app.register_blueprint(teamList)
+app.register_blueprint(overviewTeam)
+app.register_blueprint(teamMember)
 
 CORS(app, supports_credentials=True)
 
