@@ -475,6 +475,7 @@ import { SelectButton } from 'primeng/selectbutton';
 
                     <div *ngIf="slelectedTab === 2" class="w-full">
                         <div class="flex w-full gap-4 items-center">
+                            <div></div>
                             <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
@@ -485,51 +486,55 @@ import { SelectButton } from 'primeng/selectbutton';
                             </p-iconfield>
                         </div>
                         <div style="height: 10px"></div>
-                        <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
-                            <ng-template #list let-items>
-                                <div class="flex flex-col">
-                                    <div *ngFor="let item of items; let i = index">
-                                        <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
-                                             [ngClass]="{ 'border-t border-surface': i !== 0 }">
-                                            <div class="md:w-40 relative">
-                                                <img class="block xl:block mx-auto rounded w-24 h-24"
-                                                     src="{{ item.image }}"
-                                                     [alt]="item.name" />
-                                            </div>
-                                            <div
-                                                class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                        <div class="flex w-full gap-4 items-center">
+                            <div *ngIf="storylines.length === 0"></div>
+                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true">
+                                <ng-template #list let-items>
+                                    <div class="flex flex-col">
+                                        <div *ngFor="let item of items; let i = index">
+                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                                <div class="md:w-40 relative">
+                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                         src="{{ item.image }}"
+                                                         [alt]="item.name" />
+                                                </div>
                                                 <div
-                                                    class="flex flex-row md:flex-col justify-between items-start gap-2">
-                                                    <div>
+                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                    <div
+                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                        <div>
                                             <span
                                                 class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                        <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                                <div class="flex flex-col md:items-end gap-8">
-                                                    <div class="flex flex-row-reverse md:flex-row gap-2">
-                                                        <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                                  severity="primary"
-                                                                  [routerLink]="['/functions/editStoryline']"
-                                                                  [queryParams]="{id: item.id}"></p-button>
-                                                        <p-button icon=" pi pi-eye
+                                                    <div class="flex flex-col md:items-end gap-8">
+                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                      severity="primary"
+                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                                  [routerLink]="['/functions/ViewStoryline']"
-                                                                  [queryParams]="{id: item.id}"></p-button>
-                                                        <p-button icon="pi pi-cog" styleClass="h-full"
-                                                                  severity="warn"></p-button>
+                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                      severity="warn"></p-button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </ng-template>
-                        </p-dataview>
+                                </ng-template>
+                            </p-dataview>
+                        </div>
                     </div>
 
                     <div *ngIf="slelectedTab === 3" class="w-full">
                         <div class="flex w-full gap-4 items-center">
+                            <div></div>
                             <p-button label="创建剧本" icon="pi pi-plus"></p-button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
@@ -540,51 +545,55 @@ import { SelectButton } from 'primeng/selectbutton';
                             </p-iconfield>
                         </div>
                         <div style="height: 10px"></div>
-                        <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
-                            <ng-template #list let-items>
-                                <div class="flex flex-col">
-                                    <div *ngFor="let item of items; let i = index">
-                                        <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
-                                             [ngClass]="{ 'border-t border-surface': i !== 0 }">
-                                            <div class="md:w-40 relative">
-                                                <img class="block xl:block mx-auto rounded w-24 h-24"
-                                                     src="{{ item.image }}"
-                                                     [alt]="item.name" />
-                                            </div>
-                                            <div
-                                                class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                        <div class="flex w-full gap-4 items-center">
+                            <div *ngIf="scripts.length === 0"></div>
+                            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
+                                <ng-template #list let-items>
+                                    <div class="flex flex-col">
+                                        <div *ngFor="let item of items; let i = index">
+                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                                <div class="md:w-40 relative">
+                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                         src="{{ item.image }}"
+                                                         [alt]="item.name" />
+                                                </div>
                                                 <div
-                                                    class="flex flex-row md:flex-col justify-between items-start gap-2">
-                                                    <div>
+                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                    <div
+                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                        <div>
                                             <span
                                                 class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                        <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                                <div class="flex flex-col md:items-end gap-8">
-                                                    <div class="flex flex-row-reverse md:flex-row gap-2">
-                                                        <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                                  severity="primary"
-                                                                  [routerLink]="['/functions/editStoryline']"
-                                                                  [queryParams]="{id: item.id}"></p-button>
-                                                        <p-button icon=" pi pi-eye
+                                                    <div class="flex flex-col md:items-end gap-8">
+                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                      severity="primary"
+                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                                  [routerLink]="['/functions/ViewStoryline']"
-                                                                  [queryParams]="{id: item.id}"></p-button>
-                                                        <p-button icon="pi pi-cog" styleClass="h-full"
-                                                                  severity="warn"></p-button>
+                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                      severity="warn"></p-button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </ng-template>
-                        </p-dataview>
+                                </ng-template>
+                            </p-dataview>
+                        </div>
                     </div>
 
                     <div *ngIf="slelectedTab === 4" class="w-full">
                         <div class="flex w-full gap-4 items-center">
+                            <div></div>
                             <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
@@ -595,47 +604,51 @@ import { SelectButton } from 'primeng/selectbutton';
                             </p-iconfield>
                         </div>
                         <div style="height: 10px"></div>
-                        <p-dataview [value]="storyboards" [layout]="layout" [rows]="9" [paginator]="true">
-                            <ng-template #list let-items>
-                                <div class="flex flex-col">
-                                    <div *ngFor="let item of items; let i = index">
-                                        <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
-                                             [ngClass]="{ 'border-t border-surface': i !== 0 }">
-                                            <div class="md:w-40 relative">
-                                                <img class="block xl:block mx-auto rounded w-24 h-24"
-                                                     src="{{ item.image }}"
-                                                     [alt]="item.name" />
-                                            </div>
-                                            <div
-                                                class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
-                                                <div
-                                                    class="flex flex-row md:flex-col justify-between items-start gap-2">
-                                                    <div>
-                                            <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                        <div class="text-lg font-medium mt-2">{{ item.name }}</div>
-                                                    </div>
+                        <div class="flex w-full gap-4 items-center">
+                            <div *ngIf="storyboards.length === 0"></div>
+                            <p-dataview [value]="storyboards" [layout]="layout" [rows]="9" [paginator]="true"
+                                        [class]="'w-full h-full'">
+                                <ng-template #list let-items>
+                                    <div class="flex flex-col">
+                                        <div *ngFor="let item of items; let i = index">
+                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                                <div class="md:w-40 relative">
+                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                         src="{{ item.image }}"
+                                                         [alt]="item.name" />
                                                 </div>
-                                                <div class="flex flex-col md:items-end gap-8">
-                                                    <div class="flex flex-row-reverse md:flex-row gap-2">
-                                                        <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                                  severity="primary"
-                                                                  [routerLink]="['/functions/editStoryline']"
-                                                                  [queryParams]="{id: item.id}"></p-button>
-                                                        <p-button icon=" pi pi-eye
-                                            " severity="info" styleClass="h-full"
-                                                                  [routerLink]="['/functions/ViewStoryline']"
-                                                                  [queryParams]="{id: item.id}"></p-button>
-                                                        <p-button icon="pi pi-cog" styleClass="h-full"
-                                                                  severity="warn"></p-button>
+                                                <div
+                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                    <div
+                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                        <div>
+                                                <span
+                                                    class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex flex-col md:items-end gap-8">
+                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                      severity="primary"
+                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon=" pi pi-eye
+                                                " severity="info" styleClass="h-full"
+                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                            <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                      severity="warn"></p-button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </ng-template>
-                        </p-dataview>
+                                </ng-template>
+                            </p-dataview>
+                        </div>
                     </div>
 
                     <div *ngIf="slelectedTab === 5" class="w-full">
@@ -914,7 +927,7 @@ export class teamInfoDetail {
     activityValues: number[] = [0, 100];
     loading: boolean = false;
     isAMemberOfTeam: boolean = true;
-    storyboards: any[] | undefined;
+    storyboards = [];
     layout: 'list' | 'grid' = 'list';
 
     scripts = [
@@ -964,6 +977,7 @@ export class teamInfoDetail {
             image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
         }
     ];
+    storylines = [];
 
     clear(table: Table) {
         table.clear();
