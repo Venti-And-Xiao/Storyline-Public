@@ -642,6 +642,9 @@ export class teamManagement implements OnInit {
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
             this.teamId = params['teamid'];
+            if (this.teamId === '' || this.teamId === undefined) {
+                window.location.href = '/teams/list';
+            }
         });
         fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
             method: 'GET',
