@@ -1,17 +1,13 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { Tab, TabList, Tabs } from 'primeng/tabs';
 import { Badge } from 'primeng/badge';
-import { Skeleton } from 'primeng/skeleton';
 import { CurrencyPipe, DatePipe, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { MultiSelect } from 'primeng/multiselect';
 import { ProgressBar } from 'primeng/progressbar';
-import { Select } from 'primeng/select';
-import { Slider } from 'primeng/slider';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
@@ -24,7 +20,6 @@ import { Customer, Representative } from '../service/customer.service';
         Tabs,
         Tab,
         Badge,
-        Skeleton,
         NgIf,
         FormsModule,
         ButtonDirective,
@@ -33,10 +28,7 @@ import { Customer, Representative } from '../service/customer.service';
         IconField,
         InputIcon,
         InputText,
-        MultiSelect,
         ProgressBar,
-        Select,
-        Slider,
         TableModule,
         Tag
     ],
@@ -83,19 +75,66 @@ import { Customer, Representative } from '../service/customer.service';
                     </div>
                 </div>
                 <div style="padding-top: 2rem;"></div>
-                <p-tabs [(value)]="slelectedTab">
-                    <p-tablist>
-                        <p-tab [value]="0">概览</p-tab>
+                <p-tabs [(value)]="slelectedTab" (click)="onTabChange($event)">
+                    <p-tablist [class]="['flex', 'gap-2', 'items-center']">
+                        <p-tab [value]="0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M4 11q-.425 0-.712-.288T3 10V4q0-.425.288-.712T4 3h6q.425 0 .713.288T11 4v6q0 .425-.288.713T10 11zm1-6v4zm9 6q-.425 0-.712-.288T13 10V4q0-.425.288-.712T14 3h6q.425 0 .713.288T21 4v6q0 .425-.288.713T20 11zm1-6v4zM4 21q-.425 0-.712-.288T3 20v-6q0-.425.288-.712T4 13h6q.425 0 .713.288T11 14v6q0 .425-.288.713T10 21zm1-6v4zm12 6q-.425 0-.712-.288T16 20v-2h-2.025q-.425 0-.7-.288T13 17t.288-.712T14 16h2v-2.025q0-.425.288-.7T17 13t.713.288T18 14v2h2.025q.425 0 .7.288T21 17t-.288.713T20 18h-2v2.025q0 .425-.288.7T17 21M15 5v4h4V5zM5 5v4h4V5zm0 10v4h4v-4z" />
+                            </svg>
+                            概览
+                        </p-tab>
                         <p-tab [value]="1" class="flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M17 15q-1.05 0-1.775-.725T14.5 12.5t.725-1.775T17 10t1.775.725t.725 1.775t-.725 1.775T17 15m-5 5v-1.4q0-.6.313-1.112t.887-.738q.9-.375 1.863-.562T17 16t1.938.188t1.862.562q.575.225.888.738T22 18.6V20zm-2-8q-1.65 0-2.825-1.175T6 8t1.175-2.825T10 4t2.825 1.175T14 8t-1.175 2.825T10 12m-8 8v-2.8q0-.85.425-1.562T3.6 14.55q1.5-.75 3.113-1.15T10 13q.875 0 1.75.15t1.75.35l-.85.85l-.85.85q-.45-.125-.9-.162T10 15q-1.45 0-2.838.35t-2.662 1q-.25.125-.375.35T4 17.2v.8h6v2zm8-10q.825 0 1.413-.587T12 8t-.587-1.412T10 6t-1.412.588T8 8t.588 1.413T10 10" />
+                            </svg>
                             成员
                             <p-badge value="2"
                                      [style]="{ 'background-color': 'var(--surface-ground)', 'color': 'var(--primary-color)' }" />
                         </p-tab>
-                        <p-tab [value]="2">故事线</p-tab>
-                        <p-tab [value]="3">剧本</p-tab>
-                        <p-tab [value]="4">分镜表</p-tab>
-                        <p-tab [value]="5">人才需求</p-tab>
-                        <p-tab [value]="6">物品需求</p-tab>
+                        <p-tab [value]="2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="m2.75 16.75l5.325-5.325q.575-.575 1.425-.575t1.425.575L13.5 14l1.675-1.9l-5.6-5.175L4.25 12.25q-.325.325-.75.325t-.75-.325t-.325-.75t.325-.75l5.4-5.4q.575-.575 1.362-.587T10.9 5.3l5.7 5.225l3.3-3.75q.275-.325.713-.325t.737.3q.275.275.288.663t-.263.687l-3.325 3.75l3.15 2.9q.35.3.35.75t-.325.775q-.3.3-.725.3t-.75-.275l-3.1-2.85l-1.75 1.95q-.575.65-1.425.688T12 15.5L9.5 13l-5.25 5.25q-.325.325-.75.325t-.75-.325t-.325-.75t.325-.75" />
+                            </svg>
+                            故事线
+                        </p-tab>
+                        <p-tab [value]="3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M6.75 22q-1.125 0-1.937-.763T4 19.35V5.4q0-.95.588-1.7t1.537-.95l7.5-1.475q.925-.2 1.65.4T16 3.225V15.15q0 .725-.45 1.288t-1.15.687L6.525 18.7q-.225.05-.375.238T6 19.35q0 .275.225.463T6.75 20H18V5q0-.425.288-.712T19 4t.713.288T20 5v15q0 .825-.587 1.413T18 22zM9 16.175l5-.975V3.25l-5 .975zm-2 .4V4.625l-.375.075q-.275.05-.45.238T6 5.4v11.425q.125-.05.263-.087t.262-.063zM6 4.7v12.125z" />
+                            </svg>
+                            剧本
+                        </p-tab>
+                        <p-tab [value]="4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zM5 8.325h14V5H5zm0 5.35h14v-3.35H5zM5 19h14v-3.325H5zM7 7.65q-.425 0-.712-.288T6 6.65t.288-.712T7 5.65t.713.288T8 6.65t-.288.713T7 7.65M7 13q-.425 0-.712-.288T6 12t.288-.712T7 11t.713.288T8 12t-.288.713T7 13m0 5.35q-.425 0-.712-.288T6 17.35t.288-.712T7 16.35t.713.288t.287.712t-.288.713T7 18.35" />
+                            </svg>
+                            分镜表
+                        </p-tab>
+                        <p-tab [value]="5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M4 21q-.825 0-1.412-.587T2 19V8q0-.825.588-1.412T4 6h4V4q0-.825.588-1.412T10 2h4q.825 0 1.413.588T16 4v2h4q.825 0 1.413.588T22 8v11q0 .825-.587 1.413T20 21zm0-2h16V8H4zm6-13h4V4h-4zM4 19V8z" />
+                            </svg>
+                            人才需求
+                        </p-tab>
+                        <p-tab [value]="6">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />
+                            </svg>
+                            物品需求
+                        </p-tab>
+                        <p-tab [value]="7">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
+                            </svg>
+                            设置
+                        </p-tab>
                     </p-tablist>
                 </p-tabs>
                 <div style="padding-top: 2rem;"></div>
@@ -364,6 +403,11 @@ import { Customer, Representative } from '../service/customer.service';
                                             是否实名认证
                                         </div>
                                     </th>
+                                    <th style="min-width: 2rem">
+                                        <div class="flex justify-between items-center">
+                                            操作
+                                        </div>
+                                    </th>
                                 </tr>
                             </ng-template>
                             <ng-template #body let-customer>
@@ -486,6 +530,11 @@ import { Customer, Representative } from '../service/customer.service';
                                     <th style="min-width: 4rem">
                                         <div class="flex justify-between items-center">
                                             是否实名认证
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 2rem">
+                                        <div class="flex justify-between items-center">
+                                            操作
                                         </div>
                                     </th>
                                 </tr>
@@ -613,6 +662,11 @@ import { Customer, Representative } from '../service/customer.service';
                                         是否实名认证
                                     </div>
                                 </th>
+                                <th style="min-width: 2rem">
+                                    <div class="flex justify-between items-center">
+                                        操作
+                                    </div>
+                                </th>
                             </tr>
                         </ng-template>
                         <ng-template #body let-customer>
@@ -694,5 +748,11 @@ export class teamInfoDetail {
 
     onGlobalFilter(table: Table, event: Event) {
         table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
+    }
+
+    onTabChange($event: MouseEvent) {
+        if (this.slelectedTab === 7) {
+            window.location.href = '/functions/teamSetting';
+        }
     }
 }
