@@ -63,15 +63,13 @@ import { InputText } from 'primeng/inputtext';
                                     </div>
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
-                                            <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
-                                                      [queryParams]="{id: item.teamId}"></p-button>
                                             <p-button icon=" pi pi-eye
-                                            " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{id: item.teamId}"></p-button>
+                                            " severity="primary" styleClass="h-full"
+                                                      [routerLink]="['/details/teamDetails']"
+                                                      [queryParams]="{teamid: item.teamId}"></p-button>
                                             <p-button icon="pi pi-cog" styleClass="h-full"
-                                                      severity="warn"></p-button>
+                                                      severity="info" [routerLink]="['/teams/teamManagement']"
+                                                      [queryParams]="{teamid: item.teamId}"></p-button>
                                         </div>
                                     </div>
                                 </div>
