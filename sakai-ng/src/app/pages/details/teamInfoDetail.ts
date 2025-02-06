@@ -956,6 +956,135 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                         </ng-template>
                     </p-table>
                 </div>
+
+                <div *ngIf="selectedTab === 7" class="w-full">
+                    <p-table
+                        #dt1
+                        [value]="customers1"
+                        dataKey="id"
+                        [rows]="10"
+                        [loading]="loading"
+                        [rowHover]="true"
+                        [showGridlines]="true"
+                        [paginator]="true"
+                        [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
+                        responsiveLayout="scroll"
+                    >
+                        <ng-template #caption>
+                            <div style="padding-top: 2px;"></div>
+                            <div class="flex justify-between items-center flex-column sm:flex-row">
+                                <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                        (click)="clear(dt1)"></button>
+                                <div style="padding-left: 0.5rem;"></div>
+                                <button pButton label="清空搜索框" class="p-button-outlined mb-2"
+                                        icon="pi pi-filter-slash"
+                                        (click)="clear(dt1)"></button>
+                                <p-iconfield iconPosition="left" class="ml-auto">
+                                    <p-inputicon>
+                                        <i class="pi pi-search"></i>
+                                    </p-inputicon>
+                                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
+                                           placeholder="请输入姓名或职务" />
+                                </p-iconfield>
+                            </div>
+                        </ng-template>
+                        <ng-template #header>
+                            <tr>
+                                <th style="min-width: 6rem">
+                                    <div class="flex justify-between items-center">
+                                        UID
+                                    </div>
+                                </th>
+                                <th style="min-width: 6rem">
+                                    <div class="flex justify-between items-center">
+                                        用户名
+                                    </div>
+                                </th>
+                                <th style="min-width: 8em">
+                                    <div class="flex justify-between items-center">
+                                        姓名
+                                    </div>
+                                </th>
+                                <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                    <div class="flex justify-between items-center">
+                                        电话号码
+                                    </div>
+                                </th>
+                                <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                    <div class="flex justify-between items-center">
+                                        微信号
+                                    </div>
+                                </th>
+                                <th style="min-width: 8rem">
+                                    <div class="flex justify-between items-center">
+                                        职务
+                                    </div>
+                                </th>
+                                <th style="min-width: 4rem">
+                                    <div class="flex justify-between items-center">
+                                        是否实名认证
+                                    </div>
+                                </th>
+                                <th style="min-width: 2rem">
+                                    <div class="flex justify-between items-center">
+                                        操作
+                                    </div>
+                                </th>
+                            </tr>
+                        </ng-template>
+                        <ng-template #body let-customer>
+                            <tr>
+                                <td>
+                                    {{ customer.name }}
+                                </td>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <img
+                                            src="https://primefaces.org/cdn/primeng/images/demo/flag/flag_placeholder.png"
+                                            [class]="'flag flag-' + customer.country.code" width="30" />
+                                        <span>{{ customer.country.name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <img [alt]="customer.representative.name"
+                                             src="https://primefaces.org/cdn/primeng/images/demo/avatar/{{ customer.representative.image }}"
+                                             width="32" style="vertical-align: middle" />
+                                        <span class="image-text">{{ customer.representative.name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    {{ customer.date | date: 'MM/dd/yyyy' }}
+                                </td>
+                                <td>
+                                    {{ customer.balance | currency: 'USD' : 'symbol' }}
+                                </td>
+                                <td>
+                                    <p-tag [value]="customer.status.toLowerCase()"
+                                           styleClass="dark:!bg-surface-900" />
+                                </td>
+                                <td>
+                                    <p-progressbar [value]="customer.activity" [showValue]="false"
+                                                   [style]="{ height: '0.5rem' }" />
+                                </td>
+                                <td class="text-center">
+                                    <p-tag [value]="customer.status.toLowerCase()"
+                                           styleClass="dark:!bg-surface-900" />
+                                </td>
+                            </tr>
+                        </ng-template>
+                        <ng-template #emptymessage>
+                            <tr>
+                                <td colspan="8">No customers found.</td>
+                            </tr>
+                        </ng-template>
+                        <ng-template #loadingbody>
+                            <tr>
+                                <td colspan="8">Loading customers data. Please wait.</td>
+                            </tr>
+                        </ng-template>
+                    </p-table>
+                </div>
             </div>
         </div>
     `
