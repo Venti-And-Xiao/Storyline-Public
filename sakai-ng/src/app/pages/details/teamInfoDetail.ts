@@ -1,9 +1,9 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { Tab, TabList, Tabs } from 'primeng/tabs';
 import { Badge } from 'primeng/badge';
-import { CurrencyPipe, DatePipe, NgIf } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective } from 'primeng/button';
+import { Button, ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -11,6 +11,9 @@ import { ProgressBar } from 'primeng/progressbar';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
+import { DataView } from 'primeng/dataview';
+import { RouterLink } from '@angular/router';
+import { SelectButton } from 'primeng/selectbutton';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -30,7 +33,13 @@ import { Customer, Representative } from '../service/customer.service';
         InputText,
         ProgressBar,
         TableModule,
-        Tag
+        Tag,
+        Button,
+        DataView,
+        NgForOf,
+        RouterLink,
+        NgClass,
+        SelectButton
     ],
     template: `
         <div class="flex flex-col items-center h-full w-full">
@@ -464,6 +473,171 @@ import { Customer, Representative } from '../service/customer.service';
                         </p-table>
                     </div>
 
+                    <div *ngIf="slelectedTab === 2" class="w-full">
+                        <div class="flex w-full gap-4 items-center">
+                            <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
+                            <p-iconfield iconPosition="left" class="ml-auto">
+                                <p-inputicon>
+                                    <i class="pi pi-search"></i>
+                                </p-inputicon>
+                                <input pInputText type="text" (input)="onGlobalFilterStorylines($event)"
+                                       placeholder="Search keyword" />
+                            </p-iconfield>
+                        </div>
+                        <div style="height: 10px"></div>
+                        <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
+                            <ng-template #list let-items>
+                                <div class="flex flex-col">
+                                    <div *ngFor="let item of items; let i = index">
+                                        <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                             [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                            <div class="md:w-40 relative">
+                                                <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                     src="{{ item.image }}"
+                                                     [alt]="item.name" />
+                                            </div>
+                                            <div
+                                                class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                <div
+                                                    class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                    <div>
+                                            <span
+                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                                        <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                    </div>
+                                                </div>
+                                                <div class="flex flex-col md:items-end gap-8">
+                                                    <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                        <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                  severity="primary"
+                                                                  [routerLink]="['/functions/editStoryline']"
+                                                                  [queryParams]="{id: item.id}"></p-button>
+                                                        <p-button icon=" pi pi-eye
+                                            " severity="info" styleClass="h-full"
+                                                                  [routerLink]="['/functions/ViewStoryline']"
+                                                                  [queryParams]="{id: item.id}"></p-button>
+                                                        <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                  severity="warn"></p-button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ng-template>
+                        </p-dataview>
+                    </div>
+
+                    <div *ngIf="slelectedTab === 3" class="w-full">
+                        <div class="flex w-full gap-4 items-center">
+                            <p-button label="创建剧本" icon="pi pi-plus"></p-button>
+                            <p-iconfield iconPosition="left" class="ml-auto">
+                                <p-inputicon>
+                                    <i class="pi pi-search"></i>
+                                </p-inputicon>
+                                <input pInputText type="text" (input)="onGlobalFilterScripts($event)"
+                                       placeholder="Search keyword" />
+                            </p-iconfield>
+                        </div>
+                        <div style="height: 10px"></div>
+                        <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
+                            <ng-template #list let-items>
+                                <div class="flex flex-col">
+                                    <div *ngFor="let item of items; let i = index">
+                                        <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                             [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                            <div class="md:w-40 relative">
+                                                <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                     src="{{ item.image }}"
+                                                     [alt]="item.name" />
+                                            </div>
+                                            <div
+                                                class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                <div
+                                                    class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                    <div>
+                                            <span
+                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                                        <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                    </div>
+                                                </div>
+                                                <div class="flex flex-col md:items-end gap-8">
+                                                    <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                        <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                  severity="primary"
+                                                                  [routerLink]="['/functions/editStoryline']"
+                                                                  [queryParams]="{id: item.id}"></p-button>
+                                                        <p-button icon=" pi pi-eye
+                                            " severity="info" styleClass="h-full"
+                                                                  [routerLink]="['/functions/ViewStoryline']"
+                                                                  [queryParams]="{id: item.id}"></p-button>
+                                                        <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                  severity="warn"></p-button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ng-template>
+                        </p-dataview>
+                    </div>
+
+                    <div *ngIf="slelectedTab === 4" class="w-full">
+                        <div class="flex w-full gap-4 items-center">
+                            <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
+                            <p-iconfield iconPosition="left" class="ml-auto">
+                                <p-inputicon>
+                                    <i class="pi pi-search"></i>
+                                </p-inputicon>
+                                <input pInputText type="text" (input)="onGlobalFilterStoryboards($event)"
+                                       placeholder="Search keyword" />
+                            </p-iconfield>
+                        </div>
+                        <div style="height: 10px"></div>
+                        <p-dataview [value]="storyboards" [layout]="layout" [rows]="9" [paginator]="true">
+                            <ng-template #list let-items>
+                                <div class="flex flex-col">
+                                    <div *ngFor="let item of items; let i = index">
+                                        <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
+                                             [ngClass]="{ 'border-t border-surface': i !== 0 }">
+                                            <div class="md:w-40 relative">
+                                                <img class="block xl:block mx-auto rounded w-24 h-24"
+                                                     src="{{ item.image }}"
+                                                     [alt]="item.name" />
+                                            </div>
+                                            <div
+                                                class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                                <div
+                                                    class="flex flex-row md:flex-col justify-between items-start gap-2">
+                                                    <div>
+                                            <span
+                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+                                                        <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                    </div>
+                                                </div>
+                                                <div class="flex flex-col md:items-end gap-8">
+                                                    <div class="flex flex-row-reverse md:flex-row gap-2">
+                                                        <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                                  severity="primary"
+                                                                  [routerLink]="['/functions/editStoryline']"
+                                                                  [queryParams]="{id: item.id}"></p-button>
+                                                        <p-button icon=" pi pi-eye
+                                            " severity="info" styleClass="h-full"
+                                                                  [routerLink]="['/functions/ViewStoryline']"
+                                                                  [queryParams]="{id: item.id}"></p-button>
+                                                        <p-button icon="pi pi-cog" styleClass="h-full"
+                                                                  severity="warn"></p-button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ng-template>
+                        </p-dataview>
+                    </div>
+
                     <div *ngIf="slelectedTab === 5" class="w-full">
                         <p-table
                             #dt1
@@ -740,6 +914,56 @@ export class teamInfoDetail {
     activityValues: number[] = [0, 100];
     loading: boolean = false;
     isAMemberOfTeam: boolean = true;
+    storyboards: any[] | undefined;
+    layout: 'list' | 'grid' = 'list';
+
+    scripts = [
+        {
+            name: '剧本1',
+            owner: '作者1',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本2',
+            owner: '作者2',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本3',
+            owner: '作者3',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本1',
+            owner: '作者1',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本2',
+            owner: '作者2',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本3',
+            owner: '作者3',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本1',
+            owner: '作者1',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本2',
+            owner: '作者2',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        },
+        {
+            name: '剧本3',
+            owner: '作者3',
+            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
+        }
+    ];
 
     clear(table: Table) {
         table.clear();
@@ -754,5 +978,17 @@ export class teamInfoDetail {
         if (this.slelectedTab === 7) {
             window.location.href = '/functions/teamSetting';
         }
+    }
+
+    onGlobalFilterStoryboards($event: Event) {
+
+    }
+
+    onGlobalFilterScripts($event: Event) {
+
+    }
+
+    onGlobalFilterStorylines($event: Event) {
+
     }
 }
