@@ -488,7 +488,8 @@ import { SelectButton } from 'primeng/selectbutton';
                         <div style="height: 10px"></div>
                         <div class="flex w-full gap-4 items-center">
                             <div *ngIf="storylines.length === 0"></div>
-                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true">
+                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true"
+                                        [class]="'w-full h-full'">
                                 <ng-template #list let-items>
                                     <div class="flex flex-col">
                                         <div *ngFor="let item of items; let i = index">
@@ -547,7 +548,8 @@ import { SelectButton } from 'primeng/selectbutton';
                         <div style="height: 10px"></div>
                         <div class="flex w-full gap-4 items-center">
                             <div *ngIf="scripts.length === 0"></div>
-                            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
+                            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true"
+                                        [class]="'w-full h-full'">
                                 <ng-template #list let-items>
                                     <div class="flex flex-col">
                                         <div *ngFor="let item of items; let i = index">
