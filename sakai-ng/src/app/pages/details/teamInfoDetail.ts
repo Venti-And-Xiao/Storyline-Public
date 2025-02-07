@@ -438,7 +438,7 @@ import { marked } from 'marked';
                         </p-dialog>
                         <p-table
                             #dt1
-                            [value]="customers1"
+                            [value]="members"
                             dataKey="id"
                             [rows]="10"
                             [loading]="loading"
@@ -461,8 +461,8 @@ import { marked } from 'marked';
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
-                                        <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
-                                               placeholder="请输入姓名或职务" />
+                                        <input pInputText type="text" (input)="onGlobalFilterUser($event)"
+                                               placeholder="请输入艺名或职务" />
                                     </p-iconfield>
                                 </div>
                             </ng-template>
@@ -480,7 +480,7 @@ import { marked } from 'marked';
                                     </th>
                                     <th style="min-width: 8em">
                                         <div class="flex justify-between items-center">
-                                            姓名
+                                            艺名
                                         </div>
                                     </th>
                                     <th style="min-width: 10rem">
@@ -1009,6 +1009,8 @@ export class teamInfoDetail implements OnInit {
     isAMemberOfTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
 
+    members = [];
+    originalMembers = [];
     scripts = [];
     storylines = [];
     storyboards = [];
@@ -1077,7 +1079,8 @@ export class teamInfoDetail implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.customers1 = data.data;
+                    this.members = data.data;
+                    this.originalMembers = data.data;
                 }
             });
         } else if (this.selectedTab === 0) {
@@ -1121,6 +1124,22 @@ export class teamInfoDetail implements OnInit {
         });
     }
 
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     openConfirmation() {
         this.displayConfirmation = true;
     }
@@ -1156,4 +1175,10 @@ export class teamInfoDetail implements OnInit {
     }
 
     protected readonly Base64 = Base64;
+
+    onGlobalFilterUser($event: Event) {
+        this.members = this.originalMembers.filter((member: any) => {
+            return member.name.includes(($event.target as HTMLInputElement).value) || member.permission.includes(($event.target as HTMLInputElement).value);
+        });
+    }
 }
