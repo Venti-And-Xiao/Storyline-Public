@@ -1225,7 +1225,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('成功', '删除用户成功');
-                timeout(1000);
+                timeout(50);
                 window.location.reload();
             } else {
                 this.showErrorViaToast('失败', data.message);
@@ -1289,7 +1289,7 @@ export class teamInfoDetail implements OnInit {
             if (data.status === 'success') {
                 this.showSuccessViaToast('成功', '添加用户成功');
                 this.addMemberWindowDisplay = false;
-                timeout(1000);
+                timeout(50);
                 window.location.reload();
             } else {
                 this.showErrorViaToast('失败', data.message);
