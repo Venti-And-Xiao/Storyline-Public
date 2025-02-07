@@ -1,6 +1,6 @@
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
@@ -88,7 +88,19 @@ import { MessageService } from 'primeng/api';
     `,
     providers: [MessageService]
 })
-export class Register implements AfterViewInit {
+export class Register implements AfterViewInit, OnInit {
+
+    referer: any;
+
+    constructor(private router: Router, private route: ActivatedRoute, private service: MessageService) {
+    }
+
+
+    ngOnInit() {
+        this.route.queryParams.subscribe(params => {
+            this.referer = params['referer'];
+        });
+    }
 
     ngAfterViewInit() {
         // 如果存在token，则跳转到首页
@@ -114,9 +126,6 @@ export class Register implements AfterViewInit {
     password: string = '';
 
     passwordConfirm: string = '';
-
-    constructor(private service: MessageService) {
-    }
 
     showInfoViaToast(summary: string, detail: string) {
         this.service.add({ severity: 'info', summary: summary, detail: detail });

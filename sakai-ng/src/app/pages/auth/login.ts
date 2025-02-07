@@ -1,6 +1,6 @@
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
@@ -71,7 +71,8 @@ import { MessageService } from 'primeng/api';
                                 </div>
                                 <span
                                     class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">
-                                    <span><a routerLink="/auth/register">注册</a></span>
+                                    <span><a routerLink="/auth/register"
+                                             [queryParams]="{ referer: referer }">注册</a></span>
                                     &nbsp;
                                     <span><a routerLink="/auth/access">忘记密码</a></span>
                                 </span>
@@ -85,7 +86,18 @@ import { MessageService } from 'primeng/api';
     `,
     providers: [MessageService]
 })
-export class Login implements AfterViewInit {
+export class Login implements AfterViewInit, OnInit {
+
+    referer: string = '';
+
+    constructor(private router: Router, private route: ActivatedRoute, private service: MessageService) {
+    }
+
+    ngOnInit() {
+        const referer = this.route.snapshot.queryParams['referer'] || document.referrer;
+        this.referer = referer;
+        console.log('Referer:', referer);
+    }
 
     // 当页面加载时，判断是否存在Cookie
     ngAfterViewInit() {
@@ -99,15 +111,12 @@ export class Login implements AfterViewInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                window.location.href = '/portal';
+                window.location.href = this.referer;
             }
         }).catch(error => {
             alert(error);
             console.error('Error:', error);
         });
-    }
-
-    constructor(private service: MessageService) {
     }
 
     showInfoViaToast(summary: string, detail: string) {
@@ -169,12 +178,12 @@ export class Login implements AfterViewInit {
                     document.cookie = 'token=' + data.token + '; path=/';
                     document.cookie = 'username=' + username + '; path=/';
                     // 跳转到首页
-                    window.location.href = '/portal';
+                    window.location.href = this.referer;
                 } else {
                     document.cookie = 'token=' + data.token + '; path=/; max-age=' + 60 * 60 * 24 * 7;
                     document.cookie = 'username=' + username + '; path=/; max-age' + 60 * 60 * 24 * 7;
                     // 跳转到首页
-                    window.location.href = '/portal';
+                    window.location.href = this.referer;
                 }
             } else {
                 // 登录失败

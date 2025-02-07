@@ -18,6 +18,7 @@ import { Dialog } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { Base64 } from '../../../base64';
+import { marked } from 'marked';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -413,9 +414,8 @@ import { Base64 } from '../../../base64';
                         <div class="rounded-border border border-surface p-6 w-full">
                             <span class="font-semibold text-lg">团队介绍</span>
                             <div style="padding-top: 1rem;"></div>
-                            <div [innerHTML]="Base64.decodeBase64(data['teamIntroduce'])"
-                                 *ngIf="data['teamIntroduce']"></div>
-                            <div [innerHTML]="'<p>没有相关的团队介绍</p>'" *ngIf="!data['teamIntroduce']"></div>
+                            <div [innerHTML]="parseMarkdown(Base64.decodeBase64(data.teamIntroduce))"
+                                 *ngIf="data.teamIntroduce"></div>
                         </div>
                     </div>
 
@@ -1035,7 +1035,7 @@ export class teamInfoDetail implements OnInit {
         'thePhoneOfTeam': '23',
         'location': null,
         'theWechatOfTeam': null,
-        'teamIntroduce': '<p>一个神奇的团队</p>'
+        'teamIntroduce': '<p>没有相关的团队介绍</p>'
     };
 
     overlayMenuItems = [
@@ -1099,7 +1099,7 @@ export class teamInfoDetail implements OnInit {
 
     // todo: 最开始时候要加载概况数据
 
-    constructor(private route: ActivatedRoute) {
+    constructor(private route: ActivatedRoute, private service: MessageService) {
     }
 
     ngOnInit() {
@@ -1133,6 +1133,9 @@ export class teamInfoDetail implements OnInit {
         this.displayConfirmation = false;
     }
 
+    parseMarkdown(markdown: string): string | Promise<string> {
+        return marked(markdown);
+    }
 
     // todo: 以下四个方法需要实现
 

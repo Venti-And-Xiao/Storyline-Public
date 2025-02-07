@@ -5,6 +5,10 @@ export class Base64 {
     }
 
     static decodeBase64(input: any): any {
-        return decodeURIComponent(escape(atob(input)));
+        try {
+            return decodeURIComponent(escape(atob(input)));
+        } catch (e) {
+            return input;
+        }
     }
 }

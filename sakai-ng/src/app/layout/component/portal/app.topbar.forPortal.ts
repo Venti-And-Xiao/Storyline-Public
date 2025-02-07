@@ -154,10 +154,11 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     GoToProfile() {
-        if (this.yourId === undefined) {
+        if (this.isLogged === false || this.yourId === undefined) {
             window.location.href = '/login';
+        } else {
+            window.location.href = 'details/UsrDetail?userId=' + this.yourId;
         }
-        window.location.href = 'details/UsrDetail?userId=' + this.yourId;
     }
 
     GoToDashboard() {
@@ -175,11 +176,10 @@ export class AppTopbarForPortal implements AfterViewInit {
             if (data.status === 'success') {
                 document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/login';
+                window.location.reload();
             } else {
                 document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/login';
             }
         }).catch(error => {
             console.error('Error:', error);
