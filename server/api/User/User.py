@@ -337,7 +337,21 @@ def saveUserInfo():
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 1:
+        currentUid = resultSet[0][0]
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery("select username from users where uid = " + str(currentUid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '用户不存在'})
+    originalUsername = resultSet[0][0]
     data = request.get_json()
+    username = data.get('username')
+    if originalUsername != username:
+        resultSet = sql.executeQuery("select 1 from users where username = '" + username + "'")
+        if len(resultSet) > 0:
+            return jsonify({'status': 'failed', 'message': '用户名已存在'})
     name = data.get('name')
     phone = data.get('phone')
     email = data.get('email')
@@ -367,18 +381,13 @@ def saveUserInfo():
         displayWeChat = 1
     else:
         displayWeChat = 0
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) == 1:
-        currentUid = resultSet[0][0]
-        sql.executeUpdate(
-            "update users set name = '" + name + "', phone = '" + phone + "', email = '" + email + "', sex = '" + sex + "', age = " + str(
-                age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "', location = '" + location + "', displayEmail = '" + str(
-                displayEmail) + "', displayPhone = '" + str(displayPhone) + "', displayQQ = '" + str(
-                displayQQ) + "', displayWeChat = '" + str(displayWeChat) + "' where uid = " + str(
-                currentUid))
-        return jsonify({'status': 'success', 'message': '更新成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    sql.executeUpdate(
+        "update users set name = '" + name + "', phone = '" + phone + "', email = '" + email + "', sex = '" + sex + "', age = " + str(
+            age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "', location = '" + location + "', displayEmail = '" + str(
+            displayEmail) + "', displayPhone = '" + str(displayPhone) + "', displayQQ = '" + str(
+            displayQQ) + "', displayWeChat = '" + str(displayWeChat) + "' where uid = " + str(
+            currentUid))
+    return jsonify({'status': 'success', 'message': '更新成功'})
 
 
 @user.route('/api/user/SearchUser', methods=['POST'])

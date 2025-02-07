@@ -56,7 +56,7 @@ import { MessageService } from 'primeng/api';
             <div class="flex gap-4 w-full">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="username1">用户名</label>
-                    <input pInputText id="username1" type="text" disabled [(ngModel)]=username/>
+                    <input pInputText id="username1" type="text" [(ngModel)]=username/>
                 </div>
                 <div class="flex flex-col gap-2 w-full">
                     <label for="name1">艺名</label>
@@ -230,6 +230,7 @@ export class UserInfo implements AfterViewInit {
                 'Cookies': document.cookie
             },
             body: JSON.stringify({
+                username: this.username,
                 name: this.name,
                 email: this.email,
                 phone: this.phone,
