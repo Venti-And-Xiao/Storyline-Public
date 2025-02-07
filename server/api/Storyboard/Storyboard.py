@@ -49,7 +49,7 @@ def list_storyboard():
             "from storyboard_personal, storyboard, users "
             "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
             "and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = " + str(uid) + " and isInTrushBin = 0 "
+            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 0 "
                                                           "union "
                                                           "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
                                                           "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
@@ -57,7 +57,7 @@ def list_storyboard():
                                                           "and storyboard_team.teamId = teams.teamId "
                                                           "and storyboard_team.teamId in ("
                                                           "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrushBin = 0"
+                uid) + ") and isInTrashBin = 0"
         )
     elif type == 'personal':
         resultSet = sql.executeQuery(
@@ -65,7 +65,7 @@ def list_storyboard():
             "from storyboard_personal, storyboard, users "
             "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
             "and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = " + str(uid) + " and isInTrushBin = 0"
+            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 0"
         )
     elif type == 'team':
         resultSet = sql.executeQuery(
@@ -74,7 +74,7 @@ def list_storyboard():
             "where storyboard_team.storyboardId = storyboard.storyboardId "
             "and storyboard_team.teamId = teams.teamId "
             "and storyboard_team.teamId in ("
-            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrushBin = 0"
+            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 0"
         )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
