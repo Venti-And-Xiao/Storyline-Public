@@ -110,8 +110,10 @@ def verifyLogin():
 
 @user.route('/api/user/getUserInfo', methods=['GET'])
 def getUserInfo():
+    onlyUseCookie = False
     if request.args.get('uid') is not None:
         uid = request.args.get('uid')
+        onlyUseCookie = False
     else:
         Cookies = request.headers.get('Cookies')
         if Cookies is None or len(Cookies) == 0:
@@ -121,43 +123,85 @@ def getUserInfo():
             "select distinct uid from OnlineUser where token = '" + token + "'")
         if len(resultSet) == 1:
             uid = resultSet[0][0]
+            onlyUseCookie = True
         else:
             return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
         "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, displayEmail, displayPhone, displayQQ, displayWechat from users where uid = " + str(
             uid))
     if len(resultSet) == 1:
-        if resultSet[0][12] == 1:
+        if onlyUseCookie:
             Email = resultSet[0][4]
-        else:
-            Email = None
-        if resultSet[0][13] == 1:
             Phone = resultSet[0][5]
-        else:
-            Phone = None
-        if resultSet[0][14] == 1:
             QQ = resultSet[0][9]
-        else:
-            QQ = None
-        if resultSet[0][15] == 1:
             WeChat = resultSet[0][10]
+            if resultSet[0][12] == 1:
+                displayEmail = '是'
+            else:
+                displayEmail = '否'
+            if resultSet[0][13] == 1:
+                displayPhone = '是'
+            else:
+                displayPhone = '否'
+            if resultSet[0][14] == 1:
+                displayQQ = '是'
+            else:
+                displayQQ = '否'
+            if resultSet[0][15] == 1:
+                displayWeChat = '是'
+            else:
+                displayWeChat = '否'
+            return jsonify({
+                'status': 'success',
+                'uid': resultSet[0][0],
+                'username': resultSet[0][1],
+                'name': resultSet[0][2],
+                'avatar': resultSet[0][3],
+                'email': Email,
+                'phone': Phone,
+                'sex': resultSet[0][6],
+                'age': resultSet[0][7],
+                'introduce': resultSet[0][8],
+                'QQ': QQ,
+                'wechat': WeChat,
+                'location': resultSet[0][11],
+                'displayEmail': displayEmail,
+                'displayPhone': displayPhone,
+                'displayQQ': displayQQ,
+                'displayWechat': displayWeChat
+            })
         else:
-            WeChat = None
-        return jsonify({
-            'status': 'success',
-            'uid': resultSet[0][0],
-            'username': resultSet[0][1],
-            'name': resultSet[0][2],
-            'avatar': resultSet[0][3],
-            'email': Email,
-            'phone': Phone,
-            'sex': resultSet[0][6],
-            'age': resultSet[0][7],
-            'introduce': resultSet[0][8],
-            'QQ': QQ,
-            'wechat': WeChat,
-            'location': resultSet[0][11]
-        })
+            if resultSet[0][12] == 1:
+                Email = resultSet[0][4]
+            else:
+                Email = None
+            if resultSet[0][13] == 1:
+                Phone = resultSet[0][5]
+            else:
+                Phone = None
+            if resultSet[0][14] == 1:
+                QQ = resultSet[0][9]
+            else:
+                QQ = None
+            if resultSet[0][15] == 1:
+                WeChat = resultSet[0][10]
+            else:
+                WeChat = None
+            return jsonify({
+                'status': 'success',
+                'uid': resultSet[0][0],
+                'username': resultSet[0][1],
+                'name': resultSet[0][2],
+                'avatar': resultSet[0][3],
+                'email': Email,
+                'phone': Phone,
+                'sex': resultSet[0][6],
+                'age': resultSet[0][7],
+                'introduce': resultSet[0][8],
+                'QQ': QQ,
+                'wechat': WeChat,
+                'location': resultSet[0][11]
+            })
     else:
         return jsonify({
             'status': 'success',

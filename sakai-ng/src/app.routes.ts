@@ -24,6 +24,7 @@ import { UserVerify } from './app/pages/auth/userVerify';
 import { TeamList } from './app/pages/team/teamList';
 import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
 import { teamManagement } from './app/pages/team/teamManage';
+import { isAdminInOurCompany } from './app/auth/auth.guard';
 
 export const appRoutes: Routes = [
     {
@@ -65,6 +66,14 @@ export const appRoutes: Routes = [
         children: [
             { path: '', component: Portal },
             { path: 'search', component: Search }
+        ]
+    },
+    {
+        path: 'judging',
+        component: AppLayout,
+        canActivate: [isAdminInOurCompany],
+        children: [
+            { path: '', component: Dashboard }
         ]
     },
     // {

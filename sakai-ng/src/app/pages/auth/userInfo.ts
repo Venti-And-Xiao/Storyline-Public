@@ -215,7 +215,7 @@ export class UserInfo implements AfterViewInit {
             this.location = data.location;
             this.displayEmail = data.displayEmail;
             this.displayPhone = data.displayPhone;
-            this.displayWeChat = data.displayWeChat;
+            this.displayWeChat = data.displayWechat;
             this.displayQQ = data.displayQQ;
         }).catch(error => {
             console.error('Error:', error);

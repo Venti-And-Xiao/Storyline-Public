@@ -47,22 +47,30 @@ def team_member():
             break
     if not res['isInTeam']:
         resultSet = sql.executeQuery(
-            "select users.uid, users.username, users.name, users.phone, users.Wechat, ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified from ThePermissionsOfTheUserInTheTeam, users where ThePermissionsOfTheUserInTheTeam.uid = users.uid and ThePermissionsOfTheUserInTheTeam.teamId = " + str(
+            "select users.uid, users.username, users.name, users.phone, users.Wechat, ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified, users.displayPhone, users.displayWechat from ThePermissionsOfTheUserInTheTeam, users where ThePermissionsOfTheUserInTheTeam.uid = users.uid and ThePermissionsOfTheUserInTheTeam.teamId = " + str(
                 teamId) + " and showYouInThisTeam = 1")
         res1 = []
         for i in resultSet:
+            if i[7] == 1:
+                phone = i[3]
+            else:
+                phone = "保密"
+            if i[8] == 1:
+                Wechat = i[4]
+            else:
+                Wechat = "保密"
             res1.append({
                 'uid': i[0],
                 'username': i[1],
                 'name': i[2],
-                'phone': "保密",
-                'Wechat': "保密",
+                'phone': phone,
+                'Wechat': Wechat,
                 'permission': i[5],
                 'isVerified': i[6]
             })
     else:
         resultSet = sql.executeQuery(
-            "select users.uid, users.username, users.name, users.phone, users.Wechat, ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified from ThePermissionsOfTheUserInTheTeam, users where ThePermissionsOfTheUserInTheTeam.uid = users.uid and ThePermissionsOfTheUserInTheTeam.teamId = " + str(
+            "select users.uid, users.username, users.name, users.phone, users.Wechat, ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified, users.displayPhone, users.displayWechat from ThePermissionsOfTheUserInTheTeam, users where ThePermissionsOfTheUserInTheTeam.uid = users.uid and ThePermissionsOfTheUserInTheTeam.teamId = " + str(
                 teamId))
         res1 = []
         for i in resultSet:
@@ -73,7 +81,7 @@ def team_member():
                 'phone': i[3],
                 'Wechat': i[4],
                 'permission': i[5],
-                'isVerified': i[6]
+                'isVerified': i[6],
             })
     return {'status': 'success', 'data': res1}
 
@@ -120,3 +128,16 @@ def remove_team_member():
     sql.executeUpdate("delete from ThePermissionsOfTheUserInTheTeam where teamId = " + teamId + " and uid = " + str(
         TheUserUid))
     return {'status': 'success', 'message': '删除成功'}
+
+
+@teamMember.route('/api/team/getPermission', methods=['GET'])
+def team_get_permission():
+    resultSet = sql.executeQuery("select PermissionName, PermissionDescription from ThePermissionsInTheTeam")
+    res = []
+    for i in resultSet:
+        res.append({
+            'label': i[0],
+            'value': i[0],
+            'description': i[1]
+        })
+    return {'status': 'success', 'data': res}
