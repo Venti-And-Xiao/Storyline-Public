@@ -301,6 +301,10 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
                             </div>
                         </div>
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">危险区</span>
+                            <p-button label="解散剧组" icon="pi pi-trash" (click)="deleteTeam()"></p-button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -462,5 +466,9 @@ export class teamManagement implements OnInit {
 
     onGlobalFilterStorylines($event: Event) {
 
+    }
+
+    deleteTeam() {
+        
     }
 }
