@@ -6,6 +6,7 @@ import { InputTextarea } from 'primeng/inputtextarea';
 import { marked } from 'marked';
 // @ts-ignore
 import { Base64 } from '../../../base64';
+import { ToastModule } from 'primeng/toast';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -19,15 +20,11 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         FormsModule,
         DialogModule,
         ButtonModule,
-        InputTextarea
+        InputTextarea,
+        ToastModule
     ],
     template: `
-        <p-dialog header="消息" [(visible)]="msgWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '30vw', height: '15vh'}">
-            <div class="flex flex-col gap-4">
-                <span>{{ message }}</span>
-            </div>
-        </p-dialog>
+        <p-toast />
 
         <div class="card flex gap-4 flex-col">
             <div class="font-semibold text-xl">个人介绍</div>
