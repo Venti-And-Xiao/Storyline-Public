@@ -5,6 +5,8 @@ import { DialogModule } from 'primeng/dialog';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
 import { InputText } from 'primeng/inputtext';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 
 @Component({
     selector: 'app-userInfo',
@@ -16,7 +18,8 @@ import { InputText } from 'primeng/inputtext';
         RouterLink,
         DialogModule,
         ButtonModule,
-        Select
+        Select,
+        ToastModule
     ],
     template: `
         <p-dialog header="删除账号" [(visible)]="deleteUserWindowDisplay" modal="modal" [responsive]="true"
@@ -36,15 +39,7 @@ import { InputText } from 'primeng/inputtext';
                 </div>
             </div>
         </p-dialog>
-        <p-dialog header="提示" [(visible)]="msgWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '20vw', height: '21vh'}">
-            <div class="flex flex-col gap-4">
-                <span>{{ message }}</span>
-                <div class="flex gap-4">
-                    <p-button label="确定" icon="pi pi-check" (onClick)="msgWindow = false" />
-                </div>
-            </div>
-        </p-dialog>
+        <p-toast />
 
         <div class="card flex gap-4">
             <div>
@@ -64,7 +59,7 @@ import { InputText } from 'primeng/inputtext';
                     <input pInputText id="username1" type="text" disabled [(ngModel)]=username/>
                 </div>
                 <div class="flex flex-col gap-2 w-full">
-                    <label for="name1">昵称</label>
+                    <label for="name1">艺名</label>
                     <input pInputText id="name1" type="text" [(ngModel)]=name/>
                 </div>
             </div>
@@ -90,8 +85,7 @@ import { InputText } from 'primeng/inputtext';
                 </div>
             </div>
             <div class="flex gap-4">
-                <p-button label="保存" severity="success" (onClick)="saveUserInfo()"
-                          [routerLink]="['/dashboard/userinfo']" />
+                <p-button label="保存" severity="success" (onClick)="saveUserInfo()" />
                 <p-button label="取消" severity="warn" />
             </div>
         </div>
@@ -137,7 +131,8 @@ import { InputText } from 'primeng/inputtext';
             <div class="font-semibold text-xl">危险区域</div>
             <p-button label="删除账号" severity="danger" (onClick)="deleteUser()" />
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class UserInfo implements AfterViewInit {
     username: string = '';
@@ -153,6 +148,25 @@ export class UserInfo implements AfterViewInit {
     message: String = '';
     msgWindow: boolean = false;
     location: string = '';
+
+    constructor(private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
 
     ngAfterViewInit(): void {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
@@ -196,9 +210,11 @@ export class UserInfo implements AfterViewInit {
                 location: this.location
             })
         }).then(response => response.json()).then(data => {
-            console.log('Success:', data);
-            this.message = '保存成功';
-            this.msgWindow = true;
+            if (data.status === 'success') {
+                this.showSuccessViaToast('保存成功', '用户信息已保存');
+            } else {
+                this.showErrorViaToast('保存失败', data.message);
+            }
         }).catch(error => {
             console.error('Error:', error);
         });
