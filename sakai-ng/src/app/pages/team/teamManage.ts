@@ -13,6 +13,15 @@ import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { InputTextarea } from 'primeng/inputtextarea';
+import { marked } from 'marked';
+import { Base64 } from '../../../base64';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+
+function parseMarkdown(markdown: string): string | Promise<string> {
+    return marked(markdown);
+}
 
 @Component({
     selector: 'app-team-management',
@@ -37,9 +46,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
         DataView,
         NgForOf,
         RouterLink,
-        NgClass
+        NgClass,
+        InputTextarea,
+        ToastModule
     ],
     template: `
+        <p-toast />
         <div class="flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
@@ -50,20 +62,25 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                         <span class="text-sx">{{ data['teamDescription'] }}</span>
                         <div style="padding-top: 0.6rem;"></div>
                         <div class="flex gap-2">
-                            <div class="flex gap-1 items-center" *ngIf="data['location']">
+                            <div class="flex gap-1 items-center"
+                                 *ngIf="data['location'] && data['location'] !== 'None'">
                                 <svg viewBox="0 0 16 16" version="1.1" aria-hidden="true" class="pi-fw">
                                     <path
                                         d="m12.596 11.596-3.535 3.536a1.5 1.5 0 0 1-2.122 0l-3.535-3.536a6.5 6.5 0 1 1 9.192-9.193 6.5 6.5 0 0 1 0 9.193Zm-1.06-8.132v-.001a5 5 0 1 0-7.072 7.072L8 14.07l3.536-3.534a5 5 0 0 0 0-7.072ZM8 9a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 9Z"></path>
                                 </svg>
                                 <span class="text-sm">{{ data['location'] }}</span>
                             </div>
-                            <div style="padding-left: 0.5rem;" *ngIf="data['location']"></div>
-                            <div class="flex items-center gap-1" *ngIf="data['theEmailOfTeam']">
+                            <div style="padding-left: 0.5rem;"
+                                 *ngIf="data['location'] && data['location'] !== 'None'"></div>
+                            <div class="flex items-center gap-1"
+                                 *ngIf="data['theEmailOfTeam'] && data['theEmailOfTeam'] !== 'None'">
                                 <i class="pi pi-fw pi-envelope" title="邮箱"></i>
                                 <span class="text-base text-gray-400">{{ data['theEmailOfTeam'] }}</span>
                             </div>
-                            <div style="padding-left: 0.5rem;" *ngIf="data['theEmailOfTeam']"></div>
-                            <div class="flex gap-1 items-center" *ngIf="data['theWechatOfTeam']">
+                            <div style="padding-left: 0.5rem;"
+                                 *ngIf="data['theEmailOfTeam'] && data['theEmailOfTeam'] !== 'None'"></div>
+                            <div class="flex gap-1 items-center"
+                                 *ngIf="data['theWechatOfTeam'] && data['theWechatOfTeam'] !== 'None'">
                                 <svg t="1738759745007" class="icon" viewBox="0 0 1194 1024" version="1.1"
                                      xmlns="http://www.w3.org/2000/svg" p-id="1459" width="16" height="16">
                                     <path
@@ -104,6 +121,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                                       d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
                             </svg>
                             团队信息设置
+                        </p-tab>
+                        <p-tab [value]="4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M8 19q-.425 0-.712-.288T7 18t.288-.712T8 17h6.1q1.575 0 2.738-1T18 13.5T16.838 11T14.1 10H7.8l1.9 1.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L4.7 9.7q-.15-.15-.213-.325T4.426 9t.063-.375T4.7 8.3l3.6-3.6q.275-.275.7-.275t.7.275t.275.7t-.275.7L7.8 8h6.3q2.425 0 4.163 1.575T20 13.5t-1.737 3.925T14.1 19z" />
+                            </svg>
+                            回到前台
                         </p-tab>
                     </p-tablist>
                 </p-tabs>
@@ -230,19 +254,68 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                         </div>
                     </div>
 
-                    <div *ngIf="selectedTab === 3" class="w-full">
+                    <div *ngIf="selectedTab === 3" class="w-full flex flex-col gap-4">
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">团队信息</span>
+                            <div class="flex gap-4 flex-col w-full">
+                                <div class="flex gap-4 w-full items-center">
+                                    <span>团队名称</span>
+                                    <input pInputText [(ngModel)]="data['teamName']" />
+                                    <span>团队描述</span>
+                                    <input pInputText [(ngModel)]="data['teamDescription']" />
+                                    <span>团队邮箱</span>
+                                    <input pInputText [(ngModel)]="data['theEmailOfTeam']" />
+                                </div>
+                                <div class="flex gap-4 w-full items-center">
+                                    <span>团队电话</span>
+                                    <input pInputText [(ngModel)]="data['thePhoneOfTeam']" />
+                                    <span>团队微信</span>
+                                    <input pInputText [(ngModel)]="data['theWechatOfTeam']" />
+                                    <span>团队位置</span>
+                                    <input pInputText [(ngModel)]="data['location']" />
+                                </div>
+                                <div class="flex gap-4 w-full items-center">
+                                    <span>团队Logo</span>
+                                    <input pInputText [(ngModel)]="data['teamAvatar']" [class]="['w-1/2']" />
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
+                        </div>
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">团队介绍</span>
+                            <span>请用<a
+                                href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
+                            <div class="flex">
+                                <div class="auto-resize-div">
+                                    <textarea pInputTextarea type="text" [(ngModel)]="teamIntro"
+                                              placeholder="请写上团队介绍"
+                                              style="width: 100%; height: 100%;"
+                                              (ngModelChange)="transformIntroduce()"></textarea>
+                                </div>
+                                <div style="width: 1em"></div>
+                                <div class="auto-resize-div" [innerHTML]="ViewTeamIntroduce"></div>
+                            </div>
+                            <div class="flex gap-4">
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class teamManagement implements OnInit {
 
     @ViewChild('filter') filter!: ElementRef;
 
-    teamIntro: string = '';
     teamId: string = '';
+    teamIntro: string = '请写上团队介绍';
+
+    ViewTeamIntroduce: any;
 
     selectedTab = 1;
 
@@ -292,28 +365,34 @@ export class teamManagement implements OnInit {
         table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
     }
 
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     onTabChange($event: MouseEvent) {
-        if (this.selectedTab === 7) {
+        if (this.selectedTab === 4) {
             // todo: 跳转到团队设置页面
-            window.location.href = '/functions/teamSetting';
+            window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
-            fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.customers1 = data.data;
-                }
-            });
+
         }
     }
 
     // todo: 最开始时候要加载概况数据
 
-    constructor(private route: ActivatedRoute) {
+    constructor(private route: ActivatedRoute, private service: MessageService) {
     }
 
     ngOnInit() {
@@ -323,7 +402,7 @@ export class teamManagement implements OnInit {
                 window.location.href = '/teams/list';
             }
         });
-        fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+        fetch('http://127.0.0.1:5000/api/team/teamInfo?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -331,9 +410,44 @@ export class teamManagement implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.customers1 = data.data;
-                this.data['memberCount'] = this.customers1.length;
+                this.data = data.teamInfo;
+            } else {
+                this.showWarnViaToast('获取团队信息失败', data.message);
             }
+        });
+        this.transformIntroduce();
+    }
+
+    transformIntroduce() {
+        this.ViewTeamIntroduce = parseMarkdown(this.teamIntro);
+    }
+
+    saveIntroduce() {
+        let base64Introduce = Base64.encodeBase64(this.teamIntro);
+        fetch('http://127.0.0.1:5000/api/team/saveTeamInfo?teamId=' + this.teamId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamName: this.data['teamName'],
+                teamDescription: this.data['teamDescription'],
+                theEmailOfTeam: this.data['theEmailOfTeam'],
+                thePhoneOfTeam: this.data['thePhoneOfTeam'],
+                theWechatOfTeam: this.data['theWechatOfTeam'],
+                location: this.data['location'],
+                teamAvatar: this.data['teamAvatar'],
+                teamIntroduce: base64Introduce
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('保存成功', '现在您的团队介绍已经更新');
+            } else {
+                this.showErrorViaToast('保存失败', data.message);
+            }
+        }).catch(error => {
+            console.error('Error:', error);
         });
     }
 

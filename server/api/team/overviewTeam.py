@@ -1,7 +1,7 @@
 from datetime import datetime
 
 import pytz
-from flask import Blueprint, request
+from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
 from server.SQL import sql
@@ -23,23 +23,23 @@ def overview_team():
     Cookies = request.headers.get('Cookies')
     teamId = request.args.get('teamId')
     if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
+        return jsonify({'status': 'failed', 'message': '未登录'})
     token = dict([i.split('=') for i in Cookies.split('; ')])['token']
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
-        return {'status': 'failed', 'message': 'Token无效'}
+        return jsonify({'status': 'failed', 'message': 'Token无效'})
     if teamId is None:
-        return {'status': 'failed', 'message': '未指定团队'}
+        return jsonify({'status': 'failed', 'message': '未指定团队'})
     else:
         teamId = int(teamId)
     resultSet = sql.executeQuery(
         "select teams.teamName, teams.teamDescription, teams.teamAvatar, teams.theWechatOfTeam, teams.thePhoneOfTeam, teams.location, teams.theEmailOfTeam, teams.teamIntroduce from teams where teams.teamId = " + str(
             teamId))
     if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '团队不存在'}
+        return jsonify({'status': 'failed', 'message': '团队不存在'})
     for i in resultSet:
         res['teamName'] = i[0]
         res['teamDescription'] = i[1]
@@ -182,4 +182,4 @@ def overview_team():
                 res['scriptCountDone'] += 1
             elif i['isInTrashBin'] == 1:
                 res['scriptCountTrash'] += 1
-    return {'status': 'success', 'data': res}
+    return jsonify({'status': 'success', 'data': res})
