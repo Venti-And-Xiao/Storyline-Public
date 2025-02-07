@@ -5,32 +5,33 @@ from flask import Blueprint, request
 from flask_cors import CORS
 
 from server.SQL import sql
+from server.config import timezone
 
-# Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
 
-# Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 teamMember = Blueprint('teamMember', __name__, template_folder='templates')
 
 CORS(teamMember, supports_credentials=True)
 
 
+# 查看团队成员
 @teamMember.route('/api/team/members', methods=['GET'])
-def overview_team():
+def team_member():
     res = {}
     Cookies = request.headers.get('Cookies')
     teamId = request.args.get('teamId')
     if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
+        uid = "-1"
     else:
-        return {'status': 'failed', 'message': 'Token无效'}
+        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        resultSet = sql.executeQuery(
+            "select uid from OnlineUser where token = '" + token + "'")
+        if len(resultSet) > 0:
+            uid = resultSet[0][0]
+        else:
+            return {'status': 'failed', 'message': 'Token无效'}
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     else:
@@ -75,3 +76,35 @@ def overview_team():
                 'isVerified': i[6]
             })
     return {'status': 'success', 'data': res1}
+
+
+# 删除团队成员
+@teamMember.route('/api/team/members/delete', methods=['POST'])
+def remove_team_member():
+    data = request.get_json()
+    teamId = data.get('teamId')
+    uid = data.get('uid')
+    token = request.cookies.get('token')
+    if token is None:
+        return {'status': 'failed', 'message': '请先登录'}
+    resultSet = sql.executeQuery("select uid from OnlineUser where token = '" + token + "'")
+    OpUid = resultSet[0][0]
+    if resultSet is None or len(resultSet) == 0:
+        return {'status': 'failed', 'message': '请先登录'}
+    IsTheUserInTeam = sql.executeQuery(
+        "select * from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+    if len(IsTheUserInTeam) == 0:
+        return {'status': 'failed', 'message': '您不在该团队中'}
+    resultSet = sql.executeQuery("select * from users where uid = '" + uid + "'")
+    if len(resultSet) == 0:
+        return {'status': 'failed', 'message': '用户不存在'}
+    TheUserUid = resultSet[0][0]
+    IsTheUserInTeam = sql.executeQuery(
+        "select * from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(
+            TheUserUid) + "'")
+    if len(IsTheUserInTeam) == 0:
+        return {'status': 'failed', 'message': '用户不在团队中'}
+    resultSet = sql.executeQuery(
+        "select * from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+    if uid == TheUserUid:
+        return {'status': 'failed', 'message': '不能删除自己'}

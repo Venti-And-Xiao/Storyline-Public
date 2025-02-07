@@ -6,12 +6,11 @@ from flask_cors import CORS
 
 from server import SQL
 from server.config import db_config, db
+from server.config import timezone
 
-# Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
 
-# Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 teamList = Blueprint('teamList', __name__, template_folder='templates')
 

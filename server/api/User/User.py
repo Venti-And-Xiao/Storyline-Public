@@ -8,12 +8,11 @@ from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
 from server.SQL import sql
+from server.config import timezone
 
-# Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
 
-# Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 
 def calculate_md5(input_string):
@@ -42,11 +41,11 @@ def login():
     if len(resultSet) == 1:
         newpassword = calculate_md5(password + resultSet[0][2])
         if resultSet[0][1] == newpassword:
-            token = calculate_md5(username + east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
+            token = calculate_md5(username + currentTime.strftime('%Y-%m-%d %H:%M:%S'))
             if rememberMe:
-                expireTime = east_8_time + timedelta(days=7)
+                expireTime = currentTime + timedelta(days=7)
             else:
-                expireTime = east_8_time + timedelta(days=1)
+                expireTime = currentTime + timedelta(days=1)
             sql.executeUpdate("insert into OnlineUser (uid, token, expireTime) values ('" + str(
                 resultSet[0][0]) + "', '" + token + "', '" + expireTime.strftime(
                 '%Y-%m-%d %H:%M:%S') + "')")
