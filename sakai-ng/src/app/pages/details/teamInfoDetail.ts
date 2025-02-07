@@ -19,6 +19,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { Base64 } from '../../../base64';
 import { marked } from 'marked';
+import { timeout } from 'rxjs';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -1224,6 +1225,8 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('成功', '删除用户成功');
+                timeout(1000);
+                window.location.reload();
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
@@ -1271,7 +1274,30 @@ export class teamInfoDetail implements OnInit {
     }
 
     addMemberProcess() {
-        this.addMemberWindowDisplay = false;
+        fetch('http://127.0.0.1:5000/api/team/members/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                username: this.memberName,
+                permission: this.memberPermisssion
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '添加用户成功');
+                this.addMemberWindowDisplay = false;
+                timeout(1000);
+                window.location.reload();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addMemberWindowDisplay = false;
+        });
     }
 
     onRoleChange($event: Event) {

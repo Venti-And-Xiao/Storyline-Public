@@ -116,10 +116,11 @@ def remove_team_member():
     resultSet = sql.executeQuery(
         "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where teamId = " + teamId + " and uid = " + str(
             OpUid))
-    if uid == TheUserUid:
+    if OpUid == TheUserUid:
         return {'status': 'failed', 'message': '不能删除自己'}
+    res = {'isInTeamAndHasPermission': False}
     for i in resultSet:
-        if i[1] == uid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+        if i[1] == OpUid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
             res['permission'] = i[0]
             res['isInTeamAndHasPermission'] = True
     # 判断是否有权限
@@ -141,3 +142,45 @@ def team_get_permission():
             'description': i[1]
         })
     return {'status': 'success', 'data': res}
+
+
+@teamMember.route('/api/team/members/add', methods=['POST'])
+def team_members_add():
+    data = request.get_json()
+    teamId = data.get('teamId')
+    username = data.get('username')
+    role = data.get('permission')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return {'status': 'failed', 'message': '未登录'}
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery("select uid from OnlineUser where token = '" + token + "'")
+    OpUid = resultSet[0][0]
+    if resultSet is None or len(resultSet) == 0:
+        return {'status': 'failed', 'message': '请先登录'}
+    IsTheUserInTeam = sql.executeQuery(
+        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+    if len(IsTheUserInTeam) == 0:
+        return {'status': 'failed', 'message': '您不在该团队中'}
+    resultSet = sql.executeQuery("select uid from users where username = '" + username + "'")
+    if len(resultSet) == 0:
+        return {'status': 'failed', 'message': '用户不存在'}
+    TheUserUid = resultSet[0][0]
+    resultSet = sql.executeQuery("select 1 from ThePermissionsInTheTeam where PermissionName = '" + role + "'")
+    if len(resultSet) == 0:
+        return {'status': 'failed', 'message': '权限不存在'}
+    IsTheUserInTeam = sql.executeQuery(
+        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(
+            TheUserUid) + "'")
+    if len(IsTheUserInTeam) != 0:
+        return {'status': 'failed', 'message': '用户已在团队中'}
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(
+            OpUid) + "'")
+    if resultSet[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员']:
+        sql.executeUpdate(
+            "insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values ('" + teamId + "', '" + str(
+                TheUserUid) + "', '" + role + "')")
+        return {'status': 'success', 'message': '添加成功'}
+    else:
+        return {'status': 'failed', 'message': '您没有权限'}
