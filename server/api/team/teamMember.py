@@ -84,27 +84,39 @@ def remove_team_member():
     data = request.get_json()
     teamId = data.get('teamId')
     uid = data.get('uid')
-    token = request.cookies.get('token')
-    if token is None:
-        return {'status': 'failed', 'message': '请先登录'}
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return {'status': 'failed', 'message': '未登录'}
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
     resultSet = sql.executeQuery("select uid from OnlineUser where token = '" + token + "'")
     OpUid = resultSet[0][0]
     if resultSet is None or len(resultSet) == 0:
         return {'status': 'failed', 'message': '请先登录'}
     IsTheUserInTeam = sql.executeQuery(
-        "select * from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
     if len(IsTheUserInTeam) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
-    resultSet = sql.executeQuery("select * from users where uid = '" + uid + "'")
+    resultSet = sql.executeQuery("select 1 from users where uid = " + str(uid))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '用户不存在'}
-    TheUserUid = resultSet[0][0]
+    TheUserUid = uid
     IsTheUserInTeam = sql.executeQuery(
-        "select * from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(
-            TheUserUid) + "'")
+        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = " + teamId + " and uid = " + str(
+            TheUserUid))
     if len(IsTheUserInTeam) == 0:
         return {'status': 'failed', 'message': '用户不在团队中'}
     resultSet = sql.executeQuery(
-        "select * from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where teamId = " + teamId + " and uid = " + str(
+            OpUid))
     if uid == TheUserUid:
         return {'status': 'failed', 'message': '不能删除自己'}
+    for i in resultSet:
+        if i[1] == uid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+            res['permission'] = i[0]
+            res['isInTeamAndHasPermission'] = True
+    # 判断是否有权限
+    if not res['isInTeamAndHasPermission']:
+        return {'status': 'failed', 'message': '您没有权限'}
+    sql.executeUpdate("delete from ThePermissionsOfTheUserInTheTeam where teamId = " + teamId + " and uid = " + str(
+        TheUserUid))
+    return {'status': 'success', 'message': '删除成功'}

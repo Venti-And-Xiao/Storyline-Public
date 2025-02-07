@@ -431,7 +431,7 @@ import { marked } from 'marked';
                             <ng-template #footer>
                                 <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
                                           severity="secondary" />
-                                <p-button label="Yes" icon="pi pi-check" (click)="closeConfirmationIfYes()"
+                                <p-button label="Yes" icon="pi pi-check" (click)="closeConfirmationIfYes(selectedUser)"
                                           severity="danger"
                                           outlined autofocus />
                             </ng-template>
@@ -541,8 +541,9 @@ import { marked } from 'marked';
                                                       [routerLink]="['/details/UsrDetail']"
                                                       [queryParams]="{userId: customer.uid}"></p-button>
                                             <button type="button" pButton icon="pi pi-chevron-down" label="更多"
-                                                    (click)="menu.toggle($event)" style="width:auto"
-                                                    *ngIf="isAMemberOfTeam"></button>
+                                                    (click)="displayOverlayMenu(menu, $event, customer)"
+                                                    style="width:auto"
+                                                    *ngIf="isAdminInTeam"></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -1004,9 +1005,11 @@ export class teamInfoDetail implements OnInit {
     customers1: Customer[] = [];
     representatives: Representative[] = [];
     statuses: any[] = [];
+    selectedUser: any;
     activityValues: number[] = [0, 100];
     loading: boolean = false;
     isAMemberOfTeam: boolean = false;
+    isAdminInTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
 
     members = [];
@@ -1016,6 +1019,7 @@ export class teamInfoDetail implements OnInit {
     storyboards = [];
     data = {
         'isInTeam': false,
+        'isAdminInTeam': false,
         'memberCount': 0,
         'permission': '游客',
         'scriptCountAll': 0,
@@ -1094,6 +1098,7 @@ export class teamInfoDetail implements OnInit {
                 if (data.status === 'success') {
                     this.data = data.data;
                     this.isAMemberOfTeam = this.data['isInTeam'];
+                    this.isAdminInTeam = this.data['isAdminInTeam'];
                     console.log(this.data);
                 }
             });
@@ -1119,6 +1124,7 @@ export class teamInfoDetail implements OnInit {
             if (data.status === 'success') {
                 this.data = data.data;
                 this.isAMemberOfTeam = this.data['isInTeam'];
+                this.isAdminInTeam = this.data['isAdminInTeam'];
                 console.log(this.data);
             }
         });
@@ -1144,7 +1150,24 @@ export class teamInfoDetail implements OnInit {
         this.displayConfirmation = true;
     }
 
-    closeConfirmationIfYes() {
+    closeConfirmationIfYes(uid: any) {
+        fetch('http://127.0.0.1:5000/api/team/members/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                'teamId': this.teamId,
+                'uid': uid
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '删除用户成功');
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        });
         this.displayConfirmation = false;
     }
 
@@ -1180,5 +1203,10 @@ export class teamInfoDetail implements OnInit {
         this.members = this.originalMembers.filter((member: any) => {
             return member.name.includes(($event.target as HTMLInputElement).value) || member.permission.includes(($event.target as HTMLInputElement).value);
         });
+    }
+
+    displayOverlayMenu(menu: Menu, $event: MouseEvent, customer: any) {
+        this.selectedUser = customer.uid;
+        menu.toggle($event);
     }
 }
