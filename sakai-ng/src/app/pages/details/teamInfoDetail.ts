@@ -17,6 +17,7 @@ import { Menu } from 'primeng/menu';
 import { Dialog } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { Base64 } from '../../../base64';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -412,7 +413,8 @@ import { MessageService } from 'primeng/api';
                         <div class="rounded-border border border-surface p-6 w-full">
                             <span class="font-semibold text-lg">团队介绍</span>
                             <div style="padding-top: 1rem;"></div>
-                            <div [innerHTML]="data['teamIntroduce']" *ngIf="data['teamIntroduce']"></div>
+                            <div [innerHTML]="Base64.decodeBase64(data['teamIntroduce'])"
+                                 *ngIf="data['teamIntroduce']"></div>
                             <div [innerHTML]="'<p>没有相关的团队介绍</p>'" *ngIf="!data['teamIntroduce']"></div>
                         </div>
                     </div>
@@ -1149,4 +1151,6 @@ export class teamInfoDetail implements OnInit {
     processOptionsMenu($event: MouseEvent) {
 
     }
+
+    protected readonly Base64 = Base64;
 }
