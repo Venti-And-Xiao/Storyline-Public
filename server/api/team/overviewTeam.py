@@ -58,6 +58,10 @@ def overview_team():
     for i in resultSet:
         if i[1] == uid:
             res['permission'] = i[0]
+            if res['permission'] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+                res['isAdminInTeam'] = True
+            else:
+                res['isAdminInTeam'] = False
             res['isInTeam'] = True
             break
     if res['isInTeam']:
