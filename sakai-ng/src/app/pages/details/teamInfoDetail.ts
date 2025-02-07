@@ -14,6 +14,9 @@ import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Menu } from 'primeng/menu';
+import { Dialog } from 'primeng/dialog';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -39,9 +42,12 @@ import { Menu } from 'primeng/menu';
         NgForOf,
         RouterLink,
         NgClass,
-        Menu
+        Menu,
+        Dialog,
+        ToastModule
     ],
     template: `
+        <p-toast />
         <div class="flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
@@ -414,6 +420,20 @@ import { Menu } from 'primeng/menu';
                     <div *ngIf="selectedTab === 1" class="w-full">
                         <p-menu #menu [popup]="true" [model]="overlayMenuItems"
                                 (click)="processOptionsMenu($event)"></p-menu>
+                        <p-dialog header="提示" [(visible)]="displayConfirmation" [style]="{ width: '350px' }"
+                                  [modal]="true">
+                            <div class="flex items-center justify-center">
+                                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                                <span>是否确定删除该用户</span>
+                            </div>
+                            <ng-template #footer>
+                                <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
+                                          severity="secondary" />
+                                <p-button label="Yes" icon="pi pi-check" (click)="closeConfirmationIfYes()"
+                                          severity="danger"
+                                          outlined autofocus />
+                            </ng-template>
+                        </p-dialog>
                         <p-table
                             #dt1
                             [value]="customers1"
@@ -461,12 +481,12 @@ import { Menu } from 'primeng/menu';
                                             姓名
                                         </div>
                                     </th>
-                                    <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
                                             电话号码
                                         </div>
                                     </th>
-                                    <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 8rem">
                                         <div class="flex justify-between items-center">
                                             微信号
                                         </div>
@@ -519,7 +539,8 @@ import { Menu } from 'primeng/menu';
                                                       [routerLink]="['/details/UsrDetail']"
                                                       [queryParams]="{userId: customer.uid}"></p-button>
                                             <button type="button" pButton icon="pi pi-chevron-down" label="更多"
-                                                    (click)="menu.toggle($event)" style="width:auto"></button>
+                                                    (click)="menu.toggle($event)" style="width:auto"
+                                                    *ngIf="isAMemberOfTeam"></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -964,7 +985,8 @@ import { Menu } from 'primeng/menu';
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class teamInfoDetail implements OnInit {
 
@@ -975,12 +997,14 @@ export class teamInfoDetail implements OnInit {
 
     selectedTab = 0;
 
+    displayConfirmation: boolean = false;
+
     customers1: Customer[] = [];
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
     loading: boolean = false;
-    isAMemberOfTeam: boolean = true;
+    isAMemberOfTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
 
     scripts = [];
@@ -1022,7 +1046,10 @@ export class teamInfoDetail implements OnInit {
         },
         {
             label: '删除用户',
-            icon: 'pi pi-user-minus'
+            icon: 'pi pi-user-minus',
+            command: (event: any) => {
+                this.openConfirmation();
+            }
         }
     ];
 
@@ -1061,6 +1088,7 @@ export class teamInfoDetail implements OnInit {
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
                     this.data = data.data;
+                    this.isAMemberOfTeam = this.data['isInTeam'];
                     console.log(this.data);
                 }
             });
@@ -1085,12 +1113,27 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.data = data.data;
+                this.isAMemberOfTeam = this.data['isInTeam'];
                 console.log(this.data);
             }
         });
     }
 
+    openConfirmation() {
+        this.displayConfirmation = true;
+    }
+
+    closeConfirmationIfYes() {
+        this.displayConfirmation = false;
+    }
+
+    closeConfirmationIfNo() {
+        this.displayConfirmation = false;
+    }
+
+
     // todo: 以下四个方法需要实现
+
     onGlobalFilterStoryboards($event: Event) {
 
     }
