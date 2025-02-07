@@ -478,3 +478,23 @@ def updateOtherThings():
             sql.executeUpdate("update users set introduce = '" + introduce + "' where uid = " + str(currentUid))
             return jsonify({'status': 'success', 'message': '更新成功'})
     return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/remove', methods=['POST'])
+def user_remove():
+    data = request.get_json()
+    password = data.get('password')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is not None and len(Cookies) > 0:
+        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+        if len(resultSet) == 1:
+            currentUid = resultSet[0][0]
+            resultSet = sql.executeQuery("select password, pwdSalt from users where uid = " + str(currentUid))
+            password = calculate_md5(password + resultSet[0][1])
+            if resultSet[0][0] == password:
+                sql.executeUpdate("delete from users where uid = " + str(currentUid))
+                return jsonify({'status': 'success', 'message': '删除成功'})
+            else:
+                return jsonify({'status': 'failed', 'message': '密码错误'})
+    return jsonify({'status': 'failed', 'message': '未登录'})

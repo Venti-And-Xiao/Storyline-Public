@@ -7,6 +7,7 @@ import { Select } from 'primeng/select';
 import { InputText } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { md5 } from 'js-md5';
 
 @Component({
     selector: 'app-userInfo',
@@ -28,12 +29,12 @@ import { MessageService } from 'primeng/api';
                 <span>{{ message }}</span>
                 <div id="inputPasswordPlace" class="flex flex-col gap-2">
                     <label for="password">密码</label>
-                    <input pInputText type="password" />
+                    <input pInputText type="password" [(ngModel)]="password" autocomplete="off" />
                     <label for="password">确认密码</label>
-                    <input pInputText type="password" />
+                    <input pInputText type="password" autocomplete="off" />
                 </div>
                 <div class="flex gap-4">
-                    <p-button label="确定" icon="pi pi-check" (onClick)="deleteUserWindowDisplay = false" />
+                    <p-button label="确定" icon="pi pi-check" (onClick)="runDeleteUser()" class="p-button-text" />
                     <p-button label="取消" icon="pi pi-times" (onClick)="deleteUserWindowDisplay = false"
                               class="p-button-text" />
                 </div>
@@ -175,6 +176,7 @@ export class UserInfo implements AfterViewInit {
     displayPhone = '否';
     displayWeChat = '否';
     displayQQ = '否';
+    password: string = '';
 
     constructor(private service: MessageService) {
     }
@@ -281,5 +283,27 @@ export class UserInfo implements AfterViewInit {
     deleteUser() {
         this.deleteUserWindowDisplay = true;
         this.message = '确定要删除账号吗？';
+    }
+
+    runDeleteUser() {
+        fetch('http://127.0.0.1:5000/api/user/remove', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                password: md5(this.password)
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('删除成功', '账号已删除');
+                this.logout();
+            } else {
+                this.showErrorViaToast('删除失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('删除失败', '网络错误');
+        });
     }
 }
