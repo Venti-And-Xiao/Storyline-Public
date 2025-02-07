@@ -303,7 +303,8 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         </div>
                         <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
                             <span class="font-semibold text-lg">危险区</span>
-                            <p-button label="解散剧组" icon="pi pi-trash" (click)="deleteTeam()"></p-button>
+                            <p-button label="解散剧组" icon="pi pi-trash" (click)="deleteTeam()"
+                                      severity="danger"></p-button>
                         </div>
                     </div>
                 </div>
@@ -469,6 +470,6 @@ export class teamManagement implements OnInit {
     }
 
     deleteTeam() {
-        
+
     }
 }
