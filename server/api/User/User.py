@@ -1,5 +1,4 @@
 import hashlib
-import time
 from datetime import datetime, timedelta
 
 import pymysql
@@ -112,11 +111,7 @@ def verifyLogin():
 @user.route('/api/user/getUserInfo', methods=['GET'])
 def getUserInfo():
     if request.args.get('uid') is not None:
-        start = time.time()
         uid = request.args.get('uid')
-        resultSet = sql.executeQuery(
-            "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location from users where uid = '" + uid + "'")
-        print("delta time: ", time.time() - start, 's')
     else:
         Cookies = request.headers.get('Cookies')
         if Cookies is None or len(Cookies) == 0:
@@ -124,23 +119,43 @@ def getUserInfo():
         token = dict([i.split('=') for i in Cookies.split('; ')])['token']
         resultSet = sql.executeQuery(
             "select distinct uid from OnlineUser where token = '" + token + "'")
-        resultSet = sql.executeQuery(
-            "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location from users where uid = '" + str(
-                resultSet[0][0]) + "'")
+        if len(resultSet) == 1:
+            uid = resultSet[0][0]
+        else:
+            return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, displayEmail, displayPhone, displayQQ, displayWechat from users where uid = " + str(
+            uid))
     if len(resultSet) == 1:
+        if resultSet[0][12] == 1:
+            Email = resultSet[0][4]
+        else:
+            Email = None
+        if resultSet[0][13] == 1:
+            Phone = resultSet[0][5]
+        else:
+            Phone = None
+        if resultSet[0][14] == 1:
+            QQ = resultSet[0][9]
+        else:
+            QQ = None
+        if resultSet[0][15] == 1:
+            WeChat = resultSet[0][10]
+        else:
+            WeChat = None
         return jsonify({
             'status': 'success',
             'uid': resultSet[0][0],
             'username': resultSet[0][1],
             'name': resultSet[0][2],
             'avatar': resultSet[0][3],
-            'phone': resultSet[0][4],
-            'email': resultSet[0][5],
+            'email': Email,
+            'phone': Phone,
             'sex': resultSet[0][6],
             'age': resultSet[0][7],
             'introduce': resultSet[0][8],
-            'QQ': resultSet[0][9],
-            'wechat': resultSet[0][10],
+            'QQ': QQ,
+            'wechat': WeChat,
             'location': resultSet[0][11]
         })
     else:
@@ -288,12 +303,34 @@ def saveUserInfo():
     QQ = data.get('QQ')
     WeChat = data.get('WeChat')
     location = data.get('location')
+    displayEmail = data.get('displayEmail')
+    if displayEmail == '是':
+        displayEmail = 1
+    else:
+        displayEmail = 0
+    displayPhone = data.get('displayPhone')
+    if displayPhone == '是':
+        displayPhone = 1
+    else:
+        displayPhone = 0
+    displayQQ = data.get('displayQQ')
+    if displayQQ == '是':
+        displayQQ = 1
+    else:
+        displayQQ = 0
+    displayWeChat = data.get('displayWeChat')
+    if displayWeChat == '是':
+        displayWeChat = 1
+    else:
+        displayWeChat = 0
     resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) == 1:
         currentUid = resultSet[0][0]
         sql.executeUpdate(
             "update users set name = '" + name + "', phone = '" + phone + "', email = '" + email + "', sex = '" + sex + "', age = " + str(
-                age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "', location = '" + location + "' where uid = " + str(
+                age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "', location = '" + location + "', displayEmail = '" + str(
+                displayEmail) + "', displayPhone = '" + str(displayPhone) + "', displayQQ = '" + str(
+                displayQQ) + "', displayWeChat = '" + str(displayWeChat) + "' where uid = " + str(
                 currentUid))
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:

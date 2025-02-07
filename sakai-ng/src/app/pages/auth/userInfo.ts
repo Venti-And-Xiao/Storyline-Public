@@ -91,29 +91,52 @@ import { MessageService } from 'primeng/api';
         </div>
         <div class="card flex flex-col gap-4">
             <div class="font-semibold text-xl">联系方式</div>
-            <div class="flex gap-4 w-full">
+            <div class="flex gap-4 w-1/2">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="email1">邮箱</label>
                     <input pInputText id="email1" type="text" [(ngModel)]=email/>
                 </div>
                 <div class="flex flex-col gap-2 w-full">
+                    <label for="displayEmail1">是否公开邮箱</label>
+                    <p-select id="displayEmail1" [options]="[{label: '是', value: '是'}, {label: '否', value: '否'}]"
+                              [(ngModel)]="displayEmail"></p-select>
+                </div>
+            </div>
+            <div class="flex gap-4 w-1/2">
+                <div class="flex flex-col gap-2 w-full">
                     <label for="phone1">手机号</label>
                     <input pInputText id="phone1" type="text" [(ngModel)]=phone/>
                 </div>
+                <div class="flex flex-col gap-2 w-full">
+                    <label for="phone1">是否公开手机号</label>
+                    <p-select id="displayPhone1" [options]="[{label: '是', value: '是'}, {label: '否', value: '否'}]"
+                              [(ngModel)]="displayPhone"></p-select>
+                </div>
             </div>
-            <div class="flex gap-4 w-full">
+            <div class="flex gap-4 w-1/2">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="WeChat1">微信号</label>
                     <input pInputText id="WeChat1" type="text" [(ngModel)]=WeChat/>
                 </div>
                 <div class="flex flex-col gap-2 w-full">
+                    <label for="displayWeChat1">是否公开微信号</label>
+                    <p-select id="displayWeChat1" [options]="[{label: '是', value: '是'}, {label: '否', value: '否'}]"
+                              [(ngModel)]="displayWeChat"></p-select>
+                </div>
+            </div>
+            <div class="flex gap-4 w-1/2">
+                <div class="flex flex-col gap-2 w-full">
                     <label for="QQ1">QQ</label>
                     <input pInputText id="QQ1" type="text" [(ngModel)]=QQ/>
                 </div>
+                <div class="flex flex-col gap-2 w-full">
+                    <label for="displayQQ1">是否公开QQ</label>
+                    <p-select id="displayQQ1" [options]="[{label: '是', value: '是'}, {label: '否', value: '否'}]"
+                              [(ngModel)]="displayQQ"></p-select>
+                </div>
             </div>
             <div class="flex gap-4">
-                <p-button label="保存" severity="success" (onClick)="saveUserInfo()"
-                          [routerLink]="['/dashboard/userinfo']" />
+                <p-button label="保存" severity="success" (onClick)="saveUserInfo()" />
                 <p-button label="取消" severity="warn" />
             </div>
         </div>
@@ -148,6 +171,10 @@ export class UserInfo implements AfterViewInit {
     message: String = '';
     msgWindow: boolean = false;
     location: string = '';
+    displayEmail = '否';
+    displayPhone = '否';
+    displayWeChat = '否';
+    displayQQ = '否';
 
     constructor(private service: MessageService) {
     }
@@ -186,6 +213,10 @@ export class UserInfo implements AfterViewInit {
             this.age = data.age;
             this.avatar = data.avatar;
             this.location = data.location;
+            this.displayEmail = data.displayEmail;
+            this.displayPhone = data.displayPhone;
+            this.displayWeChat = data.displayWeChat;
+            this.displayQQ = data.displayQQ;
         }).catch(error => {
             console.error('Error:', error);
         });
@@ -207,7 +238,11 @@ export class UserInfo implements AfterViewInit {
                 sex: this.sex,
                 age: this.age,
                 avatar: this.avatar,
-                location: this.location
+                location: this.location,
+                displayEmail: this.displayEmail,
+                displayPhone: this.displayPhone,
+                displayWeChat: this.displayWeChat,
+                displayQQ: this.displayQQ
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
@@ -216,7 +251,7 @@ export class UserInfo implements AfterViewInit {
                 this.showErrorViaToast('保存失败', data.message);
             }
         }).catch(error => {
-            console.error('Error:', error);
+            this.showErrorViaToast('保存失败', '网络错误');
         });
     }
 

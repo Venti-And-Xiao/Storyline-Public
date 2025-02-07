@@ -50,6 +50,24 @@ import { marked } from 'marked';
     ],
     template: `
         <p-toast />
+        <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal" [responsive]="true"
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
+            <div class="flex flex-col gap-4">
+                <span>成员的用户名</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="memberName" />
+                <span>职务</span>
+                <select pInputText class="w-full" [(ngModel)]="memberPermisssion" (change)="onRoleChange($event)">
+                    <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
+                </select>
+                <span>职务描述（仅用于查看）</span>
+                <textarea pInputText class="w-full" [(ngModel)]="memberDescription" style="height: 10rem;"></textarea>
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addMemberProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addMemberWindowDisplay = false"
+                              class="p-button-text" />
+                </div>
+            </div>
+        </p-dialog>
         <div class="flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
@@ -452,7 +470,7 @@ import { marked } from 'marked';
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
                                     <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                            (click)="clear(dt1)"></button>
+                                            (click)="addMemberWindowDisplay = true"></button>
                                     <div style="padding-left: 0.5rem;"></div>
                                     <button pButton label="清空搜索框" class="p-button-outlined mb-2"
                                             icon="pi pi-filter-slash"
@@ -1001,6 +1019,30 @@ export class teamInfoDetail implements OnInit {
     selectedTab = 0;
 
     displayConfirmation: boolean = false;
+    addMemberWindowDisplay: boolean = false;
+    memberName: any;
+    memberPermisssion: any;
+    roles = [
+        { label: '人事管理员', value: '人事管理员', description: '管理人事的人员' },
+        { label: '作曲', value: '作曲', description: '作曲的人员' },
+        { label: '作词', value: '作词', description: '作词的人员' },
+        { label: '编曲', value: '编曲', description: '编曲的人员' },
+        { label: '出品人', value: '出品人', description: '出品人' },
+        { label: '制片主任', value: '制片主任', description: '管理整个剧组' },
+        {
+            label: '制片人',
+            value: '制片人',
+            description: '一般指电影公司的老板或资方代理人。负责统筹指挥影片的筹备和投产，有权改动剧本情节，决定导演和主要演员的人选等。'
+        },
+        { label: '剧务', value: '剧务', description: '剧务' },
+        { label: '剧组管理员', value: '剧组管理员', description: '具有修改剧组设置权限的人' },
+        {
+            label: '副导演',
+            value: '副导演',
+            description: '代表导演组与制片主任合作编制切实可行的摄制计划，协助导演选演员并根据导演要求指导临时演员、群众演员和特技效果。'
+        }
+    ];
+    memberDescription: any;
 
     customers1: Customer[] = [];
     representatives: Representative[] = [];
@@ -1012,6 +1054,7 @@ export class teamInfoDetail implements OnInit {
     isAdminInTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
 
+    mpMemberPermissionToDescription: Map<string, string> = new Map<string, string>();
     members = [];
     originalMembers = [];
     scripts = [];
@@ -1128,6 +1171,23 @@ export class teamInfoDetail implements OnInit {
                 console.log(this.data);
             }
         });
+        fetch('http://127.0.0.1:5000/api/team/getPermission', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.roles = data.data;
+                for (let role of this.roles) {
+                    this.mpMemberPermissionToDescription.set(role.value, role.description);
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
     }
 
     showInfoViaToast(summary: string, detail: string) {
@@ -1208,5 +1268,13 @@ export class teamInfoDetail implements OnInit {
     displayOverlayMenu(menu: Menu, $event: MouseEvent, customer: any) {
         this.selectedUser = customer.uid;
         menu.toggle($event);
+    }
+
+    addMemberProcess() {
+        this.addMemberWindowDisplay = false;
+    }
+
+    onRoleChange($event: Event) {
+        this.memberDescription = this.mpMemberPermissionToDescription.get(($event.target as HTMLInputElement).value);
     }
 }

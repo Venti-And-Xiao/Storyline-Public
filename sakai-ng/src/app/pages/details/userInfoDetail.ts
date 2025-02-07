@@ -152,7 +152,8 @@ export class UserInfoDetail implements OnInit {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
             method: 'GET',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
             this.avatar = data.avatar;
