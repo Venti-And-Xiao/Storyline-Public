@@ -35,11 +35,12 @@ import { ToastModule } from 'primeng/toast';
     template: `
         <p-toast />
         <p-dialog header="提示" [(visible)]="displayGivePermissionDialog" [style]="{ width: '450px' }"
-                  [modal]="true" (change)="showPermissionDescription()">
+                  [modal]="true">
             <div class="flex gap-2 flex-col">
                 <div class="flex gap-2 flex-col">
                     <label for="permission" class="p-d-block text-lg">请选择权限</label>
-                    <select pInputText class="w-3/5" [(ngModel)]="selectedOption">
+                    <select pInputText class="w-3/5" [(ngModel)]="selectedOption"
+                            (change)="showPermissionDescription()">
                         <option *ngFor="let role of selectOptions"
                                 [value]="role.PermissionName">{{ role.PermissionName }}
                         </option>
@@ -62,7 +63,7 @@ import { ToastModule } from 'primeng/toast';
                 <p-button label="No" icon="pi pi-times" (click)="displayGivePermissionDialog = false" text
                           severity="secondary" />
                 <p-button label="Yes" icon="pi pi-check" (click)="submitPermission()" text
-                          severity="danger"
+                          severity="primary"
                           outlined />
             </ng-template>
         </p-dialog>
@@ -245,6 +246,7 @@ export class GivePermission implements OnInit {
     openGivenDialog(user: any) {
         this.selectedUser = user;
         this.displayGivePermissionDialog = true;
+        this.showPermissionDescription();
     }
 
     GoSearch() {
