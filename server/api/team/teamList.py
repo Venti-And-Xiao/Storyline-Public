@@ -54,3 +54,59 @@ def list_team():
     for i in resultSet:
         teamList.append({'teamId': i[0], 'teamName': i[1], 'teamCreator': i[2], 'teamAvatar': i[3]})
     return jsonify({'status': 'success', 'teamList': teamList})
+
+
+@teamList.route('/api/teams/create', methods=['POST'])
+def create_team():
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery(
+        "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) > 0:
+        uid = resultSet[0][0]
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    data = request.get_json()
+    teamName = data.get('teamName')
+    teamDescription = data.get('teamDescription')
+    if teamName is None or teamDescription is None:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    resultSet = sql.executeQuery(
+        "select max(teamId) from teams")
+    teamId = resultSet[0][0] + 1
+    sql.executeUpdate(
+        "insert into teams (teamId, teamName, teamDescription, teamCreatorId) values (" + str(
+            teamId) + ", '" + teamName + "', '" + teamDescription + "', " + str(uid) + ")")
+    sql.executeUpdate(
+        "insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values (" + str(
+            teamId) + ", " + str(uid) + ", '剧组管理员')")
+    return jsonify({'status': 'success', 'message': '创建成功'})
+
+
+@teamList.route('/api/teams/delete', methods=['POST'])
+def delete_team():
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery(
+        "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) > 0:
+        uid = resultSet[0][0]
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    data = request.get_json()
+    teamId = data.get('teamId')
+    if teamId is None:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    resultSet = sql.executeQuery(
+        "select teamCreatorId from teams where teamId = " + str(teamId))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '团队不存在'})
+    if resultSet[0][0] != uid:
+        return jsonify({'status': 'failed', 'message': '目前只有团队创建者可以删除团队'})
+    sql.executeUpdate("delete from ThePermissionsOfTheUserInTheTeam where teamId = " + str(teamId))
+    sql.executeUpdate("delete from teams where teamId = " + str(teamId))
+    return jsonify({'status': 'success', 'message': '删除成功'})

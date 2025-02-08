@@ -18,6 +18,7 @@ import { marked } from 'marked';
 import { Base64 } from '../../../base64';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
+import { Dialog } from 'primeng/dialog';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -48,10 +49,24 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         RouterLink,
         NgClass,
         InputTextarea,
-        ToastModule
+        ToastModule,
+        Dialog
     ],
     template: `
         <p-toast />
+        <p-dialog header="删除团队" [(visible)]="displayDeleteTeamDialog" [modal]="true" [closable]="false"
+                  [responsive]="true" [style]="{ width: '350px' }" [class]="'h-fit'">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除该用户</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="确定" icon="pi pi-check" (click)="deleteTeam()" class="p-button-text"
+                          severity="danger" outlined></p-button>
+                <p-button label="取消" icon="pi pi-times" (click)="displayDeleteTeamDialog = false"
+                          class="p-button-text" text></p-button>
+            </ng-template>
+        </p-dialog>
         <div class="flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
@@ -303,7 +318,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         </div>
                         <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
                             <span class="font-semibold text-lg">危险区</span>
-                            <p-button label="解散剧组" icon="pi pi-trash" (click)="deleteTeam()"
+                            <p-button label="解散剧组" icon="pi pi-trash" (click)="displayDeleteTeamDialog = true"
                                       severity="danger"></p-button>
                         </div>
                     </div>
@@ -325,6 +340,7 @@ export class teamManagement implements OnInit {
     selectedTab = 1;
 
     customers1: Customer[] = [];
+    displayDeleteTeamDialog = false;
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
@@ -470,6 +486,24 @@ export class teamManagement implements OnInit {
     }
 
     deleteTeam() {
-
+        fetch('http://127.0.0.1:5000/api/teams/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('解散成功', '您的团队已经解散');
+                window.location.href = '/teams/list';
+            } else {
+                this.showErrorViaToast('解散失败', data.message);
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
     }
 }
