@@ -61,7 +61,7 @@ export class UserInfoUserIndex implements AfterViewInit {
     introduce: string = '';
     ViewIntroduce: any;
 
-    constructor(private messageService: MessageService) {
+    constructor(private service: MessageService) {
     }
 
     ngAfterViewInit(): void {
@@ -92,6 +92,22 @@ export class UserInfoUserIndex implements AfterViewInit {
         });
     }
 
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     transformIntroduce() {
         this.ViewIntroduce = parseMarkdown(this.introduce);
     }
@@ -109,14 +125,12 @@ export class UserInfoUserIndex implements AfterViewInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.message = '保存成功';
-                this.msgWindow = true;
+                this.showSuccessViaToast('保存成功', '个人介绍已保存');
             } else {
-                this.message = '保存失败';
-                this.msgWindow = true;
+                this.showErrorViaToast('保存失败', '个人介绍保存失败');
             }
         }).catch(error => {
-            console.error('Error:', error);
+            this.showErrorViaToast('保存失败', error);
         });
     }
 }
