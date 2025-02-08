@@ -8,9 +8,12 @@ import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
+import { Dialog } from 'primeng/dialog';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
 @Component({
-    selector: 'app-empty',
+    selector: 'app-storyboard-list',
     standalone: true,
     imports: [
         Button,
@@ -22,9 +25,36 @@ import { InputText } from 'primeng/inputtext';
         RouterLink,
         IconField,
         InputIcon,
-        InputText
+        InputText,
+        Dialog,
+        ToastModule
     ],
     template: `
+        <p-toast />
+        <p-dialog header="创建分镜表" [(visible)]="displayStoryboardDialog" [style]="{ width: '450px' }"
+                  [modal]="true">
+            <div class="flex gap-2 flex-col">
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardName" class="p-d-block text-lg">分镜表名称</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="StoryboardName">
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardDescription" class="p-d-block text-lg">分镜表描述</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="StoryboardDescription">
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="Cover" class="p-d-block text-lg">封面</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="Cover">
+                </div>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="displayStoryboardDialog = false" text
+                          severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check" (click)="submitCreateStoryboard()" text
+                          severity="primary"
+                          outlined />
+            </ng-template>
+        </p-dialog>
         <div class="card">
             <div class="font-semibold text-xl mb-4">所有分镜表</div>
             <div class="flex w-full gap-4 items-center">
@@ -32,8 +62,7 @@ import { InputText } from 'primeng/inputtext';
                                 [options]="scriptOptions"
                                 (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
-                <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
-                <p-button label="导入分镜表" icon="pi pi-upload"></p-button>
+                <p-button label="创建分镜表" icon="pi pi-plus" (click)="displayStoryboardDialog = true"></p-button>
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
                         <i class="pi pi-search"></i>
@@ -81,7 +110,8 @@ import { InputText } from 'primeng/inputtext';
                 </ng-template>
             </p-dataview>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class StoryboardList implements OnInit {
 
@@ -92,26 +122,31 @@ export class StoryboardList implements OnInit {
     ];
     selectedOption = 'all';
     storyboards = [];
+    displayStoryboardDialog: boolean = false;
     originalStoryboards = [];
-
-    carouselResponsiveOptions: any[] = [
-        {
-            breakpoint: '1024px',
-            numVisible: 3,
-            numScroll: 3
-        },
-        {
-            breakpoint: '768px',
-            numVisible: 2,
-            numScroll: 2
-        },
-        {
-            breakpoint: '560px',
-            numVisible: 1,
-            numScroll: 1
-        }
-    ];
+    StoryboardName: string = '';
+    StoryboardDescription: string = '';
+    Cover: string = '';
     layout: 'list' | 'grid' = 'list';
+
+    constructor(private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
 
     showPersonalScripts() {
         fetch('http://127.0.0.1:5000/api/storyboard/list?type=personal', {
@@ -127,7 +162,7 @@ export class StoryboardList implements OnInit {
         });
     }
 
-    showAllScripts() {
+    showAllStoryboard() {
         fetch('http://127.0.0.1:5000/api/storyboard/list?type=all', {
             method: 'GET',
             headers: {
@@ -183,7 +218,7 @@ export class StoryboardList implements OnInit {
         let selectedOption = $event.value;
         switch (selectedOption) {
             case 'all':
-                this.showAllScripts();
+                this.showAllStoryboard();
                 this.selectedOption = 'all';
                 break;
             case 'personal':
@@ -196,5 +231,34 @@ export class StoryboardList implements OnInit {
                 break;
         }
         this.originalStoryboards = [...this.storyboards];
+    }
+
+    submitCreateStoryboard() {
+        if (this.StoryboardName === '') {
+            this.showWarnViaToast('创建失败', '分镜表名称不能为空');
+            return;
+        }
+        fetch('http://127.0.0.1:5000/api/storyboard/user/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                StoryboardName: this.StoryboardName,
+                StoryboardDescription: this.StoryboardDescription,
+                Cover: this.Cover
+            })
+        }).then(response => response.json()).then(data => {
+            this.displayStoryboardDialog = false;
+            if (data.status === 'success') {
+                this.showSuccessViaToast('完成创建', '分镜表创建成功');
+                this.showAllStoryboard();
+            } else {
+                this.showErrorViaToast('创建失败', data.message);
+            }
+        }).catch((error) => {
+            this.showErrorViaToast('创建失败', '网络错误');
+        });
     }
 }

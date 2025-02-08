@@ -88,3 +88,29 @@ def list_storyboard():
             'owner': i[4]
         })
     return jsonify({'status': 'success', 'data': res})
+
+
+@storyboardView.route('/api/storyboard/user/create', methods=['POST'])
+def storyboard_user_create():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    StoryboardName = data.get('StoryboardName')
+    StoryboardDescription = data.get('StoryboardDescription', '')
+    Cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    if cookies is None or len(cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in cookies.split('; ')])['token']
+    resultSet = sql.executeQuery(
+        "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) > 0:
+        uid = resultSet[0][0]
+    else:
+        return jsonify({'status': 'failed', 'message': 'token失效'})
+    resultSet = sql.executeQuery("select max(StoryboardId) from storyboard")
+    new_id = resultSet[0][0] + 1
+    sql.executeUpdate(
+        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (" + str(
+            new_id) + ", '" + StoryboardName + "', '" + StoryboardDescription + "', '" + Cover + "')")
+    sql.executeUpdate(
+        "insert into storyboard_personal (StoryboardId, uid) values (" + str(new_id) + ", " + str(uid) + ")")
+    return jsonify({'status': 'success'})
