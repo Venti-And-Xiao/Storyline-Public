@@ -18,7 +18,7 @@ import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'pr
         <div class="card">
             <div class="font-semibold text-xl mb-4">免责声明</div>
             <p>下面列出了 Storyline 产品部分可能包含的第三方软件的归属声明：</p>
-            <p-accordion value="0">
+            <p-accordion [activeIndex]="null">
                 <p-accordion-panel value="0">
                     <p-accordion-header
                         style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
