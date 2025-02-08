@@ -49,3 +49,6 @@ Africa/Cairo - Egypt
 详细时区列表：https://nodatime.org/TimeZones
 """
 timezone = 'Asia/Shanghai'
+
+# 站长（就只有设置一些内部人员身份的权限）
+webmaster = None

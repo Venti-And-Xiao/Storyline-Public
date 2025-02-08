@@ -7,7 +7,7 @@ from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
 from server.SQL import sql
-from server.config import timezone
+from server.config import timezone, webmaster
 
 utc_now = datetime.now(pytz.utc)
 
@@ -126,11 +126,20 @@ def getUserInfo():
             onlyUseCookie = True
         else:
             return jsonify({'status': 'failed', 'message': '未登录'})
+        resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
+        if len(resultSet) != 0 and resultSet[0][0] == 1:
+            canJudge = True
+        else:
+            canJudge = False
     resultSet = sql.executeQuery(
         "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, displayEmail, displayPhone, displayQQ, displayWechat from users where uid = " + str(
             uid))
     if len(resultSet) == 1:
         if onlyUseCookie:
+            if str(webmaster) == str(resultSet[0][0]):
+                isWebmaster = True
+            else:
+                isWebmaster = False
             Email = resultSet[0][4]
             Phone = resultSet[0][5]
             QQ = resultSet[0][9]
@@ -168,7 +177,9 @@ def getUserInfo():
                 'displayEmail': displayEmail,
                 'displayPhone': displayPhone,
                 'displayQQ': displayQQ,
-                'displayWechat': displayWeChat
+                'displayWechat': displayWeChat,
+                'hasJudgingPermission': canJudge,
+                'isWebmaster': isWebmaster
             })
         else:
             if resultSet[0][12] == 1:
@@ -498,3 +509,74 @@ def user_remove():
             else:
                 return jsonify({'status': 'failed', 'message': '密码错误'})
     return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/list', methods=['GET'])
+def list_user():
+    resultSet = sql.executeQuery("select uid, username, name, avatar from users")
+    result = []
+    for i in resultSet:
+        result.append({
+            'uid': i[0],
+            'username': i[1],
+            'name': i[2],
+            'avatar': i[3]
+        })
+    return jsonify({'status': 'success', 'result': result})
+
+
+@user.route('/api/user/permissionList', methods=['GET'])
+def premissionList():
+    resultSet = sql.executeQuery("select PermissionName, Description from TheRoleOfUsers")
+    result = []
+    for i in resultSet:
+        result.append({
+            'PermissionName': i[0],
+            'Description': i[1]
+        })
+    return jsonify({'status': 'success', 'result': result})
+
+
+@user.route('/api/user/givePermission', methods=['POST'])
+def givePermission():
+    data = request.get_json()
+    uid = data.get('uid')
+    permission = data.get('permission')
+    reason = data.get('reason')
+    giveTime = data.get('giveTime')
+    expireTime = data.get('expireTime')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 1:
+        currentUid = resultSet[0][0]
+        if currentUid == uid:
+            return jsonify({'status': 'failed', 'message': '不能给自己授权'})
+        elif currentUid != webmaster:
+            return jsonify({'status': 'failed', 'message': '没有权限'})
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery("select ROUId from TheRoleOfUsers where PermissionName = '" + permission + "'")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '权限不存在'})
+    ROUId = resultSet[0][0]
+    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
+    if len(resultSet) != 0:
+        sql.executeUpdate(
+            "delete from permissionGiven where uid = " + str(uid) + " and ROUId = " + str(resultSet[0][0]))
+    if ROUId == 4:
+        sql.executeUpdate(
+            "delete from permissionGiven where uid = " + str(uid) + " and ROUId = " + str(resultSet[0][0]))
+        return jsonify({'status': 'success', 'message': '取消成功'})
+    sql.executeUpdate(
+        "insert into permissionGiven (uid, ROUId, Description, GivenDate, expireTime, OperatorId) values (" + str(
+            uid) + ", " + str(ROUId) + ", '" + reason + "', '" + giveTime + "', '" + expireTime + "', " + str(
+            currentUid) + ")")
+    return jsonify({'status': 'success', 'message': '授权成功'})
+
+
+@user.route('/api/user/submitApplication', methods=['POST'])
+def submitApplication():
+    data = request.get_json()
