@@ -7,6 +7,7 @@ import { marked } from 'marked';
 // @ts-ignore
 import { Base64 } from '../../../base64';
 import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -42,7 +43,8 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class UserInfoUserIndex implements AfterViewInit {
     username: string = '';
@@ -58,6 +60,9 @@ export class UserInfoUserIndex implements AfterViewInit {
     msgWindow: boolean = false;
     introduce: string = '';
     ViewIntroduce: any;
+
+    constructor(private messageService: MessageService) {
+    }
 
     ngAfterViewInit(): void {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
