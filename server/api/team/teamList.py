@@ -75,7 +75,10 @@ def create_team():
         return jsonify({'status': 'failed', 'message': '参数错误'})
     resultSet = sql.executeQuery(
         "select max(teamId) from teams")
-    teamId = resultSet[0][0] + 1
+    if resultSet[0][0] is None:
+        teamId = 0
+    else:
+        teamId = resultSet[0][0] + 1
     sql.executeUpdate(
         "insert into teams (teamId, teamName, teamDescription, teamCreatorId) values (" + str(
             teamId) + ", '" + teamName + "', '" + teamDescription + "', " + str(uid) + ")")

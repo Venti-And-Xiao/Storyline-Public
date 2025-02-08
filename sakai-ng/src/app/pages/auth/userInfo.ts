@@ -8,6 +8,9 @@ import { InputText } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { md5 } from 'js-md5';
+import { FileUpload } from 'primeng/fileupload';
+import { NgForOf, NgIf } from '@angular/common';
+import { HttpHeaders } from '@angular/common/http';
 
 @Component({
     selector: 'app-userInfo',
@@ -20,7 +23,10 @@ import { md5 } from 'js-md5';
         DialogModule,
         ButtonModule,
         Select,
-        ToastModule
+        ToastModule,
+        FileUpload,
+        NgForOf,
+        NgIf
     ],
     template: `
         <p-dialog header="删除账号" [(visible)]="deleteUserWindowDisplay" modal="modal" [responsive]="true"
@@ -78,16 +84,32 @@ import { md5 } from 'js-md5';
             <div class="flex gap-4 w-full">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="age1">所处地址</label>
-                    <input pInputText id="age1" type="text" [(ngModel)]=location/>
-                </div>
-                <div class="flex flex-col gap-2 w-full">
-                    <label for="avatar1">头像</label>
-                    <input pInputText id="avatar1" type="text" [(ngModel)]=avatar/>
+                    <input pInputText id="age1" type="text" [(ngModel)]=location class="w-1/2" />
                 </div>
             </div>
             <div class="flex gap-4">
                 <p-button label="保存" severity="success" (onClick)="saveUserInfo()" />
                 <p-button label="取消" severity="warn" />
+            </div>
+        </div>
+        <div class="card flex flex-col gap-4">
+            <div class="flex flex-col gap-4 w-full">
+                <label for="avatar1">头像（图床）</label>
+                <input pInputText id="avatar1" type="text" [(ngModel)]=avatar class="w-1/2" />
+                <label for="avatar1">头像（上传）</label>
+                <p-fileupload name="avatar[]" (onUpload)="onUpload($event)" [multiple]="true" accept="image/*"
+                              method="post" (onBeforeUpload)="onBeforeSend($event)" [headers]="httpHeaders"
+                              [withCredentials]="true"
+                              maxFileSize="1000000" mode="advanced" url="http://127.0.0.1:5000/api/user/uploadAvatar">
+                    <ng-template #empty>
+                        <div>Drag and drop files to here to upload.</div>
+                    </ng-template>
+                    <ng-template #content>
+                        <ul *ngIf="uploadedFiles.length">
+                            <li *ngFor="let file of uploadedFiles">{{ file.name }} - {{ file.size }} bytes</li>
+                        </ul>
+                    </ng-template>
+                </p-fileupload>
             </div>
         </div>
         <div class="card flex flex-col gap-4">
@@ -177,8 +199,27 @@ export class UserInfo implements AfterViewInit {
     displayWeChat = '否';
     displayQQ = '否';
     password: string = '';
+    uploadedFiles: any[] = [];
+    httpHeaders: HttpHeaders = new HttpHeaders();
 
     constructor(private service: MessageService) {
+    }
+
+    onUpload(event: any) {
+        for (const file of event.files) {
+            this.uploadedFiles.push(file);
+        }
+
+        this.service.add({ severity: 'info', summary: 'Success', detail: 'File Uploaded' });
+        this.httpHeaders.set('Cookies', document.cookie);
+        this.httpHeaders.set('Content-Type', 'application/json');
+    }
+
+    onBeforeSend(event: any) {
+        event.xhr.setRequestHeader('Cookies', document.cookie);
+        event.xhr.setRequestHeader('Content-Type', 'application/json');
+        this.httpHeaders.set('Cookies', document.cookie);
+        this.httpHeaders.set('Content-Type', 'application/json');
     }
 
     showInfoViaToast(summary: string, detail: string) {

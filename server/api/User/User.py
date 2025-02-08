@@ -70,6 +70,8 @@ def register():
     resultSet = sql.executeQuery("select username from users where username = '" + username + "'")
     if len(resultSet) == 0:
         maxUid = sql.executeQuery("select max(uid) from users")[0][0]
+        if maxUid is None:
+            maxUid = 0
         sql.executeUpdate("insert into users (uid, username, password, pwdSalt) values ('" + str(
             maxUid + 1) + "', '" + username + "', '" + password + "', '" + salt + "')")
         return jsonify({'status': 'success', 'message': '注册成功'})
@@ -586,3 +588,20 @@ def givePermission():
 @user.route('/api/user/submitApplication', methods=['POST'])
 def submitApplication():
     data = request.get_json()
+
+
+@user.route('/api/user/uploadAvatar', methods=['POST'])
+def uploadAvatar():
+    if 'avatar[]' not in request.files:
+        return jsonify({'status': 'failed', 'message': 'No file part in the request'})
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 1:
+        currentUid = resultSet[0][0]
+    else:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    files = request.files.getlist('avatar[]')
+    print(file)

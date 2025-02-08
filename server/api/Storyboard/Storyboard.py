@@ -107,7 +107,10 @@ def storyboard_user_create():
     else:
         return jsonify({'status': 'failed', 'message': 'token失效'})
     resultSet = sql.executeQuery("select max(StoryboardId) from storyboard")
-    new_id = resultSet[0][0] + 1
+    if resultSet[0][0] is None:
+        new_id = 1
+    else:
+        new_id = resultSet[0][0] + 1
     sql.executeUpdate(
         "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (" + str(
             new_id) + ", '" + StoryboardName + "', '" + StoryboardDescription + "', '" + Cover + "')")
