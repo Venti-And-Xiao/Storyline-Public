@@ -24,7 +24,6 @@ import { UserVerify } from './app/pages/auth/userVerify';
 import { TeamList } from './app/pages/team/teamList';
 import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
 import { teamManagement } from './app/pages/team/teamManage';
-import { isAdminInOurCompany } from './app/auth/auth.guard';
 import { CopyrightPage } from './app/pages/dashboard/copyrightPage';
 import { GivePermission } from './app/pages/dashboard/givePermission';
 
@@ -75,7 +74,6 @@ export const appRoutes: Routes = [
     {
         path: 'judging',
         component: AppLayout,
-        canActivate: [isAdminInOurCompany],
         children: [
             { path: '', component: Dashboard }
         ]
