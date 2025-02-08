@@ -129,8 +129,13 @@ def getUserInfo():
         resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
         if len(resultSet) != 0 and resultSet[0][0] == 1:
             canJudge = True
+            hasPermissionManagePermission = False
+        elif len(resultSet) != 0 and resultSet[0][0] == 7:
+            hasPermissionManagePermission = True
+            canJudge = False
         else:
             canJudge = False
+            hasPermissionManagePermission = False
     resultSet = sql.executeQuery(
         "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, displayEmail, displayPhone, displayQQ, displayWechat from users where uid = " + str(
             uid))
@@ -179,7 +184,8 @@ def getUserInfo():
                 'displayQQ': displayQQ,
                 'displayWechat': displayWeChat,
                 'hasJudgingPermission': canJudge,
-                'isWebmaster': isWebmaster
+                'isWebmaster': isWebmaster,
+                'hasPermissionManagePermission': hasPermissionManagePermission
             })
         else:
             if resultSet[0][12] == 1:

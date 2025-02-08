@@ -149,6 +149,21 @@ export class GivePermission implements OnInit {
     }
 
     ngOnInit() {
+        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                if (data.hasPermissionManagePermission === false && data.isWebmaster === false) {
+                    window.location.href = '/dashboard';
+                }
+            }
+        }).catch(error => {
+            this.showErrorViaToast('获取用户信息失败', '网络错误');
+        });
         fetch('http://127.0.0.1:5000/api/user/list', {
             method: 'GET',
             headers: {
@@ -188,6 +203,14 @@ export class GivePermission implements OnInit {
     }
 
     submitPermission() {
+        if (this.reason === '' || this.reason === null || this.reason === undefined) {
+            this.showWarnViaToast('授权失败', '请填写授权原因');
+            return;
+        }
+        if (this.expireTime === '' || this.expireTime === null || this.expireTime === undefined) {
+            this.showWarnViaToast('授权失败', '请选择到期时间');
+            return;
+        }
         let now = new Date();
         let giveTime = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate() + ' ' + now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
         fetch('http://127.0.0.1:5000/api/user/givePermission', {
