@@ -242,21 +242,105 @@ export class AppMenu {
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] }
                         ]
+                    }
+                ];
+            } else if (data.hasPermissionManagePermission === true) {
+                this.model = [
+                    {
+                        label: '首页',
+                        items: [
+                            { label: '面板', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
+                            { label: '搜索', icon: 'pi pi-fw pi-search', routerLink: ['/dashboard/search'] },
+                            { label: '门户', icon: 'pi pi-fw pi-arrow-left', routerLink: ['/portal'] },
+                            {
+                                label: '个人主页',
+                                icon: 'pi pi-fw pi-user',
+                                routerLink: ['/details/UsrDetail'],
+                                queryParams: { userId: this.currentUid }
+                            }
+                        ]
                     },
                     {
-                        label: 'Get Started',
+                        label: '灵感',
+                        items: [
+                            { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
+                            { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/documentation'] },
+                            { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                        ]
+                    },
+                    {
+                        label: '故事线',
+                        icon: 'pi pi-fw pi-briefcase',
+                        routerLink: ['/pages'],
                         items: [
                             {
-                                label: 'Documentation',
-                                icon: 'pi pi-fw pi-book',
-                                routerLink: ['/documentation']
+                                label: '查看故事线',
+                                icon: 'pi pi-fw pi-align-right',
+                                routerLink: ['/dashboard/StorylineList']
+                            },
+                            { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                        ]
+                    },
+                    {
+                        label: '剧本',
+                        items: [
+                            {
+                                label: '查看剧本',
+                                icon: 'pi pi-fw pi-list',
+                                routerLink: ['/dashboard/ScriptList']
                             },
                             {
-                                label: 'View Source',
-                                icon: 'pi pi-fw pi-github',
-                                url: 'https://github.com/primefaces/sakai-ng',
-                                target: '_blank'
+                                label: '回收站',
+                                icon: 'pi pi-fw pi-trash',
+                                routerLink: ['/documentation']
                             }
+                        ]
+                    },
+                    {
+                        label: '分镜',
+                        items: [
+                            {
+                                label: '查看分镜',
+                                icon: 'pi pi-fw pi-table',
+                                routerLink: ['/dashboard/StoryboardList']
+                            },
+                            {
+                                label: '回收站',
+                                icon: 'pi pi-fw pi-trash',
+                                routerLink: ['/documentation']
+                            }
+                        ]
+                    },
+                    {
+                        label: '用户',
+                        icon: 'pi pi-fw pi-user',
+                        routerLink: ['/dashboard'],
+                        items: [
+                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            {
+                                label: '编辑个人主页',
+                                icon: 'pi pi-fw pi-pencil',
+                                routerLink: ['/usr/userinfoUserIndex']
+                            }
+                        ]
+                    },
+                    {
+                        label: '后台',
+                        icon: 'pi pi-fw pi-user-plus',
+                        routerLink: ['/dashboard'],
+                        items: [
+                            {
+                                label: '给予用户权限',
+                                icon: 'pi pi-fw pi-user-plus',
+                                routerLink: ['/dashboard/givePermission']
+                            }
+                        ]
+                    },
+                    {
+                        label: '关于',
+                        icon: 'pi pi-fw pi-info',
+                        items: [
+                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] }
                         ]
                     }
                 ];
@@ -354,22 +438,6 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-info',
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] }
-                        ]
-                    },
-                    {
-                        label: 'Get Started',
-                        items: [
-                            {
-                                label: 'Documentation',
-                                icon: 'pi pi-fw pi-book',
-                                routerLink: ['/documentation']
-                            },
-                            {
-                                label: 'View Source',
-                                icon: 'pi pi-fw pi-github',
-                                url: 'https://github.com/primefaces/sakai-ng',
-                                target: '_blank'
-                            }
                         ]
                     }
                 ];
