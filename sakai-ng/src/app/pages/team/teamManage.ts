@@ -19,6 +19,7 @@ import { Base64 } from '../../../base64';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Dialog } from 'primeng/dialog';
+import { timeout } from 'rxjs';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -528,16 +529,36 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('解散成功', '您的团队已经解散');
+                timeout(1000);
                 window.location.href = '/teams/list';
             } else {
                 this.showErrorViaToast('解散失败', data.message);
             }
         }).catch(error => {
-            console.error('Error:', error);
+            this.showErrorViaToast('解散失败', '请检查网络连接');
         });
     }
 
     exitTeam() {
-
+        fetch('http://127.0.0.1:5000/api/teams/exit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('退出成功', '您已经退出了团队');
+                timeout(1000);
+                window.location.href = '/teams/list';
+            } else {
+                this.showErrorViaToast('退出失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('退出失败', '请检查网络连接');
+        });
     }
 }

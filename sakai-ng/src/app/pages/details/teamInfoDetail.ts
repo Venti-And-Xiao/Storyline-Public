@@ -452,7 +452,7 @@ import { timeout } from 'rxjs';
                                           severity="secondary" />
                                 <p-button label="Yes" icon="pi pi-check" (click)="closeConfirmationIfYes(selectedUser)"
                                           severity="danger"
-                                          outlined autofocus />
+                                          outlined />
                             </ng-template>
                         </p-dialog>
                         <p-table

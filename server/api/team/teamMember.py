@@ -184,3 +184,24 @@ def team_members_add():
         return {'status': 'success', 'message': '添加成功'}
     else:
         return {'status': 'failed', 'message': '您没有权限'}
+
+
+@teamMember.route('/api/team/members/exit', methods=['POST'])
+def team_members_exit():
+    data = request.get_json()
+    teamId = data.get('teamId')
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return {'status': 'failed', 'message': '未登录'}
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    resultSet = sql.executeQuery("select uid from OnlineUser where token = '" + token + "'")
+    OpUid = resultSet[0][0]
+    if resultSet is None or len(resultSet) == 0:
+        return {'status': 'failed', 'message': '请先登录'}
+    IsTheUserInTeam = sql.executeQuery(
+        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+    if len(IsTheUserInTeam) == 0:
+        return {'status': 'failed', 'message': '您不在该团队中'}
+    sql.executeUpdate(
+        "delete from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+    return {'status': 'success', 'message': '退出成功'}
