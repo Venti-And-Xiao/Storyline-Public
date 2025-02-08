@@ -25,6 +25,7 @@ import { TeamList } from './app/pages/team/teamList';
 import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
 import { teamManagement } from './app/pages/team/teamManage';
 import { isAdminInOurCompany } from './app/auth/auth.guard';
+import { CopyrightPage } from './app/pages/dashboard/copyrightPage';
 
 export const appRoutes: Routes = [
     {
@@ -36,7 +37,8 @@ export const appRoutes: Routes = [
             { path: 'Storyline', component: StorylineList },
             { path: 'StorylineList', component: StorylineList },
             { path: 'ScriptList', component: ScriptList },
-            { path: 'StoryboardList', component: StoryboardList }
+            { path: 'StoryboardList', component: StoryboardList },
+            { path: 'CopyrightPage', component: CopyrightPage }
         ]
     },
     {
