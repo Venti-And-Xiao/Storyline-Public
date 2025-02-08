@@ -54,16 +54,30 @@ function parseMarkdown(markdown: string): string | Promise<string> {
     ],
     template: `
         <p-toast />
-        <p-dialog header="删除团队" [(visible)]="displayDeleteTeamDialog" [modal]="true" [closable]="false"
+        <p-dialog header="删除剧组" [(visible)]="displayDeleteTeamDialog" [modal]="true" [closable]="false"
                   [responsive]="true" [style]="{ width: '350px' }" [class]="'h-fit'">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
-                <span>是否确定删除该用户</span>
+                <span>是否确定删除该剧组</span>
             </div>
             <ng-template #footer>
                 <p-button label="确定" icon="pi pi-check" (click)="deleteTeam()" class="p-button-text"
                           severity="danger" outlined></p-button>
                 <p-button label="取消" icon="pi pi-times" (click)="displayDeleteTeamDialog = false"
+                          class="p-button-text" text></p-button>
+            </ng-template>
+        </p-dialog>
+
+        <p-dialog header="退出剧组" [(visible)]="displayExitTeamDialog" [modal]="true" [closable]="false"
+                  [responsive]="true" [style]="{ width: '350px' }" [class]="'h-fit'">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定退出该剧组</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="确定" icon="pi pi-check" (click)="exitTeam()" class="p-button-text"
+                          severity="danger" outlined></p-button>
+                <p-button label="取消" icon="pi pi-times" (click)="displayExitTeamDialog = false"
                           class="p-button-text" text></p-button>
             </ng-template>
         </p-dialog>
@@ -138,6 +152,13 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                             团队信息设置
                         </p-tab>
                         <p-tab [value]="4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
+                            </svg>
+                            与我相关的设置
+                        </p-tab>
+                        <p-tab [value]="5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M8 19q-.425 0-.712-.288T7 18t.288-.712T8 17h6.1q1.575 0 2.738-1T18 13.5T16.838 11T14.1 10H7.8l1.9 1.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L4.7 9.7q-.15-.15-.213-.325T4.426 9t.063-.375T4.7 8.3l3.6-3.6q.275-.275.7-.275t.7.275t.275.7t-.275.7L7.8 8h6.3q2.425 0 4.163 1.575T20 13.5t-1.737 3.925T14.1 19z" />
@@ -322,6 +343,14 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                       severity="danger"></p-button>
                         </div>
                     </div>
+
+                    <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">危险区</span>
+                            <p-button label="退出团队" icon="pi pi-trash" (click)="displayDeleteTeamDialog = true"
+                                      severity="danger"></p-button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -341,6 +370,7 @@ export class teamManagement implements OnInit {
 
     customers1: Customer[] = [];
     displayDeleteTeamDialog = false;
+    displayExitTeamDialog: boolean = false;
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
@@ -403,7 +433,7 @@ export class teamManagement implements OnInit {
     }
 
     onTabChange($event: MouseEvent) {
-        if (this.selectedTab === 4) {
+        if (this.selectedTab === 5) {
             // todo: 跳转到团队设置页面
             window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
@@ -505,5 +535,9 @@ export class teamManagement implements OnInit {
         }).catch(error => {
             console.error('Error:', error);
         });
+    }
+
+    exitTeam() {
+
     }
 }
