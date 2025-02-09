@@ -125,8 +125,8 @@ export class StoryboardList implements OnInit {
     displayStoryboardDialog: boolean = false;
     originalStoryboards = [];
     StoryboardName: string = '';
-    StoryboardDescription: string = '';
-    Cover: string = '';
+    StoryboardDescription: string | undefined = '';
+    Cover: string | undefined = '';
     layout: 'list' | 'grid' = 'list';
 
     constructor(private service: MessageService) {
@@ -237,6 +237,12 @@ export class StoryboardList implements OnInit {
         if (this.StoryboardName === '') {
             this.showWarnViaToast('创建失败', '分镜表名称不能为空');
             return;
+        }
+        if (this.StoryboardDescription === '') {
+            this.StoryboardDescription = undefined;
+        }
+        if (this.Cover === '') {
+            this.Cover = undefined;
         }
         fetch('http://127.0.0.1:5000/api/storyboard/user/create', {
             method: 'POST',
