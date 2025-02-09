@@ -1,3 +1,4 @@
+import base64
 import hashlib
 from datetime import datetime
 
@@ -6,12 +7,19 @@ from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
 from server.SQL import sql
+from server.config import timezone
 
 # Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
 
 # Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+east_8_time = utc_now.astimezone(pytz.timezone(timezone))
+
+
+def Base64(original_string):
+    encoded_bytes = base64.b64encode(original_string.encode("utf-8"))
+    encoded_string = encoded_bytes.decode("utf-8")
+    return encoded_string
 
 
 def calculate_md5(input_string):
@@ -25,6 +33,18 @@ def calculate_md5(input_string):
     return md5_hash.hexdigest()
 
 
+def verifyUserLogin(cookies):
+    if cookies is None or len(cookies) == 0:
+        return False
+    token = dict([i.split('=') for i in cookies.split('; ')])['token']
+    resultSet = sql.executeQuery(
+        "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) > 0:
+        return True, resultSet[0][0]
+    else:
+        return False
+
+
 storyboardView = Blueprint('storyboardView', __name__, template_folder='templates')
 
 CORS(storyboardView, supports_credentials=True)
@@ -34,14 +54,8 @@ CORS(storyboardView, supports_credentials=True)
 def list_storyboard():
     cookies = request.headers.get('Cookies')
     type = request.args.get('type')
-    if cookies is None or len(cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
-    else:
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     if type == 'all':
         resultSet = sql.executeQuery(
@@ -97,15 +111,9 @@ def storyboard_user_create():
     StoryboardName = data.get('StoryboardName')
     StoryboardDescription = data.get('StoryboardDescription', '')
     Cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
-    if cookies is None or len(cookies) == 0:
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
-    else:
-        return jsonify({'status': 'failed', 'message': 'token失效'})
     resultSet = sql.executeQuery("select max(StoryboardId) from storyboard")
     if resultSet[0][0] is None:
         new_id = 1
@@ -116,4 +124,81 @@ def storyboard_user_create():
             new_id) + ", '" + StoryboardName + "', '" + StoryboardDescription + "', '" + Cover + "')")
     sql.executeUpdate(
         "insert into storyboard_personal (StoryboardId, uid) values (" + str(new_id) + ", " + str(uid) + ")")
+    return jsonify({'status': 'success'})
+
+
+@storyboardView.route('/api/storyboard/user/storyboardInfo', methods=['GET'])
+def storyboard_info():
+    cookies = request.headers.get('Cookies')
+    storyboard_id = request.args.get('storyboardId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    if storyboard_id is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    else:
+        storyboard_id = int(storyboard_id)
+    resultSet = sql.executeQuery(
+        "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, storyboard_storyboard.StoryboardContent "
+        "from storyboard, storyboard_storyboard "
+        "where storyboard.StoryboardId = " + str(storyboard_id) + " and storyboard_storyboard.StoryboardId = " + str(
+            storyboard_id))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '剧本不存在'})
+    res = {}
+    for i in resultSet:
+        res['name'] = i[0]
+        res['description'] = i[1]
+        res['cover'] = i[2]
+        res['content'] = i[3]
+        break
+    resultSet = sql.executeQuery(
+        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+    if len(resultSet) > 0:
+        res['isOwner'] = True
+    else:
+        res['isOwner'] = False
+    return jsonify({'status': 'success', 'data': res})
+
+
+@storyboardView.route('/api/storyboard/user/insertStoryboardNode', methods=['POST'])
+def insert_storyboard_node():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyboard_id = data.get('storyboardId')
+    ShotNumber = data.get('ShotNumber')
+    CameraMotion = data.get('CameraMotion')
+    Shots = data.get('Shots')
+    LengthOfTime = data.get('LengthOfTime')
+    Music = data.get('Music', '')
+    DescriptionOfTheShots = data.get('DescriptionOfTheShots', '')
+    HumanAudio = data.get('HumanAudio', '')
+    VideoUrl = data.get('VideoUrl', '')
+    successor = data.get('successor', '-1')
+    StoryboardNodeId = calculate_md5(
+        Base64(str(storyboard_id)) + Base64(str(ShotNumber)) + Base64(str(CameraMotion)) + Base64(str(Shots)) + Base64(
+            str(LengthOfTime)) + Base64(str(Music)) + Base64(str(DescriptionOfTheShots)) + Base64(
+            str(HumanAudio)) + Base64(str(VideoUrl)) + Base64(str(successor)))
+    if successor is None:
+        return jsonify({'status': 'failed', 'message': '未指定后继节点'})
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    if successor == '-1':
+        sql.executeUpdate(
+            "insert into storyboardNodes (StoryboardId, StoryboardNode, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, successor) values (" + str(
+                storyboard_id) + ", '" + StoryboardNodeId + "', '" + ShotNumber + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "'" + ", '" + successor + "')")
+    else:
+        resultSet = sql.executeQuery(
+            "select 1 from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNode = '" + successor + "'")
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '后继节点不存在'})
+        sql.executeUpdate(
+            "insert into storyboardNodes (StoryboardId, StoryboardNode, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, successor) values (" + str(
+                storyboard_id) + ", '" + StoryboardNodeId + "', '" + ShotNumber + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + successor + "')")
     return jsonify({'status': 'success'})
