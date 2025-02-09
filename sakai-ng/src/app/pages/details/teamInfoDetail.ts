@@ -743,11 +743,11 @@ import { timeout } from 'rxjs';
                                                             <!-- todo: 修改分镜表编辑页面的路由 -->
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
-                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [routerLink]="['/functions/editStoryboard']"
                                                                       [queryParams]="{id: item.id}"></p-button>
                                                             <p-button icon=" pi pi-eye
                                                 " severity="info" styleClass="h-full"
-                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [routerLink]="['/functions/ViewStoryboard']"
                                                                       [queryParams]="{id: item.id}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                                       severity="warn"></p-button>
