@@ -13,15 +13,15 @@ import { Button } from 'primeng/button';
     standalone: true,
     imports: [CommonModule, AppMenuitemEditStoryboard, RouterModule, Dialog, FormsModule, InputTextarea, Button],
     template: `
-        <p-dialog header="故事线信息" [(visible)]="showStorylineWindow" modal="modal" [responsive]="true"
+        <p-dialog header="故事线信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
                   [style]="{width: '40%', height: '40%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
-                    <textarea pInputTextarea type="text" [(ngModel)]="storylineInfo" placeholder=""
+                    <textarea pInputTextarea type="text" [(ngModel)]="storyboardInfo" placeholder=""
                               style="height: 10rem; width: 35rem;"></textarea>
                 </div>
                 <div class="flex gap-4">
-                    <p-button label="保存" icon="pi pi-check" (click)="showStorylineWindow = false"></p-button>
+                    <p-button label="保存" icon="pi pi-check" (click)="showStoryboardWindow = false"></p-button>
                 </div>
             </div>
         </p-dialog>
@@ -35,17 +35,17 @@ import { Button } from 'primeng/button';
 })
 
 
-export class AppMenuForEditStoryline implements OnInit {
+export class AppMenuForEditStoryboard implements OnInit {
     model: MenuItem[] = [];
-    showStorylineWindow: boolean = false;
-    storylineInfo: string = '';
-    storylineId: string | null = null;
+    showStoryboardWindow: boolean = false;
+    storyboardInfo: string = '';
+    storyboardId: string | null = null;
 
     constructor(private route: ActivatedRoute) {
     }
 
     ngOnInit() {
-        this.storylineId = this.route.snapshot.queryParams['id'];
+        this.storyboardId = this.route.snapshot.queryParams['id'];
         this.model = [
             {
                 label: '特别操作',
@@ -56,9 +56,9 @@ export class AppMenuForEditStoryline implements OnInit {
                         routerLink: ['/dashboard']
                     },
                     {
-                        label: '返回到故事线列表',
+                        label: '返回到分镜表列表',
                         icon: 'pi pi-fw pi-list',
-                        routerLink: ['/dashboard/StorylineList']
+                        routerLink: ['/dashboard/StoryboardList']
                     }
                 ]
             },
@@ -66,19 +66,19 @@ export class AppMenuForEditStoryline implements OnInit {
                 label: '故事线',
                 items: [
                     {
-                        label: '故事线信息',
+                        label: '分镜表信息',
                         icon: 'pi pi-fw pi-align-right',
-                        command: (event) => this.showStorylineWindow = true
+                        command: (event) => this.showStoryboardWindow = true
                     },
-                    { label: '添加故事结点', icon: 'pi pi-fw pi-plus' },
+                    { label: '添加分镜结点', icon: 'pi pi-fw pi-plus' },
                     {
-                        label: '预览故事线',
+                        label: '预览分镜表',
                         icon: 'pi pi-fw pi-eye',
                         routerLink: ['/functions/ViewStoryboard'],
-                        queryParams: { id: this.storylineId }
+                        queryParams: { id: this.storyboardId }
                     },
-                    { label: '保存故事线', icon: 'pi pi-fw pi-save' },
-                    { label: '删除故事线', icon: 'pi pi-fw pi-trash' }
+                    { label: '保存分镜表', icon: 'pi pi-fw pi-save' },
+                    { label: '删除分镜表', icon: 'pi pi-fw pi-trash' }
                 ]
             }
         ];

@@ -19,13 +19,13 @@ import { AppMenuitemViewStoryboard } from './app.menuitem.for.ViewStoryboard';
 export class AppMenuForViewStoryboard implements OnInit {
     model: MenuItem[] = [];
 
-    storylineId: string | null = null;
+    StoryboardId: string | null = null;
 
     constructor(private route: ActivatedRoute) {
     }
 
     ngOnInit() {
-        this.storylineId = this.route.snapshot.queryParams['id'];
+        this.StoryboardId = this.route.snapshot.queryParams['id'];
         this.model = [
             {
                 label: '特别操作',
@@ -36,15 +36,15 @@ export class AppMenuForViewStoryboard implements OnInit {
                         routerLink: ['/dashboard']
                     },
                     {
-                        label: '返回到故事线列表',
+                        label: '返回到分镜表列表',
                         icon: 'pi pi-fw pi-list',
-                        routerLink: ['/dashboard/StorylineList']
+                        routerLink: ['/dashboard/StoryboardList']
                     },
                     {
-                        label: '编辑故事线',
+                        label: '编辑分镜表',
                         icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/functions/editStoryline'],
-                        queryParams: { id: this.storylineId }
+                        routerLink: ['/functions/editStoryboard'],
+                        queryParams: { id: this.StoryboardId }
                     }
                 ]
             },

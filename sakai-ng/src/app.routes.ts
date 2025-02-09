@@ -26,6 +26,10 @@ import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
 import { teamManagement } from './app/pages/team/teamManage';
 import { CopyrightPage } from './app/pages/dashboard/copyrightPage';
 import { GivePermission } from './app/pages/dashboard/givePermission';
+import { ViewStoryboard } from './app/pages/functions/Storyboard/ViewStoryboard';
+import { EditStoryboard } from './app/pages/functions/Storyboard/EditStoryboard';
+import { AppLayoutForViewStoryboard } from './app/layout/component/Storyboard/app.layout.for.ViewStoryboard';
+import { AppLayoutForEditStoryboard } from './app/layout/component/Storyboard/app.layout.for.EditStoryboard';
 
 export const appRoutes: Routes = [
     {
@@ -119,6 +123,20 @@ export const appRoutes: Routes = [
         component: AppLayoutForViewStoryline,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
         children: [
             { path: 'ViewStoryline', component: EditStoryline }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForViewStoryboard,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
+        children: [
+            { path: 'ViewStoryboard', component: ViewStoryboard }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForEditStoryboard,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
+        children: [
+            { path: 'editStoryboard', component: EditStoryboard }
         ]
     },
     { path: '**', redirectTo: '/notfound' }

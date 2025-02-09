@@ -93,11 +93,11 @@ import { ToastModule } from 'primeng/toast';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
+                                                      severity="primary" [routerLink]="['/functions/editStoryboard']"
                                                       [queryParams]="{id: item.id}"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                      [routerLink]="['/functions/ViewStoryboard']"
                                                       [queryParams]="{id: item.id}"></p-button>
                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                       severity="warn"></p-button>
