@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { RippleModule } from 'primeng/ripple';
 import { StyleClassModule } from 'primeng/styleclass';
@@ -10,6 +10,7 @@ import { FeaturesWidget } from './components/featureswidget';
 import { HighlightsWidget } from './components/highlightswidget';
 import { PricingWidget } from './components/pricingwidget';
 import { FooterWidget } from './components/footerwidget';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-landing',
@@ -29,7 +30,11 @@ import { FooterWidget } from './components/footerwidget';
         </div>
     `
 })
-export class Landing {
+export class Landing implements OnInit {
+
+    constructor(private titleService: Title) {
+    }
+
     ngOnInit() {
         fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
             method: 'GET',
@@ -43,5 +48,6 @@ export class Landing {
                 window.location.href = '/portal';
             }
         });
+        this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
     }
 }

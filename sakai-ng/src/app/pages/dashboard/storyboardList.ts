@@ -11,6 +11,7 @@ import { InputText } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-storyboard-list',
@@ -129,7 +130,7 @@ export class StoryboardList implements OnInit {
     Cover: string | undefined = '';
     layout: 'list' | 'grid' = 'list';
 
-    constructor(private service: MessageService) {
+    constructor(private service: MessageService, private titleService: Title) {
     }
 
     showInfoViaToast(summary: string, detail: string) {
@@ -203,6 +204,7 @@ export class StoryboardList implements OnInit {
         }).catch((error) => {
             console.error('Error:', error);
         });
+        this.titleService.setTitle('分镜表列表 | Storyline');
     }
 
     onGlobalFilter($event: Event) {

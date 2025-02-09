@@ -1,4 +1,4 @@
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { Button, ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -11,6 +11,7 @@ import { md5 } from 'js-md5';
 import { FileUpload } from 'primeng/fileupload';
 import { NgForOf, NgIf } from '@angular/common';
 import { HttpHeaders } from '@angular/common/http';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-userInfo',
@@ -180,7 +181,7 @@ import { HttpHeaders } from '@angular/common/http';
     `,
     providers: [MessageService]
 })
-export class UserInfo implements AfterViewInit {
+export class UserInfo implements AfterViewInit, OnInit {
     username: string = '';
     name: string = '';
     email: string = '';
@@ -202,7 +203,7 @@ export class UserInfo implements AfterViewInit {
     uploadedFiles: any[] = [];
     httpHeaders: HttpHeaders = new HttpHeaders();
 
-    constructor(private service: MessageService) {
+    constructor(private service: MessageService, private titleService: Title) {
     }
 
     onUpload(event: any) {
@@ -238,6 +239,7 @@ export class UserInfo implements AfterViewInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
+
     ngAfterViewInit(): void {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
             method: 'GET',
@@ -263,6 +265,10 @@ export class UserInfo implements AfterViewInit {
         }).catch(error => {
             console.error('Error:', error);
         });
+    }
+
+    ngOnInit(): void {
+        this.titleService.setTitle('个人信息设置 - Storyline');
     }
 
     saveUserInfo() {

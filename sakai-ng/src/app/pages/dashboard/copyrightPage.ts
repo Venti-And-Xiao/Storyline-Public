@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-copyright-page',
@@ -1234,5 +1235,11 @@ import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'pr
         </div>
     `
 })
-export class CopyrightPage {
+export class CopyrightPage implements OnInit {
+    constructor(private titleService: Title) {
+    }
+
+    ngOnInit(): void {
+        this.titleService.setTitle('版权页 - Storyline');
+    }
 }

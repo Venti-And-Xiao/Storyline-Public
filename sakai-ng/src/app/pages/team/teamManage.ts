@@ -20,6 +20,7 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Dialog } from 'primeng/dialog';
 import { timeout } from 'rxjs';
+import { Title } from '@angular/platform-browser';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -444,7 +445,7 @@ export class teamManagement implements OnInit {
 
     // todo: 最开始时候要加载概况数据
 
-    constructor(private route: ActivatedRoute, private service: MessageService) {
+    constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
     }
 
     ngOnInit() {
@@ -463,8 +464,9 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.data = data.teamInfo;
+                this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
-                this.showWarnViaToast('获取团队信息失败', data.message);
+                this.showWarnViaToast('获取剧组信息失败', data.message);
             }
         });
         this.transformIntroduce();
@@ -494,7 +496,7 @@ export class teamManagement implements OnInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('保存成功', '现在您的团队介绍已经更新');
+                this.showSuccessViaToast('保存成功', '现在您的剧组介绍已经更新');
             } else {
                 this.showErrorViaToast('保存失败', data.message);
             }
@@ -528,7 +530,7 @@ export class teamManagement implements OnInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('解散成功', '您的团队已经解散');
+                this.showSuccessViaToast('解散成功', '您的剧组已经解散');
                 timeout(1000);
                 window.location.href = '/teams/list';
             } else {
@@ -551,7 +553,7 @@ export class teamManagement implements OnInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('退出成功', '您已经退出了团队');
+                this.showSuccessViaToast('退出成功', '您已经退出了剧组');
                 timeout(1000);
                 window.location.href = '/teams/list';
             } else {

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { Button, ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -8,6 +8,7 @@ import { marked } from 'marked';
 import { Base64 } from '../../../base64';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { Title } from '@angular/platform-browser';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -46,7 +47,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
     `,
     providers: [MessageService]
 })
-export class UserInfoUserIndex implements AfterViewInit {
+export class UserInfoUserIndex implements AfterViewInit, OnInit {
     username: string = '';
     name: string = '';
     email: string = '';
@@ -61,7 +62,11 @@ export class UserInfoUserIndex implements AfterViewInit {
     introduce: string = '';
     ViewIntroduce: any;
 
-    constructor(private service: MessageService) {
+    constructor(private service: MessageService, private titleService: Title) {
+    }
+
+    ngOnInit(): void {
+        this.titleService.setTitle('个人介绍设置 - Storyline');
     }
 
     ngAfterViewInit(): void {

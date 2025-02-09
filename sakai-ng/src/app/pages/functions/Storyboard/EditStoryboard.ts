@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-empty',
@@ -10,5 +11,11 @@ import { Component } from '@angular/core';
         </div>
     `
 })
-export class EditStoryboard {
+export class EditStoryboard implements OnInit {
+    constructor(private titleService: Title) {
+    }
+
+    ngOnInit(): void {
+        this.titleService.setTitle('New Page Title');
+    }
 }

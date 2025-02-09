@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { AppMenuitem } from './app.menuitem';
+import { LayoutService } from '../service/layout.service';
+import { AppLayout } from './app.layout';
 
 @Component({
     selector: 'app-menu',
@@ -20,6 +22,9 @@ export class AppMenu {
     model: MenuItem[] = [];
 
     currentUid: any;
+
+    constructor(public AppLayout: AppLayout, public layoutService: LayoutService) {
+    }
 
     ngOnInit() {
         fetch('http://127.0.0.1:5000/api/user/verifyLogin', {

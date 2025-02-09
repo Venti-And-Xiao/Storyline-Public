@@ -11,6 +11,7 @@ import { InputText } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-teamlist',
@@ -132,7 +133,7 @@ export class TeamList implements OnInit {
     ];
     layout: 'list' | 'grid' = 'list';
 
-    constructor(private route: ActivatedRoute, private service: MessageService) {
+    constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
     }
 
     showCreatedTeams() {
@@ -178,6 +179,7 @@ export class TeamList implements OnInit {
     }
 
     ngOnInit(): void {
+        this.titleService.setTitle('剧组列表 - Storyline');
         fetch('http://127.0.0.1:5000/api/teams/list?qt=all', {
             method: 'GET',
             headers: {
