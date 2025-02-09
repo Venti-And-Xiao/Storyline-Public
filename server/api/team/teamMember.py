@@ -5,7 +5,7 @@ from flask import Blueprint, request
 from flask_cors import CORS
 
 from server.SQL import sql
-from server.config import timezone
+from server.config import timezone, webmaster
 
 utc_now = datetime.now(pytz.utc)
 
@@ -163,8 +163,18 @@ def team_members_add():
     if len(IsTheUserInTeam) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     resultSet = sql.executeQuery("select uid from users where username = '" + username + "'")
+    companyWorkers = sql.executeQuery(
+        "select users.uid from permissionGiven, users where permissionGiven.uid = users.uid and permissionGiven.ROUId IN (select ROUId from TheRoleOfUsers where PermissionName = 'Personnel of the Org personnel department' or PermissionName = 'RoleChecker' or PermissionName = 'Salespeople' or PermissionName = 'Technical personnel')")
+    companyWorkers = [i[0] for i in companyWorkers]
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '用户不存在'}
+    else:
+        if str(resultSet[0][0]) == str(OpUid):
+            return {'status': 'failed', 'message': '不能添加自己'}
+        elif str(resultSet[0][0]) == str(webmaster):
+            return {'status': 'failed', 'message': '不能添加网站管理员'}
+        elif resultSet[0][0] in companyWorkers:
+            return {'status': 'failed', 'message': '不能添加公司员工'}
     TheUserUid = resultSet[0][0]
     resultSet = sql.executeQuery("select 1 from ThePermissionsInTheTeam where PermissionName = '" + role + "'")
     if len(resultSet) == 0:
