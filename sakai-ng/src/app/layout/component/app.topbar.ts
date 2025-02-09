@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -64,11 +64,11 @@ import { LayoutService } from '../service/layout.service';
 
                 <button class="layout-topbar-menu-button layout-topbar-action" pStyleClass="@next"
                         enterFromClass="hidden" enterActiveClass="animate-scalein" leaveToClass="hidden"
-                        leaveActiveClass="animate-fadeout" [hideOnOutsideClick]="true">
+                        leaveActiveClass="animate-fadeout" [hideOnOutsideClick]="true" (click)="closeMoreMenu()">
                     <i class="pi pi-ellipsis-v"></i>
                 </button>
 
-                <div class="layout-topbar-menu hidden lg:block">
+                <div class="layout-topbar-menu hidden lg:block" id="topbar-menu">
                     <div class="layout-topbar-menu-content">
                         <button type="button" class="layout-topbar-action" (click)="openSearch()">
                             <i class="pi pi-search"></i>
@@ -96,7 +96,7 @@ import { LayoutService } from '../service/layout.service';
             </div>
         </div>`
 })
-export class AppTopbar implements AfterViewInit {
+export class AppTopbar implements AfterViewInit, OnInit {
 
     @ViewChild('avatarImg') avatarImg!: ElementRef<HTMLImageElement>;
 
@@ -104,6 +104,33 @@ export class AppTopbar implements AfterViewInit {
 
     avatar: string = 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg';
     isLogged: boolean = false;
+    isTheMoreMenuShown = false;
+
+    ngOnInit() {
+        const width = window.innerWidth;
+        if (width < 1136) {
+            this.isTheMoreMenuShown = true;
+            if (this.isTheMoreMenuShown) {
+                this.closeMoreMenu();
+            }
+        } else {
+            this.isTheMoreMenuShown = true;
+        }
+    }
+
+    @HostListener('window:resize', ['$event'])
+    onResize(event: any) {
+        const width = event.target.innerWidth;
+        if (width < 1136) {
+            if (this.isTheMoreMenuShown) {
+                this.closeMoreMenu();
+            }
+        } else {
+            // @ts-ignore
+            document.getElementById('topbar-menu').className = 'layout-topbar-menu lg:block';
+            this.isTheMoreMenuShown = true;
+        }
+    }
 
     ngAfterViewInit() {
         fetch('http://127.0.0.1:5000/api/user/avatar', {
@@ -157,5 +184,17 @@ export class AppTopbar implements AfterViewInit {
         }).catch(error => {
             console.error('Error:', error);
         });
+    }
+
+    closeMoreMenu() {
+        if (this.isTheMoreMenuShown) {
+            this.isTheMoreMenuShown = false;
+            // @ts-ignore
+            document.getElementById('topbar-menu').className = 'layout-topbar-menu hidden';
+        } else {
+            // @ts-ignore
+            document.getElementById('topbar-menu').className = 'layout-topbar-menu lg:block';
+            this.isTheMoreMenuShown = true;
+        }
     }
 }
