@@ -109,7 +109,7 @@ export class AppMenu {
                             {
                                 label: '废纸篓',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/StoryboardListTrash']
                             }
                         ]
                     },

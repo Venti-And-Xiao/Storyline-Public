@@ -119,6 +119,19 @@ import { Menu } from 'primeng/menu';
             </div>
         </p-dialog>
 
+        <p-dialog header="确认" [(visible)]="displayRemoveStoryboardConfirmationWindow" [style]="{ width: '350px' }"
+                  [modal]="true">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除？</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check" (click)="deleteTheStoryboard()" severity="danger" outlined
+                          autofocus />
+            </ng-template>
+        </p-dialog>
+
         <div class="card flex flex-col gap-4">
             <p-toolbar>
                 <ng-template #start>
@@ -130,7 +143,7 @@ import { Menu } from 'primeng/menu';
                               title="返回到用户面板" />
                     <p-button icon="pi pi-plus" class="mr-2" severity="secondary" text
                               (click)="addStoryboardNodeWindowDisplay = true; initAddStoryboardNodeWindow()"
-                              title="添加分镜结点" />
+                              title="添加分镜结点" *ngIf="!storyboard.isInTrashBin" />
                 </ng-template>
 
                 <ng-template #center>
@@ -146,7 +159,9 @@ import { Menu } from 'primeng/menu';
                     <p-button icon="pi pi-info" class="mr-2" severity="secondary" text
                               (click)="showStoryboardWindow = true; initEditStoryboardInfoWindow();"
                               title="分镜表信息" />
-                    <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除" />
+                    <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
+                              (click)="displayRemoveStoryboardConfirmationWindow = true"
+                              *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
                               [routerLink]="['/functions/ViewStoryboard']" [queryParams]="{ id: storyboardId }" />
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" />
@@ -277,6 +292,7 @@ export class EditStoryboard implements OnInit {
         VideoUrl: '',
         precursor: ''
     };
+    displayRemoveStoryboardConfirmationWindow = false;
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -318,7 +334,8 @@ export class EditStoryboard implements OnInit {
             }
         }).then(data => {
             if (data.status == 'success') {
-                this.titleService.setTitle('正在编辑分镜表：' + data.data.name + ' - Storyline');
+                this.storyboard = data.data;
+                this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
             } else {
                 this.titleService.setTitle('好像出了点问题 - Storyline');
             }
@@ -473,6 +490,31 @@ export class EditStoryboard implements OnInit {
                 this.DescriptionOfTheShots = item.DescriptionOfTheShots ? item.DescriptionOfTheShots : '没有描述';
                 return;
             }
+        });
+    }
+
+    closeConfirmation() {
+        this.displayRemoveStoryboardConfirmationWindow = false;
+    }
+
+    deleteTheStoryboard() {
+        fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ StoryboardId: this.storyboardId.toString() })
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                this.showSuccessViaToast('删除成功', '已成功删除分镜表');
+                this.displayRemoveStoryboardConfirmationWindow = false;
+                window.location.href = '/dashboard/StoryboardList';
+            } else {
+                this.showErrorViaToast('好像出了点问题', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
         });
     }
 }

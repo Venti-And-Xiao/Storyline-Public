@@ -104,6 +104,60 @@ def list_storyboard():
     return jsonify({'status': 'success', 'data': res})
 
 
+@storyboardView.route('/api/storyboard/list/trash', methods=['GET'])
+def list_storyboard_trash():
+    cookies = request.headers.get('Cookies')
+    type = request.args.get('type')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    if type == 'all':
+        resultSet = sql.executeQuery(
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
+            "from storyboard_personal, storyboard, users "
+            "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
+            "and storyboard_personal.uid = users.uid "
+            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 1 "
+                                                          "union "
+                                                          "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+                                                          "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
+                                                          "where storyboard_team.StoryboardId = storyboard.StoryboardId "
+                                                          "and storyboard_team.teamId = teams.teamId "
+                                                          "and storyboard_team.teamId in ("
+                                                          "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
+                uid) + ") and isInTrashBin = 1"
+        )
+    elif type == 'personal':
+        resultSet = sql.executeQuery(
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
+            "from storyboard_personal, storyboard, users "
+            "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
+            "and storyboard_personal.uid = users.uid "
+            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 1"
+        )
+    elif type == 'team':
+        resultSet = sql.executeQuery(
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
+            "where storyboard_team.storyboardId = storyboard.storyboardId "
+            "and storyboard_team.teamId = teams.teamId "
+            "and storyboard_team.teamId in ("
+            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 1"
+        )
+    else:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    res = []
+    for i in resultSet:
+        res.append({
+            'id': i[0],
+            'name': i[1],
+            'description': i[2],
+            'image': i[3],
+            'owner': i[4]
+        })
+    return jsonify({'status': 'success', 'data': res})
+
+
 @storyboardView.route('/api/storyboard/user/create', methods=['POST'])
 def storyboard_user_create():
     data = request.get_json()
@@ -124,6 +178,40 @@ def storyboard_user_create():
             new_id) + ", '" + StoryboardName + "', '" + StoryboardDescription + "', '" + Cover + "')")
     sql.executeUpdate(
         "insert into storyboard_personal (StoryboardId, uid) values (" + str(new_id) + ", " + str(uid) + ")")
+    return jsonify({'status': 'success'})
+
+
+@storyboardView.route('/api/storyboard/user/delete', methods=['POST'])
+def storyboard_user_delete():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyboard_id = data.get('StoryboardId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    sql.executeUpdate(
+        "update storyboard set isInTrashBin = 1 where StoryboardId = " + str(storyboard_id))
+    return jsonify({'status': 'success'})
+
+
+@storyboardView.route('/api/storyboard/user/restore', methods=['POST'])
+def storyboard_user_recover():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyboard_id = data.get('StoryboardId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    sql.executeUpdate(
+        "update storyboard set isInTrashBin = 0 where StoryboardId = " + str(storyboard_id))
     return jsonify({'status': 'success'})
 
 

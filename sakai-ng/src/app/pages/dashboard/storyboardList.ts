@@ -100,8 +100,8 @@ import { Title } from '@angular/platform-browser';
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStoryboard']"
                                                       [queryParams]="{id: item.id}"></p-button>
-                                            <p-button icon="pi pi-cog" styleClass="h-full"
-                                                      severity="warn"></p-button>
+                                            <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
+                                                      (click)="deleteStoryboard(item.id)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -267,6 +267,26 @@ export class StoryboardList implements OnInit {
             }
         }).catch((error) => {
             this.showErrorViaToast('创建失败', '网络错误');
+        });
+    }
+
+    deleteStoryboard(id: any) {
+        fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ StoryboardId: id })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功删除分镜表');
+                this.showAllStoryboard();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
         });
     }
 }
