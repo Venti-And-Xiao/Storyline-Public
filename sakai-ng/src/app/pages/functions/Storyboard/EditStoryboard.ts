@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { TableModule } from 'primeng/table';
 import { ToggleButton } from 'primeng/togglebutton';
-import { Button } from 'primeng/button';
+import { Button, ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -10,12 +10,15 @@ import { SplitButton } from 'primeng/splitbutton';
 import { Toolbar } from 'primeng/toolbar';
 import { Dialog } from 'primeng/dialog';
 import { InputTextarea } from 'primeng/inputtextarea';
-import { NgClass, NgForOf } from '@angular/common';
+import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MenuItem, MessageService } from 'primeng/api';
+import { MessageService } from 'primeng/api';
 import { Toast } from 'primeng/toast';
-import { Customer } from '../../service/customer.service';
+import { Select } from 'primeng/select';
+import { Storyboard, storyboardNodes } from '../../service/storyboard.service';
+import { SelectButton } from 'primeng/selectbutton';
+import { Menu } from 'primeng/menu';
 
 @Component({
     selector: 'app-edit-storyboard',
@@ -36,20 +39,42 @@ import { Customer } from '../../service/customer.service';
         FormsModule,
         Toast,
         NgClass,
-        RouterLink
+        RouterLink,
+        Select,
+        NgIf,
+        SelectButton,
+        ButtonDirective,
+        Menu
     ],
     template: `
         <p-toast />
 
-        <p-dialog header="故事线信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '40%', height: '40%'}">
+        <p-menu #menu [popup]="true" [model]="overlayMenuItems"></p-menu>
+
+        <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '40%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
-                    <textarea pInputTextarea type="text" [(ngModel)]="storyboardInfo" placeholder=""
-                              style="height: 10rem; width: 35rem;"></textarea>
-                </div>
-                <div class="flex gap-4">
-                    <p-button label="保存" icon="pi pi-check" (click)="showStoryboardWindow = false"></p-button>
+                    <span>分镜表名称</span>
+                    <input pInputText type="text" [(ngModel)]="storyboard.StoryboardName" placeholder="分镜表名称"
+                           style="width: 32rem;">
+                    <span>分镜表描述</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>封面图片url</span>
+                    <input pInputText type="text" [(ngModel)]="storyboard.coverUrl" placeholder="封面图片url"
+                           style="width: 32rem;">
+                    <span>是否完成</span>
+                    <p-select [(ngModel)]="storyboard.isFinished" [options]="finishedOptions"
+                              optionLabel="isStoryboardFinished" placeholder="{{ storyboard.isFinished? '是': '否' }}"
+                              [style]="{width: '32rem'}" />
+                    <span>是否公开</span>
+                    <p-select [(ngModel)]="storyboard.isPublic" [options]="publicOptions"
+                              optionLabel="isStoryboardPublic"
+                              placeholder="{{ storyboard.isPublic? '是': '否' }}" [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="saveStoryboardInfo()"></p-button>
+                    </div>
                 </div>
             </div>
         </p-dialog>
@@ -58,23 +83,26 @@ import { Customer } from '../../service/customer.service';
                   [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
             <div class="flex flex-col gap-4">
                 <span>镜号</span>
-                <input pInputText type="text" placeholder="请输入镜号" />
+                <input pInputText type="text" placeholder="请输入镜号" [(ngModel)]="NewStoryboardNode.ShotNumber" />
                 <span>镜头运动</span>
-                <input pInputText type="text" placeholder="请输入镜头运动" />
+                <input pInputText type="text" placeholder="请输入镜头运动"
+                       [(ngModel)]="NewStoryboardNode.CameraMotion" />
                 <span>镜头景别</span>
-                <input pInputText type="text" placeholder="请输入镜头景别" />
+                <input pInputText type="text" placeholder="请输入镜头景别" [(ngModel)]="NewStoryboardNode.Shots" />
                 <span>时长（hh:mm:ss）</span>
-                <input pInputText type="text" placeholder="请输入时长" />
+                <input pInputText type="text" placeholder="请输入时长" [(ngModel)]="NewStoryboardNode.LengthOfTime" />
                 <span>音乐音响</span>
-                <input pInputText type="text" placeholder="请输入音乐音响" />
+                <input pInputText type="text" placeholder="请输入音乐音响" [(ngModel)]="NewStoryboardNode.Music" />
                 <span>画面内容描述</span>
-                <input pInputText type="text" placeholder="请输入画面内容描述" />
+                <input pInputText type="text" placeholder="请输入画面内容描述"
+                       [(ngModel)]="NewStoryboardNode.DescriptionOfTheShots" />
                 <span>人声</span>
-                <input pInputText type="text" placeholder="请输入人声" />
+                <input pInputText type="text" placeholder="请输入人声" [(ngModel)]="NewStoryboardNode.HumanAudio" />
                 <span>视频url</span>
-                <input pInputText type="text" placeholder="请输入视频url" />
+                <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <span>它的前一个镜头</span>
-                <select pInputText type="text" placeholder="请输入它的前一个镜头">
+                <select pInputText type="text" placeholder="请输入它的前一个镜头"
+                        [(ngModel)]="NewStoryboardNode.precursor" (click)="showStoryboardNodeDescription($event)">
                     <option *ngFor="let item of storyboardNodeList"
                             [value]="item.storyboardNodeId">{{ item.ShotNumber }}
                     </option>
@@ -83,7 +111,8 @@ import { Customer } from '../../service/customer.service';
                 <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"
                           style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>
                 <div class="flex gap-4 flex-row justify-end">
-                    <p-button label="确定" icon="pi pi-check" text outlined severity="primary"></p-button>
+                    <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
+                              (click)="addStoryboardNode()"></p-button>
                     <p-button label="取消" icon="pi pi-times" class="p-button-text" text outlined
                               severity="warn" (click)="addStoryboardNodeWindowDisplay = false"></p-button>
                 </div>
@@ -100,7 +129,8 @@ import { Customer } from '../../service/customer.service';
                               [routerLink]="['/dashboard']"
                               title="返回到用户面板" />
                     <p-button icon="pi pi-plus" class="mr-2" severity="secondary" text
-                              (click)="addStoryboardNodeWindowDisplay = true" title="添加分镜结点" />
+                              (click)="addStoryboardNodeWindowDisplay = true; initAddStoryboardNodeWindow()"
+                              title="添加分镜结点" />
                 </ng-template>
 
                 <ng-template #center>
@@ -108,13 +138,14 @@ import { Customer } from '../../service/customer.service';
                         <p-inputicon>
                             <i class="pi pi-search"></i>
                         </p-inputicon>
-                        <input pInputText placeholder="Search" />
+                        <input pInputText placeholder="Search" (input)="filterStoryboards($event)" />
                     </p-iconfield>
                 </ng-template>
 
                 <ng-template #end>
                     <p-button icon="pi pi-info" class="mr-2" severity="secondary" text
-                              (click)="showStoryboardWindow = true" title="分镜表信息" />
+                              (click)="showStoryboardWindow = true; initEditStoryboardInfoWindow();"
+                              title="分镜表信息" />
                     <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
                               [routerLink]="['/functions/ViewStoryboard']" [queryParams]="{ id: storyboardId }" />
@@ -122,33 +153,53 @@ import { Customer } from '../../service/customer.service';
                 </ng-template>
             </p-toolbar>
 
-            <p-table [value]="customers2" [scrollable]="true" scrollHeight="400px" styleClass="mt-4">
+            <p-table [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
+                     [class]="['h-full']" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5, 10, 20]"
+                     [responsive]="true">
                 <ng-template #header>
                     <tr>
                         <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>
-                        <th style="min-width:8rem">视频url</th>
+                        <th style="min-width:16rem">视频</th>
                         <th style="min-width:8rem">镜号</th>
                         <th style="min-width:10rem">镜头移动</th>
                         <th style="min-width:10rem">镜头景别</th>
+                        <th style="min-width:10rem">画面内容描述</th>
                         <th style="min-width:8rem">时长</th>
                         <th style="min-width:10rem">音乐音响</th>
-                        <th style="min-width:10rem">画面内容描述</th>
                         <th style="min-width:10rem">人声</th>
+                        <th style="min-width:10rem">操作</th>
                     </tr>
                 </ng-template>
-                <ng-template #body let-customer>
+                <ng-template #body let-storyboardNode>
                     <tr>
-                        <td pFrozenColumn class="font-bold">{{ customer.name }}</td>
-                        <td style="min-width:100px">{{ customer.id }}</td>
-                        <td>{{ customer.country.name }}</td>
-                        <td>{{ customer.date }}</td>
-                        <td>{{ customer.company }}</td>
-                        <td>{{ customer.status }}</td>
-                        <td>{{ customer.activity }}</td>
-                        <td>{{ customer.representative.name }}</td>
-                        <td alignFrozen="right" pFrozenColumn [frozen]="balanceFrozen"
-                            [ngClass]="{ 'font-bold': balanceFrozen }">
-                            {{ formatCurrency(customer.balance) }}
+                        <td pFrozenColumn class="font-bold">{{ storyboardNode.StoryboardNodeId }}</td>
+                        <td style="min-width:100px">
+                            <video controls style="height: 10rem !important; width: 20rem !important;"
+                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null">
+                                <source src="{{ storyboardNode.VideoUrl }}" type="video/mp4">
+                            </video>
+                        </td>
+                        <td>{{ storyboardNode.ShotNumber }}</td>
+                        <td>{{ storyboardNode.CameraMotion }}</td>
+                        <td>{{ storyboardNode.Shots }}</td>
+                        <td>{{ storyboardNode.DescriptionOfTheShots }}</td>
+                        <td>{{ storyboardNode.LengthOfTime }}</td>
+                        <td>
+                            <audio controls style="height: 30px; width: 16rem;"
+                                   *ngIf="storyboardNode.Music !== '' && storyboardNode.Music !== null">
+                                <source src="{{ storyboardNode.Music }}" type="audio/mpeg">
+                            </audio>
+                        </td>
+                        <td>
+                            <audio controls style="height: 30px; width: 16rem;"
+                                   *ngIf="storyboardNode.HumanAudio !== '' && storyboardNode.HumanAudio !== null">
+                                <source src="{{ storyboardNode.HumanAudio }}" type="audio/mpeg">
+                            </audio>
+                        </td>
+                        <td>
+                            <p-button icon="pi pi-pencil" class="mr-2" severity="info" text />
+                            <button type="button" pButton icon="pi pi-chevron-down" text
+                                    (click)="menu.toggle($event)"></button>
                         </td>
                     </tr>
                 </ng-template>
@@ -160,32 +211,72 @@ import { Customer } from '../../service/customer.service';
 export class EditStoryboard implements OnInit {
 
     showStoryboardWindow: boolean = false;
-    storyboardInfo: string = '';
-    storyboardId: string | null = null;
+    storyboardId: bigint = BigInt(-1);
     addStoryboardNodeWindowDisplay: boolean = false;
     storyboardNodeList: any[] = [];
     DescriptionOfTheShots: string = '';
-    customers2: Customer[] = [];
-    balanceFrozen: boolean = false;
+    storyboard: Storyboard = {
+        StoryboardId: BigInt(-1),
+        StoryboardName: '',
+        StoryboardDescription: '',
+        coverUrl: '',
+        isInTrashBin: false,
+        isFinished: false,
+        isPublic: false
+    };
 
-    items: MenuItem[] = [
+    overlayMenuItems = [
         {
-            label: 'Save',
-            icon: 'pi pi-check'
+            label: '上移',
+            icon: 'pi pi-arrow-up'
         },
         {
-            label: 'Update',
-            icon: 'pi pi-upload'
+            label: '下移',
+            icon: 'pi pi-arrow-down',
+            command: () => {
+                console.log('下移');
+            }
         },
         {
-            label: 'Delete',
+            label: '在此之前插入',
+            icon: 'pi pi-arrow-up-left'
+        },
+        {
+            label: '在此之后插入',
+            icon: 'pi pi-arrow-down-left'
+        },
+        {
+            label: '删除',
             icon: 'pi pi-trash'
         },
         {
-            label: 'Home Page',
-            icon: 'pi pi-home'
+            separator: true
         }
     ];
+
+    finishedOptions: any[] = [
+        { isStoryboardFinished: '是', value: true },
+        { isStoryboardFinished: '否', value: false }
+    ];
+    publicOptions: any[] = [
+        { isStoryboardPublic: '是', value: true },
+        { isStoryboardPublic: '否', value: false }
+    ];
+    storyboardNodes: storyboardNodes[] = [];
+    originalStoryboardNodes: storyboardNodes[] = [];
+    NewStoryboardNode: storyboardNodes = {
+        StoryboardId: BigInt(-1),
+        StoryboardNodeId: '',
+        ShotNumber: BigInt(0),
+        CameraMotion: '',
+        Shots: '',
+        LengthOfTime: '',
+        Music: '',
+        DescriptionOfTheShots: '',
+        HumanAudio: '',
+        VideoUrl: '',
+        precursor: ''
+    };
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -194,12 +285,44 @@ export class EditStoryboard implements OnInit {
     constructor(private titleService: Title, private route: ActivatedRoute, private service: MessageService) {
     }
 
-    ngOnInit(): void {
-        this.storyboardId = this.route.snapshot.queryParams['id'];
-        this.titleService.setTitle('New Page Title');
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
     }
 
-    private initAddStoryboardNodeWindow() {
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
+    ngOnInit(): void {
+        this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
+        fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => {
+            if (response.status == 200) {
+                return response.json();
+            } else {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                return { status: 'error' };
+            }
+        }).then(data => {
+            if (data.status == 'success') {
+                this.titleService.setTitle('正在编辑分镜表：' + data.data.name + ' - Storyline');
+            } else {
+                this.titleService.setTitle('好像出了点问题 - Storyline');
+            }
+        });
         fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNode?storyboardId=' + this.storyboardId, {
             method: 'GET',
             headers: {
@@ -207,10 +330,148 @@ export class EditStoryboard implements OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.storyboardNodeList = data.data;
-            if (this.storyboardNodeList.length == 0) {
+            if (data.status == 'success') {
+                this.storyboardNodes = data.data;
+                this.originalStoryboardNodes = data.data;
+                console.log(this.storyboardNodes);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    protected initAddStoryboardNodeWindow() {
+        this.NewStoryboardNode = {
+            StoryboardId: this.storyboardId,
+            StoryboardNodeId: '',
+            ShotNumber: BigInt(0),
+            CameraMotion: '',
+            Shots: '',
+            LengthOfTime: '',
+            Music: '',
+            DescriptionOfTheShots: '',
+            HumanAudio: '',
+            VideoUrl: '',
+            precursor: ''
+        };
+        fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNode?storyboardId=' + this.storyboardId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            let tmp = data.data;
+            if (tmp.length == 0) {
                 this.storyboardNodeList = [{ storyboardNodeId: -1, ShotNumber: '-1' }];
                 this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+            } else {
+                this.storyboardNodeList.push({ storyboardNodeId: -1, ShotNumber: '-1' });
+                this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                for (let i = 0; i < tmp.length; i++) {
+                    this.storyboardNodeList.push(tmp[i]);
+                }
+            }
+        });
+    }
+
+    protected initEditStoryboardInfoWindow() {
+        fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                this.storyboard = data.data;
+            } else {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            }
+        }).catch(error => {
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    addStoryboardNode() {
+        if (this.NewStoryboardNode.ShotNumber == BigInt(-1)) {
+            this.showWarnViaToast('警告', '请填写镜号');
+            return;
+        }
+        if (this.NewStoryboardNode.CameraMotion == '') {
+            this.showWarnViaToast('警告', '请填写镜头运动');
+            return;
+        }
+        if (this.NewStoryboardNode.Shots == '') {
+            this.showWarnViaToast('警告', '请填写镜头景别');
+            return;
+        }
+        if (this.NewStoryboardNode.LengthOfTime == '') {
+            this.showWarnViaToast('警告', '请填写时长');
+            return;
+        }
+        fetch('http://127.0.0.1:5000/api/storyboard/user/insertStoryboardNode', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                StoryboardId: this.storyboardId.toString(),
+                ShotNumber: this.NewStoryboardNode.ShotNumber?.toString(),
+                CameraMotion: this.NewStoryboardNode.CameraMotion,
+                Shots: this.NewStoryboardNode.Shots,
+                LengthOfTime: this.NewStoryboardNode.LengthOfTime,
+                Music: this.NewStoryboardNode.Music,
+                DescriptionOfTheShots: this.NewStoryboardNode.DescriptionOfTheShots,
+                HumanAudio: this.NewStoryboardNode.HumanAudio,
+                VideoUrl: this.NewStoryboardNode.VideoUrl,
+                precursor: this.NewStoryboardNode.precursor
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                this.showSuccessViaToast('添加成功', '已成功添加分镜结点');
+                this.addStoryboardNodeWindowDisplay = false;
+                this.storyboardNodes = data.data;
+                this.originalStoryboardNodes = data.data;
+            } else {
+                this.showErrorViaToast('好像出了点问题', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    saveStoryboardInfo() {
+        fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify(this.storyboard)
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
+                this.showStoryboardWindow = false;
+            } else {
+                this.showWarnViaToast('好像出了点问题', '请稍后再试');
+            }
+        }).catch(error => {
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    filterStoryboards(event: any) {
+        this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value));
+    }
+
+    showStoryboardNodeDescription(event: any) {
+        this.storyboardNodes.forEach((item) => {
+            console.log('ShotNumber: ' + item.ShotNumber + ', precursor: ' + this.NewStoryboardNode.precursor);
+            if (item.ShotNumber?.toString() === this.NewStoryboardNode.precursor) {
+                this.DescriptionOfTheShots = item.DescriptionOfTheShots ? item.DescriptionOfTheShots : '没有描述';
+                return;
             }
         });
     }
