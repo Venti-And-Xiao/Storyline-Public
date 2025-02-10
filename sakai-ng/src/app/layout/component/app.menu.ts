@@ -67,7 +67,7 @@ export class AppMenu {
                         items: [
                             { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
                             { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/documentation'] },
-                            { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                            { label: '废纸篓', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                         ]
                     },
                     {
@@ -80,7 +80,7 @@ export class AppMenu {
                                 icon: 'pi pi-fw pi-align-right',
                                 routerLink: ['/dashboard/StorylineList']
                             },
-                            { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                            { label: '废纸篓', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                         ]
                     },
                     {
@@ -92,7 +92,7 @@ export class AppMenu {
                                 routerLink: ['/dashboard/ScriptList']
                             },
                             {
-                                label: '回收站',
+                                label: '废纸篓',
                                 icon: 'pi pi-fw pi-trash',
                                 routerLink: ['/documentation']
                             }
@@ -107,7 +107,7 @@ export class AppMenu {
                                 routerLink: ['/dashboard/StoryboardList']
                             },
                             {
-                                label: '回收站',
+                                label: '废纸篓',
                                 icon: 'pi pi-fw pi-trash',
                                 routerLink: ['/documentation']
                             }
