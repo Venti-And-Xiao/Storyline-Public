@@ -30,6 +30,7 @@ import { ViewStoryboard } from './app/pages/functions/Storyboard/ViewStoryboard'
 import { EditStoryboard } from './app/pages/functions/Storyboard/EditStoryboard';
 import { AppLayoutForViewStoryboard } from './app/layout/component/Storyboard/app.layout.for.ViewStoryboard';
 import { AppLayoutForEditStoryboard } from './app/layout/component/Storyboard/app.layout.for.EditStoryboard';
+import { StoryboardListTrash } from './app/pages/dashboard/storyboardListTrash';
 
 export const appRoutes: Routes = [
     {
@@ -43,7 +44,8 @@ export const appRoutes: Routes = [
             { path: 'ScriptList', component: ScriptList },
             { path: 'StoryboardList', component: StoryboardList },
             { path: 'CopyrightPage', component: CopyrightPage },
-            { path: 'givePermission', component: GivePermission }
+            { path: 'givePermission', component: GivePermission },
+            { path: 'StoryboardListTrash', component: StoryboardListTrash }
         ]
     },
     {

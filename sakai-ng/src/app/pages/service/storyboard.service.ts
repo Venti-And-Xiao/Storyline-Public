@@ -23,6 +23,7 @@ export interface storyboardNodes {
     HumanAudio?: string;            // 人声
     VideoUrl?: string;              // 视频地址
     precursor?: string;             // 前驱
+    successor?: string;             // 后继
 }
 
 /**

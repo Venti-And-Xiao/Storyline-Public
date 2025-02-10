@@ -291,7 +291,7 @@ def insert_storyboard_node():
     DescriptionOfTheShots = data.get('DescriptionOfTheShots', '')
     HumanAudio = data.get('HumanAudio', '')
     VideoUrl = data.get('VideoUrl', '')
-    precursor = data.get('precursor', '-1')
+    precursor = data.get('precursor')
     if storyboard_id is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
     if ShotNumber is None:
@@ -302,6 +302,8 @@ def insert_storyboard_node():
         return jsonify({'status': 'failed', 'message': '镜头景别不可为空'})
     if LengthOfTime is None:
         return jsonify({'status': 'failed', 'message': '镜头时长不可为空'})
+    if precursor is None:
+        return jsonify({'status': 'failed', 'message': '分镜结点不可指定前驱结点'})
     StoryboardNodeId = calculate_md5(
         Base64(str(storyboard_id)) + Base64(str(ShotNumber)) + Base64(str(CameraMotion)) + Base64(str(Shots)) + Base64(
             str(LengthOfTime)) + Base64(str(Music)) + Base64(str(DescriptionOfTheShots)) + Base64(
@@ -316,61 +318,71 @@ def insert_storyboard_node():
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     if precursor == '-1':
+        # 标明这个结点因当插在最前面，但是这分为两种情况：
+        # 1. 这个剧本还没有任何结点
+        # 2. 这个剧本已经有了结点
         resultSet = sql.executeQuery(
             "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
                 storyboard_id) + " and precursor = '-1'")
-        if len(resultSet) > 0:
-            sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor) values (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1')")
-            sql.executeUpdate(
-                "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + resultSet[0][0] + "'")
-        else:
-            sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor) values (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1')")
-    else:
-        # 由于这是分镜结点要插入precursor后面，所以要先找到precursor的后继节点
-        resultSet = sql.executeQuery(
-            "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and precursor = '" + precursor + "'")
         if len(resultSet) == 0:
-            # 这相当于插入到最后一个节点
+            # 这个剧本还没有任何结点
             sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor) values (" + str(
+                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
                     storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "')")
+                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '-1')")
         else:
-            # 这相当于插入到precursor的后继节点之前，此时要做两件事，一是更新precursor的后继节点，二是插入新节点
+            # 这个剧本已经有了结点
+            old_first_node_id = resultSet[0][0]
+            sql.executeUpdate(
+                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
+                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
+                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '" + old_first_node_id + "')")
             sql.executeUpdate(
                 "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + resultSet[0][0] + "'")
-            sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor) values (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "')")
+                    storyboard_id) + " and StoryboardNodeId = '" + old_first_node_id + "'")
+    else:
+        # 标明这个结点不是第一个结点
         resultSet = sql.executeQuery(
-            "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor "
-            "from storyboardNodes "
-            "where StoryboardId = " + str(storyboard_id))
-        res = []
-        for i in resultSet:
-            res.append({
-                'StoryboardId': storyboard_id,
-                'StoryboardNodeId': i[0],
-                'ShotNumber': i[1],
-                'CameraMotion': i[2],
-                'Shots': i[3],
-                'LengthOfTime': i[4],
-                'Music': i[5],
-                'DescriptionOfTheShots': i[6],
-                'HumanAudio': i[7],
-                'VideoUrl': i[8],
-                'precursor': i[9]
-            })
+            "select 1 from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
+        # 找到前驱结点的后继结点
+        resultSet = sql.executeQuery(
+            "select successor from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
+        old_successor_node_id = resultSet[0][0]
+        sql.executeUpdate(
+            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
+                storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
+                ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "', '" + old_successor_node_id + "')")
+        sql.executeUpdate(
+            "update storyboardNodes set successor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+        sql.executeUpdate(
+            "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNodeId = '" + old_successor_node_id + "'")
+    resultSet = sql.executeQuery(
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
+        "from storyboardNodes "
+        "where StoryboardId = " + str(storyboard_id))
+    res = []
+    for i in resultSet:
+        res.append({
+            'StoryboardNodeId': i[0],
+            'ShotNumber': i[1],
+            'CameraMotion': i[2],
+            'Shots': i[3],
+            'LengthOfTime': i[4],
+            'Music': i[5],
+            'DescriptionOfTheShots': i[6],
+            'HumanAudio': i[7],
+            'VideoUrl': i[8],
+            'precursor': i[9],
+            'successor': i[10]
+        })
     return jsonify({'status': 'success', 'data': res})
 
 
@@ -382,7 +394,71 @@ def get_storyboard_node():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor "
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
+        "from storyboardNodes "
+        "where StoryboardId = " + str(storyboard_id))
+    res = []
+    for i in resultSet:
+        res.append({
+            'StoryboardNodeId': i[0],
+            'ShotNumber': i[1],
+            'CameraMotion': i[2],
+            'Shots': i[3],
+            'LengthOfTime': i[4],
+            'Music': i[5],
+            'DescriptionOfTheShots': i[6],
+            'HumanAudio': i[7],
+            'VideoUrl': i[8],
+            'precursor': i[9],
+            'successor': i[10]
+        })
+    return jsonify({'status': 'success', 'data': res})
+
+
+@storyboardView.route('/api/storyboard/user/deleteStoryboardNode', methods=['POST'])
+def delete_storyboard_node():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
+    storyboard_node_id = data.get('StoryboardNodeId')  # 分镜结点ID（非空）
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    resultSet = sql.executeQuery(
+        "select precursor from storyboardNodes where StoryboardId = " + str(
+            storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+    if len(resultSet) == 0:
+        # 这表明这个结点是第一个结点
+        # 那么我们要找到它的后继结点，然后把后继结点的precursor设置为-1
+        resultSet1 = sql.executeQuery(
+            "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and precursor = '" + storyboard_node_id + "'")
+        if len(resultSet1) > 0:
+            sql.executeUpdate(
+                "update storyboardNodes set precursor = '-1' where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + resultSet1[0][0] + "'")
+        sql.executeUpdate(
+            "delete from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+    else:
+        # 这表明这个结点不是第一个结点
+        # 那么我们要找到它的后继结点，然后把后继结点的precursor设置为它的precursor
+        resultSet1 = sql.executeQuery(
+            "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and precursor = '" + storyboard_node_id + "'")
+        if len(resultSet1) > 0:
+            sql.executeUpdate(
+                "update storyboardNodes set precursor = '" + resultSet[0][0] + "' where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + resultSet1[0][0] + "'")
+        sql.executeUpdate(
+            "delete from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+    resultSet = sql.executeQuery(
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor "
         "from storyboardNodes "
         "where StoryboardId = " + str(storyboard_id))
     res = []
