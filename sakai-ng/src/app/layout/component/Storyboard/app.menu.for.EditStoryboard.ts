@@ -16,45 +16,8 @@ import { InputText } from 'primeng/inputtext';
     imports: [CommonModule, AppMenuitemEditStoryboard, RouterModule, Dialog, FormsModule, InputTextarea, Button, ToastModule, InputText],
     template: `
         <p-toast />
-        <p-dialog header="故事线信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '40%', height: '40%'}">
-            <div class="flex gap-4 flex-col">
-                <div class="flex flex-col gap-4">
-                    <textarea pInputTextarea type="text" [(ngModel)]="storyboardInfo" placeholder=""
-                              style="height: 10rem; width: 35rem;"></textarea>
-                </div>
-                <div class="flex gap-4">
-                    <p-button label="保存" icon="pi pi-check" (click)="showStoryboardWindow = false"></p-button>
-                </div>
-            </div>
-        </p-dialog>
-        <p-dialog header="添加分镜" [(visible)]="addStoryboardNodeWindowDisplay" modal="modal" [responsive]="true"
-                  [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
-            <div class="flex flex-col gap-4">
-                <span>镜号</span>
-                <input pInputText type="text" placeholder="请输入镜号" />
-                <span>镜头运动</span>
-                <input pInputText type="text" placeholder="请输入镜头运动" />
-                <span>镜头景别</span>
-                <input pInputText type="text" placeholder="请输入镜头景别" />
-                <span>时长（hh:mm:ss）</span>
-                <input pInputText type="text" placeholder="请输入时长" />
-                <span>音乐音响</span>
-                <input pInputText type="text" placeholder="请输入音乐音响" />
-                <span>画面内容描述</span>
-                <input pInputText type="text" placeholder="请输入画面内容描述" />
-                <span>人声</span>
-                <input pInputText type="text" placeholder="请输入人声" />
-                <span>视频url</span>
-                <input pInputText type="text" placeholder="请输入视频url" />
-                <span>它的前一个镜头</span>
-                <input pInputText type="text" placeholder="请输入它的前一个镜头" />
-                <div class="flex gap-4">
-                    <p-button label="确定" icon="pi pi-check" />
-                    <p-button label="取消" icon="pi pi-times" class="p-button-text" />
-                </div>
-            </div>
-        </p-dialog>
+
+
         <ul class="layout-menu">
             <ng-container *ngFor="let item of model; let i = index">
                 <li app-menuitem *ngIf="!item.separator" [item]="item" [index]="i" [root]="true"></li>
@@ -71,7 +34,9 @@ export class AppMenuForEditStoryboard implements OnInit {
     showStoryboardWindow: boolean = false;
     storyboardInfo: string = '';
     storyboardId: string | null = null;
-    addStoryboardNodeWindowDisplay: boolean = true;
+    addStoryboardNodeWindowDisplay: boolean = false;
+    storyboardNodeList: any[] = [];
+    DescriptionOfTheShots: string = '';
 
     constructor(private route: ActivatedRoute, private service: MessageService) {
     }
@@ -102,7 +67,14 @@ export class AppMenuForEditStoryboard implements OnInit {
                         icon: 'pi pi-fw pi-align-right',
                         command: (event) => this.showStoryboardWindow = true
                     },
-                    { label: '添加分镜结点', icon: 'pi pi-fw pi-plus' },
+                    {
+                        label: '添加分镜结点',
+                        icon: 'pi pi-fw pi-plus',
+                        command: (event) => {
+                            this.addStoryboardNodeWindowDisplay = true;
+                            this.initAddStoryboardNodeWindow();
+                        }
+                    },
                     {
                         label: '预览分镜表',
                         icon: 'pi pi-fw pi-eye',
@@ -114,5 +86,21 @@ export class AppMenuForEditStoryboard implements OnInit {
                 ]
             }
         ];
+    }
+
+    private initAddStoryboardNodeWindow() {
+        fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNode?storyboardId=' + this.storyboardId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.storyboardNodeList = data.data;
+            if (this.storyboardNodeList.length == 0) {
+                this.storyboardNodeList = [{ storyboardNodeId: -1, ShotNumber: '-1' }];
+                this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+            }
+        });
     }
 }

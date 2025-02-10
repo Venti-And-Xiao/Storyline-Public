@@ -139,18 +139,17 @@ def storyboard_info():
     else:
         storyboard_id = int(storyboard_id)
     resultSet = sql.executeQuery(
-        "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, storyboard_storyboard.StoryboardContent "
-        "from storyboard, storyboard_storyboard "
-        "where storyboard.StoryboardId = " + str(storyboard_id) + " and storyboard_storyboard.StoryboardId = " + str(
-            storyboard_id))
+        "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover "
+        "from storyboard, storyboard_personal "
+        "where storyboard.StoryboardId = storyboard_personal.StoryboardId and storyboard_personal.uid = " + str(
+            uid) + " and storyboard.StoryboardId = " + str(storyboard_id))
     if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '剧本不存在'})
+        return jsonify({'status': 'failed', 'message': '该分镜表不存在'})
     res = {}
     for i in resultSet:
         res['name'] = i[0]
         res['description'] = i[1]
         res['cover'] = i[2]
-        res['content'] = i[3]
         break
     resultSet = sql.executeQuery(
         "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
@@ -174,12 +173,12 @@ def insert_storyboard_node():
     DescriptionOfTheShots = data.get('DescriptionOfTheShots', '')
     HumanAudio = data.get('HumanAudio', '')
     VideoUrl = data.get('VideoUrl', '')
-    successor = data.get('successor', '-1')
+    precursor = data.get('precursor', '-1')
     StoryboardNodeId = calculate_md5(
         Base64(str(storyboard_id)) + Base64(str(ShotNumber)) + Base64(str(CameraMotion)) + Base64(str(Shots)) + Base64(
             str(LengthOfTime)) + Base64(str(Music)) + Base64(str(DescriptionOfTheShots)) + Base64(
-            str(HumanAudio)) + Base64(str(VideoUrl)) + Base64(str(successor)))
-    if successor is None:
+            str(HumanAudio)) + Base64(str(VideoUrl)) + Base64(str(precursor)))
+    if precursor is None:
         return jsonify({'status': 'failed', 'message': '未指定后继节点'})
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
@@ -188,17 +187,45 @@ def insert_storyboard_node():
         "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    if successor == '-1':
+    if precursor == '-1':
         sql.executeUpdate(
-            "insert into storyboardNodes (StoryboardId, StoryboardNode, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, successor) values (" + str(
-                storyboard_id) + ", '" + StoryboardNodeId + "', '" + ShotNumber + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "'" + ", '" + successor + "')")
+            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor) values (" + str(
+                storyboard_id) + ", '" + StoryboardNodeId + "', '" + ShotNumber + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "'" + ", '" + precursor + "')")
     else:
         resultSet = sql.executeQuery(
             "select 1 from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNode = '" + successor + "'")
+                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
         if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '后继节点不存在'})
+            return jsonify({'status': 'failed', 'message': '前驱节点不存在'})
         sql.executeUpdate(
-            "insert into storyboardNodes (StoryboardId, StoryboardNode, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, successor) values (" + str(
-                storyboard_id) + ", '" + StoryboardNodeId + "', '" + ShotNumber + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + successor + "')")
+            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor) values (" + str(
+                storyboard_id) + ", '" + StoryboardNodeId + "', '" + ShotNumber + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "')")
     return jsonify({'status': 'success'})
+
+
+@storyboardView.route('/api/storyboard/user/getStoryboardNode', methods=['GET'])
+def get_storyboard_node():
+    cookies = request.headers.get('Cookies')
+    storyboard_id = request.args.get('storyboardId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor "
+        "from storyboardNodes "
+        "where StoryboardId = " + str(storyboard_id))
+    res = []
+    for i in resultSet:
+        res.append({
+            'storyboardNodeId': i[0],
+            'ShotNumber': i[1],
+            'CameraMotion': i[2],
+            'Shots': i[3],
+            'LengthOfTime': i[4],
+            'Music': i[5],
+            'DescriptionOfTheShots': i[6],
+            'HumanAudio': i[7],
+            'VideoUrl': i[8],
+            'precursor': i[9]
+        })
+    return jsonify({'status': 'success', 'data': res})
