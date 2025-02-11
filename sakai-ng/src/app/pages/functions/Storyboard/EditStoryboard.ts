@@ -16,7 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Toast } from 'primeng/toast';
 import { Select } from 'primeng/select';
-import { Storyboard, storyboardNodes } from '../../service/storyboard.service';
+import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '../../service/storyboard.service';
 import { SelectButton } from 'primeng/selectbutton';
 import { Menu } from 'primeng/menu';
 
@@ -230,7 +230,7 @@ import { Menu } from 'primeng/menu';
                         <td>
                             <p-button icon="pi pi-pencil" class="mr-2" severity="info" text />
                             <button type="button" pButton icon="pi pi-chevron-down" text
-                                    (click)="menu.toggle($event); needDeleteStoryboardNodeId = storyboardNode.StoryboardNodeId"></button>
+                                    (click)="menu.toggle($event); selectedStoryboardNodeId = storyboardNode.StoryboardNodeId"></button>
                         </td>
                     </tr>
                 </ng-template>
@@ -255,6 +255,7 @@ export class EditStoryboard implements OnInit {
         isFinished: false,
         isPublic: false
     };
+    mpStoryboardNode: Map<string, storyboardNodes> = new Map();
 
     overlayMenuItems = [
         {
@@ -270,11 +271,19 @@ export class EditStoryboard implements OnInit {
         },
         {
             label: '在此之前插入',
-            icon: 'pi pi-arrow-up-left'
+            icon: 'pi pi-arrow-up-left',
+            command: () => {
+                this.addStoryboardNodeWindowDisplay = true;
+                this.initInsertStoryboardNodeFront();
+            }
         },
         {
             label: '在此之后插入',
-            icon: 'pi pi-arrow-down-left'
+            icon: 'pi pi-arrow-down-left',
+            command: () => {
+                this.addStoryboardNodeWindowDisplay = true;
+                this.initInsertStoryboardNodeBack();
+            }
         },
         {
             label: '删除',
@@ -312,13 +321,13 @@ export class EditStoryboard implements OnInit {
         precursor: '',
         successor: ''
     };
-    ThePrecursorOfNewStoryboardNode = {
+    ThePrecursorOfNewStoryboardNode: ThePrecursorOfNewStoryboardNode = {
         precursor: '',
         ShotNumber: '-1'
     };
     displayRemoveStoryboardConfirmationWindow = false;
     displayRemoveStoryboardNodeConfirmationWindow = false;
-    needDeleteStoryboardNodeId: any;
+    selectedStoryboardNodeId: any;
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -384,12 +393,12 @@ export class EditStoryboard implements OnInit {
                             break;
                         }
                     }
-                    let mp = new Map();
+                    this.mpStoryboardNode = new Map();
                     for (let i = 0; i < tmp.length; i++) {
-                        mp.set(tmp[i].StoryboardNodeId, tmp[i]);
+                        this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
                     }
                     let tmpStoryboardNode = theBeginStoryboardNode;
-                    for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = mp.get(tmpStoryboardNode.successor)) {
+                    for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
                         this.storyboardNodes.push(tmpStoryboardNode);
                     }
                     this.storyboardNodes.push(tmpStoryboardNode);
@@ -427,24 +436,24 @@ export class EditStoryboard implements OnInit {
             let tmp = data.data;
             this.storyboardNodeList = [];
             if (tmp.length == 0) {
-                this.storyboardNodeList.push({ precursor: -1, ShotNumber: '-1' });
+                this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
                 this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
             } else {
-                this.storyboardNodeList.push({ precursor: -1, ShotNumber: '-1' });
+                this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
                 this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
                 let theBeginStoryboardNode = tmp[0];
                 for (let i = 0; i < tmp.length; i++) {
-                    if (tmp[i].precursor == -1) {
+                    if (tmp[i].precursor == '-1') {
                         theBeginStoryboardNode = tmp[i];
                         break;
                     }
                 }
-                let mp = new Map();
+                this.mpStoryboardNode = new Map();
                 for (let i = 0; i < tmp.length; i++) {
-                    mp.set(tmp[i].StoryboardNodeId, tmp[i]);
+                    this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
                 }
                 let tmpStoryboardNode = theBeginStoryboardNode;
-                for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = mp.get(tmpStoryboardNode.successor)) {
+                for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
                     this.storyboardNodeList.push({
                         precursor: tmpStoryboardNode.StoryboardNodeId,
                         ShotNumber: tmpStoryboardNode.ShotNumber.toString()
@@ -476,7 +485,39 @@ export class EditStoryboard implements OnInit {
         });
     }
 
+    initInsertStoryboardNodeFront() {
+        this.initAddStoryboardNodeWindow();
+        this.ThePrecursorOfNewStoryboardNode = {
+            precursor: '',
+            ShotNumber: '-1'
+        };
+        // @ts-ignore
+        if (this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor === '-1') {
+            this.ThePrecursorOfNewStoryboardNode.precursor = '-1';
+            // @ts-ignore
+            this.ThePrecursorOfNewStoryboardNode.ShotNumber = '-1';
+        } else {
+            // @ts-ignore
+            this.ThePrecursorOfNewStoryboardNode.precursor = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor;
+            // @ts-ignore
+            this.ThePrecursorOfNewStoryboardNode.ShotNumber = this.mpStoryboardNode.get(this.ThePrecursorOfNewStoryboardNode.precursor).ShotNumber.toString();
+        }
+    }
+
+    initInsertStoryboardNodeBack() {
+        this.initAddStoryboardNodeWindow();
+        this.ThePrecursorOfNewStoryboardNode = {
+            precursor: '',
+            ShotNumber: '-1'
+        };
+        // @ts-ignore
+        this.ThePrecursorOfNewStoryboardNode.precursor = this.selectedStoryboardNodeId;
+        // @ts-ignore
+        this.ThePrecursorOfNewStoryboardNode.ShotNumber = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).ShotNumber.toString();
+    }
+
     addStoryboardNode() {
+        this.addStoryboardNodeWindowDisplay = false;
         if (this.NewStoryboardNode.ShotNumber == BigInt(-1)) {
             this.showWarnViaToast('警告', '请填写镜号');
             return;
@@ -493,7 +534,6 @@ export class EditStoryboard implements OnInit {
             this.showWarnViaToast('警告', '请填写时长');
             return;
         }
-        console.log(this.ThePrecursorOfNewStoryboardNode.precursor);
         if (this.ThePrecursorOfNewStoryboardNode.precursor === undefined || this.ThePrecursorOfNewStoryboardNode.precursor === '') {
             this.showWarnViaToast('警告', '请填写前一个镜头');
             return;
@@ -519,7 +559,6 @@ export class EditStoryboard implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status == 'success') {
                 this.showSuccessViaToast('添加成功', '已成功添加分镜结点');
-                this.addStoryboardNodeWindowDisplay = false;
                 let tmp = data.data;
                 this.storyboardNodes = [];
                 let theBeginStoryboardNode = tmp[0];
@@ -529,25 +568,28 @@ export class EditStoryboard implements OnInit {
                         break;
                     }
                 }
-                let mp = new Map();
+                this.mpStoryboardNode = new Map();
                 for (let i = 0; i < tmp.length; i++) {
-                    mp.set(tmp[i].StoryboardNodeId, tmp[i]);
+                    this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
                 }
                 let tmpStoryboardNode = theBeginStoryboardNode;
-                for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = mp.get(tmpStoryboardNode.successor)) {
+                for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
                     this.storyboardNodes.push(tmpStoryboardNode);
                 }
                 this.storyboardNodes.push(tmpStoryboardNode);
                 this.originalStoryboardNodes = this.storyboardNodes;
             } else {
                 this.showErrorViaToast('好像出了点问题', data.message);
+                this.addStoryboardNodeWindowDisplay = true;
             }
         }).catch(error => {
             this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            this.addStoryboardNodeWindowDisplay = true;
         });
     }
 
     saveStoryboardInfo() {
+        this.showStoryboardWindow = false;
         fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
             method: 'POST',
             headers: {
@@ -558,11 +600,12 @@ export class EditStoryboard implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status == 'success') {
                 this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
-                this.showStoryboardWindow = false;
             } else {
+                this.showStoryboardWindow = true;
                 this.showWarnViaToast('好像出了点问题', '请稍后再试');
             }
         }).catch(error => {
+            this.showStoryboardWindow = true;
             this.showErrorViaToast('好像出了点问题', '请稍后再试');
         });
     }
@@ -585,6 +628,7 @@ export class EditStoryboard implements OnInit {
     }
 
     deleteTheStoryboard() {
+        this.displayRemoveStoryboardConfirmationWindow = false;
         fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
             method: 'POST',
             headers: {
@@ -595,12 +639,13 @@ export class EditStoryboard implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status == 'success') {
                 this.showSuccessViaToast('删除成功', '已成功删除分镜表');
-                this.displayRemoveStoryboardConfirmationWindow = false;
                 window.location.href = '/dashboard/StoryboardList';
             } else {
+                this.displayRemoveStoryboardConfirmationWindow = true;
                 this.showErrorViaToast('好像出了点问题', data.message);
             }
         }).catch(error => {
+            this.displayRemoveStoryboardConfirmationWindow = true;
             this.showErrorViaToast('好像出了点问题', '请稍后再试');
         });
     }
@@ -614,7 +659,7 @@ export class EditStoryboard implements OnInit {
             },
             body: JSON.stringify({
                 StoryboardId: this.storyboardId.toString(),
-                StoryboardNodeId: this.needDeleteStoryboardNodeId
+                StoryboardNodeId: this.selectedStoryboardNodeId
             })
         }).then(response => response.json()).then(data => {
             if (data.status == 'success') {

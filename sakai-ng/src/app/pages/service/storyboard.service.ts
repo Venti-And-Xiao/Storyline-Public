@@ -45,3 +45,21 @@ export interface Storyboard {
     isPublic?: boolean;          // 是否公开
 }
 
+/**
+ @StoryboardId bigint    是Storyboard的Id
+ @StoryboardNodeId string    StoryboardNode的Id，一般是hash值
+ @ShotNumber bigint    镜号
+ @CameraMotion string    镜头移动
+ @Shots string    镜头景别
+ @LengthOfTime string    时长
+ @Music string    音乐音响
+ @DescriptionOfTheShots string    画面内容描述
+ @HumanAudio string    人声
+ @VideoUrl string    视频地址
+ @precursor string    前驱
+ */
+export interface ThePrecursorOfNewStoryboardNode {
+    ShotNumber?: string | undefined;            // 镜号
+    precursor?: string | undefined;             // 前驱
+}
+

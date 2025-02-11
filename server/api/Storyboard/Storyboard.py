@@ -428,37 +428,59 @@ def delete_storyboard_node():
         "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    # 先看看这个节点是不是第一个节点
     resultSet = sql.executeQuery(
         "select precursor from storyboardNodes where StoryboardId = " + str(
             storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
-    if len(resultSet) == 0:
-        # 这表明这个结点是第一个结点
-        # 那么我们要找到它的后继结点，然后把后继结点的precursor设置为-1
+    if resultSet[0][0] == '-1':
+        # 这个节点是第一个节点
+        # 找到这个节点的后继节点
         resultSet1 = sql.executeQuery(
-            "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and precursor = '" + storyboard_node_id + "'")
-        if len(resultSet1) > 0:
+            "select successor from storyboardNodes where StoryboardId = " + str(
+                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        if resultSet1[0][0] == '-1':
+            # 这个节点是分镜结点中唯一的一个节点
+            sql.executeUpdate(
+                "delete from storyboardNodes where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        else:
+            # 这个节点不是唯一的一个节点
+            successor_node_id = resultSet1[0][0]
             sql.executeUpdate(
                 "update storyboardNodes set precursor = '-1' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + resultSet1[0][0] + "'")
-        sql.executeUpdate(
-            "delete from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
-    else:
-        # 这表明这个结点不是第一个结点
-        # 那么我们要找到它的后继结点，然后把后继结点的precursor设置为它的precursor
-        resultSet1 = sql.executeQuery(
-            "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and precursor = '" + storyboard_node_id + "'")
-        if len(resultSet1) > 0:
+                    storyboard_id) + " and StoryboardNodeId = '" + successor_node_id + "'")
             sql.executeUpdate(
-                "update storyboardNodes set precursor = '" + resultSet[0][0] + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + resultSet1[0][0] + "'")
-        sql.executeUpdate(
-            "delete from storyboardNodes where StoryboardId = " + str(
+                "delete from storyboardNodes where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+    else:
+        # 这个节点是不是最后一个节点
+        resultSet1 = sql.executeQuery(
+            "select successor from storyboardNodes where StoryboardId = " + str(
                 storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        if resultSet1[0][0] == '-1':
+            # 这个节点是最后一个节点
+            precursor_node_id = resultSet[0][0]
+            sql.executeUpdate(
+                "update storyboardNodes set successor = '-1' where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + precursor_node_id + "'")
+            sql.executeUpdate(
+                "delete from storyboardNodes where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        else:
+            # 这个节点是中间节点
+            precursor_node_id = resultSet[0][0]
+            successor_node_id = resultSet1[0][0]
+            sql.executeUpdate(
+                "update storyboardNodes set successor = '" + successor_node_id + "' where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + precursor_node_id + "'")
+            sql.executeUpdate(
+                "update storyboardNodes set precursor = '" + precursor_node_id + "' where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + successor_node_id + "'")
+            sql.executeUpdate(
+                "delete from storyboardNodes where StoryboardId = " + str(
+                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
     resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor "
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
         "from storyboardNodes "
         "where StoryboardId = " + str(storyboard_id))
     res = []
@@ -473,6 +495,7 @@ def delete_storyboard_node():
             'DescriptionOfTheShots': i[6],
             'HumanAudio': i[7],
             'VideoUrl': i[8],
-            'precursor': i[9]
+            'precursor': i[9],
+            'successor': i[10]
         })
     return jsonify({'status': 'success', 'data': res})
