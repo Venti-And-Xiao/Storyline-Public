@@ -20,6 +20,7 @@ import { MessageService } from 'primeng/api';
 import { Base64 } from '../../../base64';
 import { marked } from 'marked';
 import { timeout } from 'rxjs';
+import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -47,7 +48,8 @@ import { timeout } from 'rxjs';
         NgClass,
         Menu,
         Dialog,
-        ToastModule
+        ToastModule,
+        SelectButton
     ],
     template: `
         <p-toast />
@@ -70,7 +72,7 @@ import { timeout } from 'rxjs';
             </div>
         </p-dialog>
         <p-dialog header="添加故事线" [(visible)]="addStorylineWindowDisplay" modal="modal" [responsive]="true"
-                  [style]="{width: '41vw', height: '390px'}">
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
                 <span>故事线的标题</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storylineTitle" />
@@ -78,7 +80,6 @@ import { timeout } from 'rxjs';
                 <input pInputText type="text" class="w-full" [(ngModel)]="storylineDescription" />
                 <span>故事线封面</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storylineCover" />
-                <img style="width: 40vw;" src="{{ storylineCover }}" alt="Cover" />
                 <div class="flex gap-4">
                     <p-button label="确定" icon="pi pi-check" (onClick)="addStorylineProcess()" />
                     <p-button label="取消" icon="pi pi-times" (onClick)="addStorylineWindowDisplay = false"
@@ -87,40 +88,34 @@ import { timeout } from 'rxjs';
             </div>
         </p-dialog>
         <p-dialog header="添加剧本" [(visible)]="addScriptWindowDisplay" modal="modal" [responsive]="true"
-                  [style]="{width: '41vw', height: '390px'}">
-            <div class="flex gap-4">
-                <div class="flex flex-col gap-4">
-                    <span>剧本的标题</span>
-                    <input pInputText type="text" class="w-full" [(ngModel)]="scriptTitle" />
-                    <span>剧本的描述</span>
-                    <input pInputText type="text" class="w-full" [(ngModel)]="scriptDescription" />
-                    <span>剧本封面</span>
-                    <input pInputText type="text" class="w-full" [(ngModel)]="scriptCover" />
-                    <img style="width: 39vw;" src="{{ scriptCover }}" alt="Cover" />
-                    <div class="flex gap-4">
-                        <p-button label="确定" icon="pi pi-check" (onClick)="addScriptProcess()" />
-                        <p-button label="取消" icon="pi pi-times" (onClick)="addScriptWindowDisplay = false"
-                                  class="p-button-text" />
-                    </div>
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
+            <div class="flex flex-col gap-4">
+                <span>剧本的标题</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="scriptTitle" />
+                <span>剧本的描述</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="scriptDescription" />
+                <span>剧本封面</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="scriptCover" />
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addScriptProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addScriptWindowDisplay = false"
+                              class="p-button-text" />
                 </div>
             </div>
         </p-dialog>
         <p-dialog header="添加分镜表" [(visible)]="addStoryboardWindowDisplay" modal="modal" [responsive]="true"
-                  [style]="{width: '41vw', height: '390px'}">
-            <div class="flex gap-4">
-                <div class="flex flex-col gap-4">
-                    <span>分镜表的标题</span>
-                    <input pInputText type="text" class="w-full" [(ngModel)]="storyboardTitle" />
-                    <span>分镜表的描述</span>
-                    <input pInputText type="text" class="w-full" [(ngModel)]="storyboardDescription" />
-                    <span>分镜表封面</span>
-                    <input pInputText type="text" class="w-full" [(ngModel)]="storyboardCover" />
-                    <img style="width: 39vw;" src="{{ storyboardCover }}" alt="Cover" />
-                    <div class="flex gap-4">
-                        <p-button label="确定" icon="pi pi-check" (onClick)="addStoryboardProcess()" />
-                        <p-button label="取消" icon="pi pi-times" (onClick)="addStoryboardWindowDisplay = false"
-                                  class="p-button-text" />
-                    </div>
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
+            <div class="flex flex-col gap-4">
+                <span>分镜表的标题</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storyboardTitle" />
+                <span>分镜表的描述</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storyboardDescription" />
+                <span>分镜表封面</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storyboardCover" />
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addStoryboardProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addStoryboardWindowDisplay = false"
+                              class="p-button-text" />
                 </div>
             </div>
         </p-dialog>
@@ -642,6 +637,11 @@ import { timeout } from 'rxjs';
                             <div></div>
                             <p-button label="创建故事线项目" icon="pi pi-plus"
                                       (click)="addStorylineWindowDisplay = true"></p-button>
+                            <p-selectbutton [(ngModel)]="selectedOptionCreateStoryline"
+                                            [options]="TheOptions"
+                                            (onChange)="processSelectbuttonCreateScriptChange($event)"
+                                            [allowEmpty]="false">
+                            </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -704,6 +704,11 @@ import { timeout } from 'rxjs';
                             <div></div>
                             <p-button label="创建剧本" icon="pi pi-plus"
                                       (click)="addScriptWindowDisplay = true"></p-button>
+                            <p-selectbutton [(ngModel)]="selectedOptionCreateScript"
+                                            [options]="TheOptions"
+                                            (onChange)="processSelectbuttonCreateScriptChange($event)"
+                                            [allowEmpty]="false">
+                            </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -767,6 +772,11 @@ import { timeout } from 'rxjs';
                             <div></div>
                             <p-button label="创建分镜表" icon="pi pi-plus"
                                       (click)="addStoryboardWindowDisplay = true"></p-button>
+                            <p-selectbutton [(ngModel)]="selectedOptionCreateStoryboard"
+                                            [options]="TheOptions"
+                                            (onChange)="processSelectbuttonCreateScriptChange($event)"
+                                            [allowEmpty]="false">
+                            </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -1131,6 +1141,15 @@ export class teamInfoDetail implements OnInit {
     storyboardTitle = '';
     storyboardDescription = '';
     storyboardCover = '';
+    selectedOptionCreateScript = 'all';
+    selectedOptionCreateStoryboard = 'all';
+    selectedOptionCreateStoryline = 'all';
+    TheOptions = [
+        { label: '所有', value: 'all' },
+        { label: '正在做的', value: 'doing' },
+        { label: '已完成的', value: 'done' },
+        { label: '废弃的', value: 'trash' }
+    ];
 
     mpMemberPermissionToDescription: Map<string, string> = new Map<string, string>();
     members = [];
@@ -1191,23 +1210,47 @@ export class teamInfoDetail implements OnInit {
         table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
     }
 
+    loadTeamMembers() {
+        fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.members = data.data;
+                this.originalMembers = data.data;
+            }
+        });
+    }
+
+    loadScripts() {
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
     onTabChange($event: MouseEvent) {
         if (this.selectedTab === 7) {
             // todo: 跳转到团队设置页面
             window.location.href = '/teams/teamManagement?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
-            fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.members = data.data;
-                    this.originalMembers = data.data;
-                }
-            });
+            this.loadTeamMembers();
+        } else if (this.selectedTab === 3) {
+            this.loadScripts();
         } else if (this.selectedTab === 0) {
             fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
                 method: 'GET',
@@ -1384,10 +1427,72 @@ export class teamInfoDetail implements OnInit {
     }
 
     addScriptProcess() {
-
+        fetch('http://127.0.0.1:5000/api/team/scripts/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                title: this.scriptTitle,
+                description: this.scriptDescription,
+                cover: this.scriptCover
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '创建剧本成功');
+                this.addScriptWindowDisplay = false;
+                timeout(50);
+                this.loadScripts();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addScriptWindowDisplay = false;
+        });
     }
 
     addStoryboardProcess() {
 
+    }
+
+    processSelectbuttonCreateScriptChange($event: SelectButtonChangeEvent) {
+        if ($event.value === 'all') {
+            this.loadScripts();
+        } else if ($event.value === 'doing') {
+            fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.scripts = data.data;
+                } else {
+                    this.showWarnViaToast('警告', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('失败', error);
+            });
+        } else if ($event.value === 'done') {
+            fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.scripts = data.data;
+                } else {
+                    this.showWarnViaToast('警告', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('失败', error);
+            });
+        }
     }
 }

@@ -45,10 +45,12 @@ def verifyUserLogin(cookies):
 def list_script():
     cookies = request.headers.get('Cookies')
     type = request.args.get('type')
+    teamId = request.args.get('teamId')
+    status = request.args.get('status')
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    if type == 'all':
+    if type == 'all' and teamId is None and status is None:
         resultSet = sql.executeQuery(
             "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name "
             "from script_personal, Script, users "
@@ -64,7 +66,7 @@ def list_script():
                                                       "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
                 uid) + ") and isInTrashBin = 0"
         )
-    elif type == 'personal':
+    elif type == 'personal' and teamId is None and status is None:
         resultSet = sql.executeQuery(
             "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name "
             "from script_personal, Script, users "
@@ -72,7 +74,7 @@ def list_script():
             "and script_personal.uid = users.uid "
             "and script_personal.uid = " + str(uid) + " and isInTrashBin = 0"
         )
-    elif type == 'team':
+    elif type == 'team' and teamId is None and status is None:
         resultSet = sql.executeQuery(
             "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
             "from script_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
@@ -80,6 +82,28 @@ def list_script():
             "and script_team.teamId = teams.teamId "
             "and script_team.teamId in ("
             "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 0"
+        )
+    elif type == 'team' and teamId is not None and status is None:
+        resultSet = sql.executeQuery(
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
+            "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
+            "where script_team.ScriptId = Script.ScriptId "
+            "and script_team.teamId = teams.teamId "
+            "and script_team.teamId = " + str(teamId) + " and isInTrashBin = 0"
+        )
+    elif type == 'team' and teamId is not None and status == 'doing':
+        resultSet = sql.executeQuery(
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
+            "from script_team, Script"
+            "where script_team.ScriptId = Script.ScriptId "
+            "and script_team.teamId = " + str(teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 0"
+        )
+    elif type == 'team' and teamId is not None and status == 'done':
+        resultSet = sql.executeQuery(
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
+            "from script_team, Script"
+            "where script_team.ScriptId = Script.ScriptId "
+            "and script_team.teamId = " + str(teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 1"
         )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -175,7 +199,7 @@ def create_personal_script():
 
 
 @scriptView.route('/api/scripts/user/delete', methods=['POST'])
-def script_delete():
+def script_personal_delete():
     data = request.get_json()
     cookies = request.headers.get('Cookies')
     script_id = data.get('ScriptId')
@@ -192,7 +216,7 @@ def script_delete():
 
 
 @scriptView.route('/api/scripts/user/restore', methods=['POST'])
-def script_user_restore():
+def script_personal_restore():
     data = request.get_json()
     cookies = request.headers.get('Cookies')
     script_id = data.get('ScriptId')
@@ -206,3 +230,89 @@ def script_user_restore():
     sql.executeUpdate(
         "update Script set isInTrashBin = 0 where ScriptId = " + str(script_id))
     return jsonify({'status': 'success'})
+
+
+@scriptView.route('/api/scripts/team/restore', methods=['POST'])
+def script_team_restore():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    script_id = data.get('ScriptId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+            script_id) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    else:
+        teamId = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
+            teamId) + " and uid = " + str(uid))
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        sql.executeUpdate(
+            "update Script set isInTrashBin = 0 where ScriptId = " + str(script_id))
+        return jsonify({'status': 'success'})
+    else:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
+
+
+@scriptView.route('/api/scripts/team/delete', methods=['POST'])
+def script_team_delete():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    script_id = data.get('ScriptId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+            script_id) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    else:
+        teamId = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
+            teamId) + " and uid = " + str(uid))
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        sql.executeUpdate(
+            "update Script set isInTrashBin = 1 where ScriptId = " + str(script_id))
+        return jsonify({'status': 'success'})
+    else:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
+
+
+@scriptView.route('/api/scripts/team/create', methods=['POST'])
+def create_team_script():
+    cookies = request.headers.get('Cookies')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    data = request.get_json()
+    ScriptName = data.get('ScriptName')
+    ScriptDescription = data.get('ScriptDescription')
+    cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    teamId = data.get('teamId')
+    if ScriptName is None or ScriptDescription is None:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
+            teamId) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        resultSet = sql.executeQuery("select max(ScriptId) from Script")
+        if len(resultSet) == 0 or resultSet[0][0] is None:
+            newScriptId = 1
+        else:
+            newScriptId = resultSet[0][0] + 1
+        sql.executeUpdate(
+            "insert into Script (ScriptId, ScriptName, ScriptDescription, cover) values (" + str(
+                newScriptId) + ", '" + ScriptName + "', '" + ScriptDescription + "', '" + cover + "')")
+        sql.executeUpdate(
+            "insert into script_team (teamId, ScriptId) values (" + str(teamId) + ", " + str(newScriptId) + ")")
+        return jsonify({'status': 'success', 'message': '创建成功'})
+    else:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
