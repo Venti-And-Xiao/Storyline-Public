@@ -92,7 +92,7 @@ import { ToastModule } from 'primeng/toast';
                             <div class="flex items-center gap-2">
                                 <img src="{{ user.avatar }}" alt="avatar"
                                      style="width: 2rem; height: 2rem; border-radius: 50%;">
-                                <span>{{ user.name }}</span>
+                                <span><a href="/details/UsrDetail?userId={{ user.uid }}">{{ user.name }}</a></span>
                             </div>
                         </td>
                         <td>
