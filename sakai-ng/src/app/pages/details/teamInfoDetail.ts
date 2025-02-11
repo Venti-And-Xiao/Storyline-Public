@@ -69,7 +69,62 @@ import { timeout } from 'rxjs';
                 </div>
             </div>
         </p-dialog>
-        <div class="flex flex-col items-center h-full w-full">
+        <p-dialog header="添加故事线" [(visible)]="addStorylineWindowDisplay" modal="modal" [responsive]="true"
+                  [style]="{width: '41vw', height: '390px'}">
+            <div class="flex flex-col gap-4">
+                <span>故事线的标题</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storylineTitle" />
+                <span>故事线的描述</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storylineDescription" />
+                <span>故事线封面</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storylineCover" />
+                <img style="width: 40vw;" src="{{ storylineCover }}" alt="Cover" />
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addStorylineProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addStorylineWindowDisplay = false"
+                              class="p-button-text" />
+                </div>
+            </div>
+        </p-dialog>
+        <p-dialog header="添加剧本" [(visible)]="addScriptWindowDisplay" modal="modal" [responsive]="true"
+                  [style]="{width: '41vw', height: '390px'}">
+            <div class="flex gap-4">
+                <div class="flex flex-col gap-4">
+                    <span>剧本的标题</span>
+                    <input pInputText type="text" class="w-full" [(ngModel)]="scriptTitle" />
+                    <span>剧本的描述</span>
+                    <input pInputText type="text" class="w-full" [(ngModel)]="scriptDescription" />
+                    <span>剧本封面</span>
+                    <input pInputText type="text" class="w-full" [(ngModel)]="scriptCover" />
+                    <img style="width: 39vw;" src="{{ scriptCover }}" alt="Cover" />
+                    <div class="flex gap-4">
+                        <p-button label="确定" icon="pi pi-check" (onClick)="addScriptProcess()" />
+                        <p-button label="取消" icon="pi pi-times" (onClick)="addScriptWindowDisplay = false"
+                                  class="p-button-text" />
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+        <p-dialog header="添加分镜表" [(visible)]="addStoryboardWindowDisplay" modal="modal" [responsive]="true"
+                  [style]="{width: '41vw', height: '390px'}">
+            <div class="flex gap-4">
+                <div class="flex flex-col gap-4">
+                    <span>分镜表的标题</span>
+                    <input pInputText type="text" class="w-full" [(ngModel)]="storyboardTitle" />
+                    <span>分镜表的描述</span>
+                    <input pInputText type="text" class="w-full" [(ngModel)]="storyboardDescription" />
+                    <span>分镜表封面</span>
+                    <input pInputText type="text" class="w-full" [(ngModel)]="storyboardCover" />
+                    <img style="width: 39vw;" src="{{ storyboardCover }}" alt="Cover" />
+                    <div class="flex gap-4">
+                        <p-button label="确定" icon="pi pi-check" (onClick)="addStoryboardProcess()" />
+                        <p-button label="取消" icon="pi pi-times" (onClick)="addStoryboardWindowDisplay = false"
+                                  class="p-button-text" />
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+        <div class=" flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
                     <img class="rounded" style="width: 7rem; height: 7rem; margin-left: 0.4rem;"
@@ -450,7 +505,8 @@ import { timeout } from 'rxjs';
                             <ng-template #footer>
                                 <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
                                           severity="secondary" />
-                                <p-button label="Yes" icon="pi pi-check" (click)="closeConfirmationIfYes(selectedUser)"
+                                <p-button label="Yes" icon="pi pi-check"
+                                          (click)="closeConfirmationIfYes(selectedUser)"
                                           severity="danger"
                                           outlined />
                             </ng-template>
@@ -470,7 +526,8 @@ import { timeout } from 'rxjs';
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                    <button pButton label="添加成员" class="p-button-outlined mb-2"
+                                            icon="pi pi-plus"
                                             (click)="addMemberWindowDisplay = true"></button>
                                     <div style="padding-left: 0.5rem;"></div>
                                     <button pButton label="清空搜索框" class="p-button-outlined mb-2"
@@ -583,7 +640,8 @@ import { timeout } from 'rxjs';
                     <div *ngIf="selectedTab === 2" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
-                            <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
+                            <p-button label="创建故事线项目" icon="pi pi-plus"
+                                      (click)="addStorylineWindowDisplay = true"></p-button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -614,7 +672,8 @@ import { timeout } from 'rxjs';
                                                         <div>
                                             <span
                                                 class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}
+                                                            </div>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -643,7 +702,8 @@ import { timeout } from 'rxjs';
                     <div *ngIf="selectedTab === 3" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
-                            <p-button label="创建剧本" icon="pi pi-plus"></p-button>
+                            <p-button label="创建剧本" icon="pi pi-plus"
+                                      (click)="addScriptWindowDisplay = true"></p-button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -674,7 +734,8 @@ import { timeout } from 'rxjs';
                                                         <div>
                                             <span
                                                 class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}
+                                                            </div>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -704,7 +765,8 @@ import { timeout } from 'rxjs';
                     <div *ngIf="selectedTab === 4" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
-                            <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
+                            <p-button label="创建分镜表" icon="pi pi-plus"
+                                      (click)="addStoryboardWindowDisplay = true"></p-button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -735,7 +797,8 @@ import { timeout } from 'rxjs';
                                                         <div>
                                                 <span
                                                     class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}
+                                                            </div>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -778,7 +841,8 @@ import { timeout } from 'rxjs';
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                    <button pButton label="添加成员" class="p-button-outlined mb-2"
+                                            icon="pi pi-plus"
                                             (click)="clear(dt1)"></button>
                                     <div style="padding-left: 0.5rem;"></div>
                                     <button pButton label="清空搜索框" class="p-button-outlined mb-2"
@@ -1054,6 +1118,19 @@ export class teamInfoDetail implements OnInit {
     isAMemberOfTeam: boolean = false;
     isAdminInTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
+    protected readonly Base64 = Base64;
+    addStorylineWindowDisplay: boolean = false;
+    storylineTitle: string = '';
+    storylineDescription: string = '';
+    storylineCover: string = '';
+    addScriptWindowDisplay: boolean = false;
+    scriptTitle = '';
+    scriptDescription = '';
+    scriptCover = '';
+    addStoryboardWindowDisplay: boolean = false;
+    storyboardTitle = '';
+    storyboardDescription = '';
+    storyboardCover = '';
 
     mpMemberPermissionToDescription: Map<string, string> = new Map<string, string>();
     members = [];
@@ -1260,8 +1337,6 @@ export class teamInfoDetail implements OnInit {
 
     }
 
-    protected readonly Base64 = Base64;
-
     onGlobalFilterUser($event: Event) {
         this.members = this.originalMembers.filter((member: any) => {
             return member.name.includes(($event.target as HTMLInputElement).value) || member.permission.includes(($event.target as HTMLInputElement).value);
@@ -1302,5 +1377,17 @@ export class teamInfoDetail implements OnInit {
 
     onRoleChange($event: Event) {
         this.memberDescription = this.mpMemberPermissionToDescription.get(($event.target as HTMLInputElement).value);
+    }
+
+    addStorylineProcess() {
+
+    }
+
+    addScriptProcess() {
+
+    }
+
+    addStoryboardProcess() {
+
     }
 }
