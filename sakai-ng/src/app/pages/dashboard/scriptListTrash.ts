@@ -172,7 +172,7 @@ export class ScriptListTrash implements OnInit {
         }).catch((error) => {
             console.error('Error:', error);
         });
-        this.titleService.setTitle('分镜表列表 | Storyline');
+        this.titleService.setTitle('剧本废纸篓 | Storyline');
     }
 
     onGlobalFilter($event: Event) {

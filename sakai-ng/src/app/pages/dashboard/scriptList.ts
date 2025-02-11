@@ -204,7 +204,7 @@ export class ScriptList implements OnInit {
         }).catch((error) => {
             console.error('Error:', error);
         });
-        this.titleService.setTitle('分镜表列表 | Storyline');
+        this.titleService.setTitle('剧本列表 | Storyline');
     }
 
     onGlobalFilter($event: Event) {
