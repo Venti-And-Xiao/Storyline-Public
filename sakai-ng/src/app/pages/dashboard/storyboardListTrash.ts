@@ -117,7 +117,7 @@ export class StoryboardListTrash implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
-    showPersonalScripts() {
+    showPersonalStoryboard() {
         fetch('http://127.0.0.1:5000/api/storyboard/list/trash?type=personal', {
             method: 'GET',
             headers: {
@@ -145,7 +145,7 @@ export class StoryboardListTrash implements OnInit {
         });
     }
 
-    showTeamScripts() {
+    showTeamStoryboard() {
         fetch('http://127.0.0.1:5000/api/storyboard/list/trash?type=team', {
             method: 'GET',
             headers: {
@@ -192,11 +192,11 @@ export class StoryboardListTrash implements OnInit {
                 this.selectedOption = 'all';
                 break;
             case 'personal':
-                this.showPersonalScripts();
+                this.showPersonalStoryboard();
                 this.selectedOption = 'personal';
                 break;
             case 'team':
-                this.showTeamScripts();
+                this.showTeamStoryboard();
                 this.selectedOption = 'team';
                 break;
         }

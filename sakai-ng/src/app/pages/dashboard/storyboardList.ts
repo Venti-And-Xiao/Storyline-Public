@@ -149,7 +149,7 @@ export class StoryboardList implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
-    showPersonalScripts() {
+    showPersonalStoryboard() {
         fetch('http://127.0.0.1:5000/api/storyboard/list?type=personal', {
             method: 'GET',
             headers: {
@@ -177,7 +177,7 @@ export class StoryboardList implements OnInit {
         });
     }
 
-    showTeamScripts() {
+    showTeamStoryboard() {
         fetch('http://127.0.0.1:5000/api/storyboard/list?type=team', {
             method: 'GET',
             headers: {
@@ -224,11 +224,11 @@ export class StoryboardList implements OnInit {
                 this.selectedOption = 'all';
                 break;
             case 'personal':
-                this.showPersonalScripts();
+                this.showPersonalStoryboard();
                 this.selectedOption = 'personal';
                 break;
             case 'team':
-                this.showTeamScripts();
+                this.showTeamStoryboard();
                 this.selectedOption = 'team';
                 break;
         }
@@ -253,9 +253,9 @@ export class StoryboardList implements OnInit {
                 'Cookies': document.cookie
             },
             body: JSON.stringify({
-                StoryboardName: this.StoryboardName,
-                StoryboardDescription: this.StoryboardDescription,
-                Cover: this.Cover
+                StorylineName: this.StoryboardName,
+                StorylineDescription: this.StoryboardDescription,
+                cover: this.Cover
             })
         }).then(response => response.json()).then(data => {
             this.displayStoryboardDialog = false;
