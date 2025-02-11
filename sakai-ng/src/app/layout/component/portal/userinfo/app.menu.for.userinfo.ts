@@ -23,7 +23,11 @@ import { ToastModule } from 'primeng/toast';
                             <div class="flex flex-col gap-1">
                                 <div class="flex gap-2 items-center">
                                     <span class="text-lg">{{ name }}</span>
-                                    <i class="pi pi-verified" style="color: #2e78cc;" *ngIf="role === '导演'"></i>
+                                    <i class="pi pi-verified" style="color: #2e78cc;" *ngIf="isVerified"
+                                       title="已认证"></i>
+                                    <i class="pi pi-verified" style="color: #0cd1d1;"
+                                       *ngIf="isWebmaster || hasJudgingPermission || hasPermissionManagePermission"
+                                       title="Storyline内部人员"></i>
                                 </div>
                                 <span class="text-base text-gray-400">{{ username }}</span>
                             </div>
@@ -117,12 +121,16 @@ export class AppMenu implements AfterViewInit, OnInit {
     username: string | undefined;
     location: string = 'Vienna, Austria';
     sex: string = '未知';
+    isVerified: boolean = false;
 
     isFollowed: boolean = false;
 
     yourId: string | null = null;
 
     userId: string | null = null;
+    isWebmaster: boolean = false;
+    hasPermissionManagePermission: boolean = false;
+    hasJudgingPermission: boolean = false;
 
     constructor(private route: ActivatedRoute, private service: MessageService) {
     }
@@ -190,6 +198,13 @@ export class AppMenu implements AfterViewInit, OnInit {
                 this.sex = data.sex;
                 this.username = data.username;
                 this.location = data.location;
+                this.isVerified = data.isVerified;
+                this.isWebmaster = data.isWebmaster;
+                this.hasPermissionManagePermission = data.hasPermissionManagePermission;
+                this.hasJudgingPermission = data.hasJudgingPermission;
+                console.log(this.isWebmaster);
+                console.log(this.hasPermissionManagePermission);
+                console.log(this.hasJudgingPermission);
             }).catch(error => {
                 console.error('Error:', error);
             });

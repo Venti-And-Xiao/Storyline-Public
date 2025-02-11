@@ -128,18 +128,22 @@ def getUserInfo():
             onlyUseCookie = True
         else:
             return jsonify({'status': 'failed', 'message': '未登录'})
-        resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
-        if len(resultSet) != 0 and resultSet[0][0] == 1:
-            canJudge = True
-            hasPermissionManagePermission = False
-        elif len(resultSet) != 0 and resultSet[0][0] == 7:
-            hasPermissionManagePermission = True
-            canJudge = False
-        else:
-            canJudge = False
-            hasPermissionManagePermission = False
+    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
+    if len(resultSet) != 0 and resultSet[0][0] == 1:
+        canJudge = True
+        hasPermissionManagePermission = False
+    elif len(resultSet) != 0 and resultSet[0][0] == 7:
+        hasPermissionManagePermission = True
+        canJudge = False
+    else:
+        canJudge = False
+        hasPermissionManagePermission = False
+    if webmaster == uid:
+        isWebmaster = True
+    else:
+        isWebmaster = False
     resultSet = sql.executeQuery(
-        "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, displayEmail, displayPhone, displayQQ, displayWechat from users where uid = " + str(
+        "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, displayEmail, displayPhone, displayQQ, displayWechat, isVerified from users where uid = " + str(
             uid))
     if len(resultSet) == 1:
         if onlyUseCookie:
@@ -187,7 +191,8 @@ def getUserInfo():
                 'displayWechat': displayWeChat,
                 'hasJudgingPermission': canJudge,
                 'isWebmaster': isWebmaster,
-                'hasPermissionManagePermission': hasPermissionManagePermission
+                'hasPermissionManagePermission': hasPermissionManagePermission,
+                'isVerified': resultSet[0][16]
             })
         else:
             if resultSet[0][12] == 1:
@@ -219,7 +224,11 @@ def getUserInfo():
                 'introduce': resultSet[0][8],
                 'QQ': QQ,
                 'wechat': WeChat,
-                'location': resultSet[0][11]
+                'location': resultSet[0][11],
+                'hasJudgingPermission': canJudge,
+                'isWebmaster': isWebmaster,
+                'hasPermissionManagePermission': hasPermissionManagePermission,
+                'isVerified': resultSet[0][16]
             })
     else:
         return jsonify({
