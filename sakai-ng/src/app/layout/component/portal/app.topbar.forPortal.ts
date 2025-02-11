@@ -43,12 +43,14 @@ import { LayoutService } from '../../service/layout.service';
                 <a routerLink="/portal">
                     <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
                 </a>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <span class="underline-animation bettweenText-baseAndText-lg">人员招募</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <span class="underline-animation bettweenText-baseAndText-lg">道具转售</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <span class="underline-animation bettweenText-baseAndText-lg">道具租借</span>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="underline-animation bettweenText-baseAndText-lg">帮助</span>
             </div>
 
             <div class="layout-topbar-actions">
