@@ -31,6 +31,7 @@ import { EditStoryboard } from './app/pages/functions/Storyboard/EditStoryboard'
 import { AppLayoutForViewStoryboard } from './app/layout/component/Storyboard/app.layout.for.ViewStoryboard';
 import { AppLayoutForEditStoryboard } from './app/layout/component/Storyboard/app.layout.for.EditStoryboard';
 import { StoryboardListTrash } from './app/pages/dashboard/storyboardListTrash';
+import { TestPage } from './app/pages/functions/Storyline/test';
 
 export const appRoutes: Routes = [
     {
@@ -97,6 +98,7 @@ export const appRoutes: Routes = [
     { path: 'login', component: Login },
     { path: 'register', component: Register },
     { path: 'empty', component: Empty },
+    { path: 'TestPage', component: TestPage },
     { path: 'landing', component: Landing },
     { path: '', component: Landing },
     { path: 'notfound', component: Notfound },
