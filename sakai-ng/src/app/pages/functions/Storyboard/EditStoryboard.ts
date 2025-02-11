@@ -491,15 +491,11 @@ export class EditStoryboard implements OnInit {
             precursor: '',
             ShotNumber: '-1'
         };
-        // @ts-ignore
         if (this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor === '-1') {
             this.ThePrecursorOfNewStoryboardNode.precursor = '-1';
-            // @ts-ignore
             this.ThePrecursorOfNewStoryboardNode.ShotNumber = '-1';
         } else {
-            // @ts-ignore
             this.ThePrecursorOfNewStoryboardNode.precursor = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor;
-            // @ts-ignore
             this.ThePrecursorOfNewStoryboardNode.ShotNumber = this.mpStoryboardNode.get(this.ThePrecursorOfNewStoryboardNode.precursor).ShotNumber.toString();
         }
     }
