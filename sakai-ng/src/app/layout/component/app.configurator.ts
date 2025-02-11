@@ -76,10 +76,10 @@ declare type SurfacesType = {
                     }
                 </div>
             </div>
-            <div *ngIf="showMenuModeButton()" class="flex flex-col gap-2">
+            <div *ngIf="showMenuModeButton() && isInPortal()" class="flex flex-col gap-2">
                 <span class="text-sm text-muted-color font-semibold">侧边栏模式（门户网页下不可用）</span>
                 <p-selectbutton [ngModel]="menuMode()" (ngModelChange)="onMenuModeChange($event)"
-                                [options]="menuModeOptions" [allowEmpty]="false" size="small" />
+                                [options]="menuModeOptions" [allowEmpty]="false" size="small"></p-selectbutton>
             </div>
         </div>
     `,
@@ -89,6 +89,8 @@ declare type SurfacesType = {
 })
 export class AppConfigurator {
     router = inject(Router);
+
+    currentUrl: string = '';
 
     config: PrimeNG = inject(PrimeNG);
 
@@ -111,6 +113,7 @@ export class AppConfigurator {
         if (isPlatformBrowser(this.platformId)) {
             this.onPresetChange(this.layoutService.layoutConfig().preset);
         }
+        this.currentUrl = this.router.url;
     }
 
     surfaces: SurfacesType[] = [
@@ -434,5 +437,12 @@ export class AppConfigurator {
 
     onMenuModeChange(event: string) {
         this.layoutService.layoutConfig.update((prev) => ({ ...prev, menuMode: event }));
+    }
+
+    isInPortal() {
+        if (this.router.url.includes('details') || this.router.url.includes('portal')) {
+            return false;
+        }
+        return true;
     }
 }
