@@ -48,7 +48,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="Search keyword" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="请输入关键字" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
