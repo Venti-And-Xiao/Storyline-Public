@@ -96,7 +96,7 @@ import { ToastModule } from 'primeng/toast';
                             </div>
                         </td>
                         <td>
-                            <p-button label="查看" icon="pi pi-eye"
+                            <p-button label="设置权限" icon="pi pi-eye"
                                       class="p-button-rounded p-button-success"
                                       (click)="openGivenDialog(user)"></p-button>
                         </td>
