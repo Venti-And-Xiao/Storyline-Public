@@ -77,11 +77,12 @@ import { Menu } from 'primeng/menu';
             </div>
         </p-dialog>
 
+
         <p-dialog header="确认" [(visible)]="displayRemoveStoryboardConfirmationWindow" [style]="{ width: '350px' }"
                   [modal]="true">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
-                <span>是否确定删除？</span>
+                <span>是否确定删除这个分镜表？</span>
             </div>
             <ng-template #footer>
                 <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
@@ -118,10 +119,8 @@ import { Menu } from 'primeng/menu';
                               (click)="displayRemoveStoryboardConfirmationWindow = true"
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
-                              [routerLink]="['/functions/editStoryboard']" [queryParams]="{ id: storyboardId }"
-                              *ngIf="!storyboard.isInTrashBin" />
-                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
-                              *ngIf="!storyboard.isInTrashBin" />
+                              [routerLink]="['/functions/editStoryboard']" [queryParams]="{ id: storyboardId }" />
+                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" />
                 </ng-template>
             </p-toolbar>
 
@@ -188,6 +187,7 @@ export class ViewStoryboard implements OnInit {
         isFinished: false,
         isPublic: false
     };
+    mpStoryboardNode: Map<string, storyboardNodes> = new Map();
     finishedOptions: any[] = [
         { isStoryboardFinished: '是', value: true },
         { isStoryboardFinished: '否', value: false }
@@ -198,19 +198,6 @@ export class ViewStoryboard implements OnInit {
     ];
     storyboardNodes: storyboardNodes[] = [];
     originalStoryboardNodes: storyboardNodes[] = [];
-    NewStoryboardNode: storyboardNodes = {
-        StoryboardId: BigInt(-1),
-        StoryboardNodeId: '',
-        ShotNumber: BigInt(0),
-        CameraMotion: '',
-        Shots: '',
-        LengthOfTime: '',
-        Music: '',
-        DescriptionOfTheShots: '',
-        HumanAudio: '',
-        VideoUrl: '',
-        precursor: ''
-    };
     displayRemoveStoryboardConfirmationWindow = false;
 
     constructor(private titleService: Title, private route: ActivatedRoute, private service: MessageService) {
@@ -249,8 +236,8 @@ export class ViewStoryboard implements OnInit {
             }
         }).then(data => {
             if (data.status == 'success') {
-                this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
                 this.storyboard = data.data;
+                this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
             } else {
                 this.titleService.setTitle('好像出了点问题 - Storyline');
             }
@@ -263,9 +250,29 @@ export class ViewStoryboard implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status == 'success') {
-                this.storyboardNodes = data.data;
-                this.originalStoryboardNodes = data.data;
-                console.log(this.storyboardNodes);
+                if (data.data.length !== 0) {
+                    let tmp = data.data;
+                    this.storyboardNodes = [];
+                    let theBeginStoryboardNode = tmp[0];
+                    for (let i = 0; i < tmp.length; i++) {
+                        if (tmp[i].precursor == -1) {
+                            theBeginStoryboardNode = tmp[i];
+                            break;
+                        }
+                    }
+                    this.mpStoryboardNode = new Map();
+                    for (let i = 0; i < tmp.length; i++) {
+                        this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                    }
+                    let tmpStoryboardNode = theBeginStoryboardNode;
+                    for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                        this.storyboardNodes.push(tmpStoryboardNode);
+                    }
+                    this.storyboardNodes.push(tmpStoryboardNode);
+                    this.originalStoryboardNodes = this.storyboardNodes;
+                }
+            } else {
+                this.showErrorViaToast('好像出了点问题', data.message);
             }
         }).catch(error => {
             this.showErrorViaToast('好像出了点问题', '请稍后再试');
@@ -291,6 +298,7 @@ export class ViewStoryboard implements OnInit {
     }
 
     saveStoryboardInfo() {
+        this.showStoryboardWindow = false;
         fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
             method: 'POST',
             headers: {
@@ -301,27 +309,18 @@ export class ViewStoryboard implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status == 'success') {
                 this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
-                this.showStoryboardWindow = false;
             } else {
+                this.showStoryboardWindow = true;
                 this.showWarnViaToast('好像出了点问题', '请稍后再试');
             }
         }).catch(error => {
+            this.showStoryboardWindow = true;
             this.showErrorViaToast('好像出了点问题', '请稍后再试');
         });
     }
 
     filterStoryboards(event: any) {
-        this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value));
-    }
-
-    showStoryboardNodeDescription(event: any) {
-        this.storyboardNodes.forEach((item) => {
-            console.log('ShotNumber: ' + item.ShotNumber + ', precursor: ' + this.NewStoryboardNode.precursor);
-            if (item.ShotNumber?.toString() === this.NewStoryboardNode.precursor) {
-                this.DescriptionOfTheShots = item.DescriptionOfTheShots ? item.DescriptionOfTheShots : '没有描述';
-                return;
-            }
-        });
+        this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value) || val.ShotNumber?.toString()?.includes(event.target.value));
     }
 
     closeConfirmation() {
@@ -329,6 +328,7 @@ export class ViewStoryboard implements OnInit {
     }
 
     deleteTheStoryboard() {
+        this.displayRemoveStoryboardConfirmationWindow = false;
         fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
             method: 'POST',
             headers: {
@@ -339,12 +339,13 @@ export class ViewStoryboard implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status == 'success') {
                 this.showSuccessViaToast('删除成功', '已成功删除分镜表');
-                this.displayRemoveStoryboardConfirmationWindow = false;
                 window.location.href = '/dashboard/StoryboardList';
             } else {
+                this.displayRemoveStoryboardConfirmationWindow = true;
                 this.showErrorViaToast('好像出了点问题', data.message);
             }
         }).catch(error => {
+            this.displayRemoveStoryboardConfirmationWindow = true;
             this.showErrorViaToast('好像出了点问题', '请稍后再试');
         });
     }

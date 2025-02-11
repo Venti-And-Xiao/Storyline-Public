@@ -126,7 +126,7 @@ import { Menu } from 'primeng/menu';
                   [modal]="true">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
-                <span>是否确定删除？</span>
+                <span>是否确定删除分镜表？</span>
             </div>
             <ng-template #footer>
                 <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
@@ -139,7 +139,7 @@ import { Menu } from 'primeng/menu';
                   [modal]="true">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
-                <span>是否确定删除？</span>
+                <span>是否确定删除分镜结点？</span>
             </div>
             <ng-template #footer>
                 <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
@@ -611,7 +611,7 @@ export class EditStoryboard implements OnInit {
     }
 
     filterStoryboards(event: any) {
-        this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value));
+        this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value) || val.ShotNumber?.toString()?.includes(event.target.value));
     }
 
     showStoryboardNodeDescription(event: any) {
