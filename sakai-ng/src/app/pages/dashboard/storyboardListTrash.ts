@@ -36,7 +36,7 @@ import { Title } from '@angular/platform-browser';
             <div class="font-semibold text-xl mb-4">删除的分镜表</div>
             <div class="flex w-full gap-4 items-center">
                 <p-selectbutton [(ngModel)]="selectedOption"
-                                [options]="scriptOptions"
+                                [options]="TheOptions"
                                 (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
                 <p-iconfield iconPosition="left" class="ml-auto">
@@ -88,7 +88,7 @@ import { Title } from '@angular/platform-browser';
 })
 export class StoryboardListTrash implements OnInit {
 
-    scriptOptions = [
+    TheOptions = [
         { label: '所有', value: 'all' },
         { label: '个人', value: 'personal' },
         { label: '团队', value: 'team' }

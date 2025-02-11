@@ -80,7 +80,11 @@ export class AppMenu {
                                 icon: 'pi pi-fw pi-align-right',
                                 routerLink: ['/dashboard/StorylineList']
                             },
-                            { label: '废纸篓', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                            {
+                                label: '废纸篓',
+                                icon: 'pi pi-fw pi-trash',
+                                routerLink: ['/dashboard/StorylineListTrash']
+                            }
                         ]
                     },
                     {
@@ -94,7 +98,7 @@ export class AppMenu {
                             {
                                 label: '废纸篓',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/ScriptListTrash']
                             }
                         ]
                     },

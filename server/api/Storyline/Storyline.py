@@ -6,12 +6,11 @@ from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
 from server.SQL import sql
+from server.config import timezone
 
-# Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
 
-# Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+currentTimezoneTime = utc_now.astimezone(pytz.timezone(timezone))
 
 
 def calculate_md5(input_string):
@@ -96,6 +95,60 @@ def list_storyline():
     return jsonify({'status': 'success', 'data': res})
 
 
+@storylineView.route('/api/storyline/list/trash', methods=['GET'])
+def list_storyline_trash():
+    cookies = request.headers.get('Cookies')
+    type = request.args.get('type')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    if type == 'all':
+        resultSet = sql.executeQuery(
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, users.name "
+            "from Storyline_personal, Storyline, users "
+            "where Storyline_personal.StorylineId = Storyline.StorylineId "
+            "and Storyline_personal.uid = users.uid "
+            "and Storyline_personal.uid = " + str(uid) + " and isInTrashBin = 1 "
+                                                         "union "
+                                                         "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName "
+                                                         "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
+                                                         "where Storyline_team.StorylineId   = Storyline.StorylineId "
+                                                         "and Storyline_team.teamId = teams.teamId "
+                                                         "and Storyline_team.teamId in ("
+                                                         "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
+                uid) + ") and isInTrashBin = 1"
+        )
+    elif type == 'personal':
+        resultSet = sql.executeQuery(
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, users.name "
+            "from Storyline_personal, Storyline, users "
+            "where Storyline_personal.StorylineId = Storyline.StorylineId "
+            "and Storyline_personal.uid = users.uid "
+            "and Storyline_personal.uid = " + str(uid) + " and isInTrashBin = 1"
+        )
+    elif type == 'team':
+        resultSet = sql.executeQuery(
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName "
+            "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
+            "where Storyline_team.StorylineId = Storyline.StorylineId "
+            "and Storyline_team.teamId = teams.teamId "
+            "and Storyline_team.teamId in ("
+            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 1"
+        )
+    else:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    res = []
+    for i in resultSet:
+        res.append({
+            'id': i[0],
+            'name': i[1],
+            'description': i[2],
+            'image': i[3],
+            'owner': i[4]
+        })
+    return jsonify({'status': 'success', 'data': res})
+
+
 @storylineView.route('/api/storylines/user/create', methods=['POST'])
 def create_personal_storyline():
     cookies = request.headers.get('Cookies')
@@ -103,8 +156,8 @@ def create_personal_storyline():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     data = request.get_json()
-    StorylineName = data.get('StorylinesName')
-    StorylineDescription = data.get('StorylinesDescription')
+    StorylineName = data.get('StorylineName')
+    StorylineDescription = data.get('StorylineDescription')
     cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
     if StorylineName is None or StorylineDescription is None:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -119,3 +172,37 @@ def create_personal_storyline():
     sql.executeUpdate(
         "insert into Storyline_personal (uid, StorylineId) values (" + str(uid) + ", " + str(newStorylineId) + ")")
     return jsonify({'status': 'success', 'message': '创建成功'})
+
+
+@storylineView.route('/api/storylines/user/delete', methods=['POST'])
+def storyline_delete():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyboard_id = data.get('StorylineId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from Storyline_personal where StorylineId = " + str(storyboard_id) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    sql.executeUpdate(
+        "update Storyline set isInTrashBin = 1 where StorylineId = " + str(storyboard_id))
+    return jsonify({'status': 'success'})
+
+
+@storylineView.route('/api/storyline/user/restore', methods=['POST'])
+def storyline_user_restore():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyline_id = data.get('StorylineId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    sql.executeUpdate(
+        "update Storyline set isInTrashBin = 0 where StorylineId = " + str(storyline_id))
+    return jsonify({'status': 'success'})

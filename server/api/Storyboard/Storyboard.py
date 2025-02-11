@@ -169,7 +169,7 @@ def storyboard_user_create():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery("select max(StoryboardId) from storyboard")
-    if resultSet[0][0] is None:
+    if len(resultSet) == 0 or resultSet[0][0] is None:
         new_id = 1
     else:
         new_id = resultSet[0][0] + 1

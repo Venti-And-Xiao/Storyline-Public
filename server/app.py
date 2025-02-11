@@ -8,6 +8,7 @@ from flask_caching import Cache
 from flask_cors import CORS
 
 from server import SQL
+from server.api.Script.Script import scriptView
 from server.api.Storyboard.Storyboard import storyboardView
 from server.api.Storyline.Storyline import storylineView
 from server.api.User.User import user
@@ -34,6 +35,7 @@ app.register_blueprint(overviewTeam)
 app.register_blueprint(teamMember)
 app.register_blueprint(teamInfo)
 app.register_blueprint(storylineView)
+app.register_blueprint(scriptView)
 
 CORS(app, supports_credentials=True)
 

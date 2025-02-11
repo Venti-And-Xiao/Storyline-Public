@@ -13,12 +13,10 @@ import { Empty } from './app/pages/empty/empty';
 import { Search } from './app/pages/portal/search';
 import { AppLayoutForEditStoryline } from './app/layout/component/Storyline/app.layout.for.EditStoryline';
 import { EditStoryline } from './app/pages/functions/Storyline/EditStoryline';
-import { StorylineList } from './app/pages/dashboard/StorylineList';
+import { StorylineList } from './app/pages/dashboard/storylineList';
 import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
 import { UserInfoUserIndex } from './app/pages/auth/userInfo.userIndex';
-// @ts-ignore
 import { ScriptList } from './app/pages/dashboard/scriptList';
-// @ts-ignore
 import { StoryboardList } from './app/pages/dashboard/storyboardList';
 import { UserVerify } from './app/pages/auth/userVerify';
 import { TeamList } from './app/pages/team/teamList';
@@ -32,6 +30,8 @@ import { AppLayoutForViewStoryboard } from './app/layout/component/Storyboard/ap
 import { AppLayoutForEditStoryboard } from './app/layout/component/Storyboard/app.layout.for.EditStoryboard';
 import { StoryboardListTrash } from './app/pages/dashboard/storyboardListTrash';
 import { TestPage } from './app/pages/functions/Storyline/test';
+import { StorylineListTrash } from './app/pages/dashboard/storylineListTrash';
+import { ScriptListTrash } from './app/pages/dashboard/scriptListTrash';
 
 export const appRoutes: Routes = [
     {
@@ -40,9 +40,10 @@ export const appRoutes: Routes = [
         children: [
             { path: '', component: Dashboard },
             { path: 'search', component: Search },
-            { path: 'Storyline', component: StorylineList },
             { path: 'StorylineList', component: StorylineList },
+            { path: 'StorylineListTrash', component: StorylineListTrash },
             { path: 'ScriptList', component: ScriptList },
+            { path: 'ScriptListTrash', component: ScriptListTrash },
             { path: 'StoryboardList', component: StoryboardList },
             { path: 'CopyrightPage', component: CopyrightPage },
             { path: 'givePermission', component: GivePermission },

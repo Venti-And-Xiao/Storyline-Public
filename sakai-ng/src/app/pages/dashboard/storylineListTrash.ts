@@ -32,38 +32,13 @@ import { Title } from '@angular/platform-browser';
     ],
     template: `
         <p-toast />
-        <p-dialog header="创建故事线" [(visible)]="displayStorylinesDialog" [style]="{ width: '450px' }"
-                  [modal]="true">
-            <div class="flex gap-2 flex-col">
-                <div class="flex gap-2 flex-col">
-                    <label for="StorylinesName" class="p-d-block text-lg">故事线名称</label>
-                    <input pInputText type="text" class="w-3/5" [(ngModel)]="StorylinesName">
-                </div>
-                <div class="flex gap-2 flex-col">
-                    <label for="StorylinesDescription" class="p-d-block text-lg">故事线描述</label>
-                    <input pInputText type="text" class="w-3/5" [(ngModel)]="StorylinesDescription">
-                </div>
-                <div class="flex gap-2 flex-col">
-                    <label for="Cover" class="p-d-block text-lg">封面</label>
-                    <input pInputText type="text" class="w-3/5" [(ngModel)]="Cover">
-                </div>
-            </div>
-            <ng-template #footer>
-                <p-button label="No" icon="pi pi-times" (click)="displayStorylinesDialog = false" text
-                          severity="secondary" />
-                <p-button label="Yes" icon="pi pi-check" (click)="submitCreateStorylines()" text
-                          severity="primary"
-                          outlined />
-            </ng-template>
-        </p-dialog>
         <div class="card">
-            <div class="font-semibold text-xl mb-4">所有故事线</div>
+            <div class="font-semibold text-xl mb-4">删除的故事线</div>
             <div class="flex w-full gap-4 items-center">
                 <p-selectbutton [(ngModel)]="selectedOption"
-                                [options]="scriptOptions"
+                                [options]="TheOptions"
                                 (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
-                <p-button label="创建故事线" icon="pi pi-plus" (click)="displayStorylinesDialog = true"></p-button>
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
                         <i class="pi pi-search"></i>
@@ -72,7 +47,7 @@ import { Title } from '@angular/platform-browser';
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
-            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true">
+            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
                 <ng-template #list let-items>
                     <div class="flex flex-col">
                         <div *ngFor="let item of items; let i = index">
@@ -93,15 +68,12 @@ import { Title } from '@angular/platform-browser';
                                     </div>
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
-                                            <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStorylines']"
-                                                      [queryParams]="{id: item.id}"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStorylines']"
+                                                      [routerLink]="['/functions/ViewStoryboard']"
                                                       [queryParams]="{id: item.id}"></p-button>
-                                            <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
-                                                      (click)="deleteStorylines(item.id)"></p-button>
+                                            <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
+                                                      (click)="restoreStoryboard(item.id)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -114,20 +86,16 @@ import { Title } from '@angular/platform-browser';
     `,
     providers: [MessageService]
 })
-export class StorylineList implements OnInit {
+export class StorylineListTrash implements OnInit {
 
-    scriptOptions = [
+    TheOptions = [
         { label: '所有', value: 'all' },
         { label: '个人', value: 'personal' },
         { label: '团队', value: 'team' }
     ];
     selectedOption = 'all';
-    storylines = [];
-    displayStorylinesDialog: boolean = false;
-    originalStorylines = [];
-    StorylinesName: string = '';
-    StorylinesDescription: string | undefined = '';
-    Cover: string | undefined = '';
+    scripts = [];
+    originalScripts = [];
     layout: 'list' | 'grid' = 'list';
 
     constructor(private service: MessageService, private titleService: Title) {
@@ -149,58 +117,58 @@ export class StorylineList implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
-    showPersonalStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=personal', {
+    showPersonalStoryboard() {
+        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.storylines = data.data;
+            this.scripts = data.data;
         }).catch((error) => {
             console.error('Error:', error);
         });
     }
 
-    showAllStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=all', {
+    showAllStoryboard() {
+        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.storylines = data.data;
+            this.scripts = data.data;
         }).catch((error) => {
             console.error('Error:', error);
         });
     }
 
-    showTeamStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team', {
+    showTeamStoryboard() {
+        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.storylines = data.data;
+            this.scripts = data.data;
         }).catch((error) => {
             console.error('Error:', error);
         });
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=all', {
+        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.storylines = data.data;
-            this.originalStorylines = [...this.storylines];
+            this.scripts = data.data;
+            this.originalScripts = [...this.scripts];
         }).catch((error) => {
             console.error('Error:', error);
         });
@@ -210,9 +178,9 @@ export class StorylineList implements OnInit {
     onGlobalFilter($event: Event) {
         let keyword = ($event.target as HTMLInputElement).value;
         if (keyword === '') {
-            this.storylines = this.originalStorylines;
+            this.scripts = this.originalScripts;
         } else {
-            this.storylines = this.originalStorylines.filter((item: any) => item.name.includes(keyword) || item.owner.includes(keyword));
+            this.scripts = this.originalScripts.filter((item: any) => item.name.includes(keyword) || item.owner.includes(keyword));
         }
     }
 
@@ -220,68 +188,33 @@ export class StorylineList implements OnInit {
         let selectedOption = $event.value;
         switch (selectedOption) {
             case 'all':
-                this.showAllStorylines();
+                this.showAllStoryboard();
                 this.selectedOption = 'all';
                 break;
             case 'personal':
-                this.showPersonalStorylines();
+                this.showPersonalStoryboard();
                 this.selectedOption = 'personal';
                 break;
             case 'team':
-                this.showTeamStorylines();
+                this.showTeamStoryboard();
                 this.selectedOption = 'team';
                 break;
         }
-        this.originalStorylines = [...this.storylines];
+        this.originalScripts = [...this.scripts];
     }
 
-    submitCreateStorylines() {
-        if (this.StorylinesName === '') {
-            this.showWarnViaToast('创建失败', '分镜表名称不能为空');
-            return;
-        }
-        if (this.StorylinesDescription === '') {
-            this.StorylinesDescription = undefined;
-        }
-        if (this.Cover === '') {
-            this.Cover = undefined;
-        }
-        fetch('http://127.0.0.1:5000/api/storylines/user/create', {
+    restoreStoryboard(id: any) {
+        fetch('http://127.0.0.1:5000/api/storyline/user/restore', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             },
-            body: JSON.stringify({
-                StorylinesName: this.StorylinesName,
-                StorylinesDescription: this.StorylinesDescription,
-                Cover: this.Cover
-            })
-        }).then(response => response.json()).then(data => {
-            this.displayStorylinesDialog = false;
-            if (data.status === 'success') {
-                this.showSuccessViaToast('完成创建', '分镜表创建成功');
-                this.showAllStorylines();
-            } else {
-                this.showErrorViaToast('创建失败', data.message);
-            }
-        }).catch((error) => {
-            this.showErrorViaToast('创建失败', '网络错误');
-        });
-    }
-
-    deleteStorylines(id: any) {
-        fetch('http://127.0.0.1:5000/api/storylines/user/delete', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({ StorylinesId: id })
+            body: JSON.stringify({ StorylineId: id })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '成功删除分镜表');
-                this.showAllStorylines();
+                this.showSuccessViaToast('成功', '成功恢复分镜表');
+                this.showAllStoryboard();
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
