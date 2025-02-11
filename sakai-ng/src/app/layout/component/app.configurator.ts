@@ -77,7 +77,7 @@ declare type SurfacesType = {
                 </div>
             </div>
             <div *ngIf="showMenuModeButton() && isInPortal()" class="flex flex-col gap-2">
-                <span class="text-sm text-muted-color font-semibold">侧边栏模式（门户网页下不可用）</span>
+                <span class="text-sm text-muted-color font-semibold">侧边栏模式</span>
                 <p-selectbutton [ngModel]="menuMode()" (ngModelChange)="onMenuModeChange($event)"
                                 [options]="menuModeOptions" [allowEmpty]="false" size="small"></p-selectbutton>
             </div>
