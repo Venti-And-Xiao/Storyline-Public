@@ -94,15 +94,17 @@ def list_script():
     elif type == 'team' and teamId is not None and status == 'doing':
         resultSet = sql.executeQuery(
             "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
-            "from script_team, Script"
+            "from script_team, Script, teams "
             "where script_team.ScriptId = Script.ScriptId "
+            "and script_team.teamId = teams.teamId "
             "and script_team.teamId = " + str(teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 0"
         )
     elif type == 'team' and teamId is not None and status == 'done':
         resultSet = sql.executeQuery(
             "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
-            "from script_team, Script"
+            "from script_team, Script, teams "
             "where script_team.ScriptId = Script.ScriptId "
+            "and script_team.teamId = teams.teamId "
             "and script_team.teamId = " + str(teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 1"
         )
     else:

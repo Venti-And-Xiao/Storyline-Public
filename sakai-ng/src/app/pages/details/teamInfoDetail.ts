@@ -639,7 +639,7 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                                       (click)="addStorylineWindowDisplay = true"></p-button>
                             <p-selectbutton [(ngModel)]="selectedOptionCreateStoryline"
                                             [options]="TheOptions"
-                                            (onChange)="processSelectbuttonCreateScriptChange($event)"
+                                            (onChange)="processSelectbuttonCreateStorylineChange($event)"
                                             [allowEmpty]="false">
                             </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
@@ -774,7 +774,7 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                                       (click)="addStoryboardWindowDisplay = true"></p-button>
                             <p-selectbutton [(ngModel)]="selectedOptionCreateStoryboard"
                                             [options]="TheOptions"
-                                            (onChange)="processSelectbuttonCreateScriptChange($event)"
+                                            (onChange)="processSelectbuttonCreateStoryboardChange($event)"
                                             [allowEmpty]="false">
                             </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
@@ -1243,14 +1243,165 @@ export class teamInfoDetail implements OnInit {
         });
     }
 
+    loadScriptsStatusDoing() {
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadScriptsStatusDone() {
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStoryboards() {
+        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStoryboardsStatusDoing() {
+        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=doing', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStoryboardsStatusDone() {
+        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=done', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStorylines() {
+        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storylines = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStorylinesStatusDoing() {
+        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=doing', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storylines = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStorylinesStatusDone() {
+        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=done', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storylines = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
     onTabChange($event: MouseEvent) {
         if (this.selectedTab === 7) {
             // todo: 跳转到团队设置页面
             window.location.href = '/teams/teamManagement?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
             this.loadTeamMembers();
+        } else if (this.selectedTab === 2) {
+            this.selectedOptionCreateStoryline = 'all';
+            this.loadStorylines();
         } else if (this.selectedTab === 3) {
+            this.selectedOptionCreateScript = 'all';
             this.loadScripts();
+        } else if (this.selectedTab === 4) {
+            this.selectedOptionCreateStoryboard = 'all';
+            this.loadStoryboards();
         } else if (this.selectedTab === 0) {
             fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
                 method: 'GET',
@@ -1444,7 +1595,13 @@ export class teamInfoDetail implements OnInit {
                 this.showSuccessViaToast('成功', '创建剧本成功');
                 this.addScriptWindowDisplay = false;
                 timeout(50);
-                this.loadScripts();
+                if (this.selectedOptionCreateScript === 'all') {
+                    this.loadScripts();
+                } else if (this.selectedOptionCreateScript === 'doing') {
+                    this.loadScriptsStatusDoing();
+                } else if (this.selectedOptionCreateScript === 'done') {
+                    this.loadScriptsStatusDone();
+                }
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
@@ -1462,37 +1619,29 @@ export class teamInfoDetail implements OnInit {
         if ($event.value === 'all') {
             this.loadScripts();
         } else if ($event.value === 'doing') {
-            fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.scripts = data.data;
-                } else {
-                    this.showWarnViaToast('警告', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('失败', error);
-            });
+            this.loadScriptsStatusDoing();
         } else if ($event.value === 'done') {
-            fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.scripts = data.data;
-                } else {
-                    this.showWarnViaToast('警告', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('失败', error);
-            });
+            this.loadScriptsStatusDone();
+        }
+    }
+
+    processSelectbuttonCreateStoryboardChange($event: SelectButtonChangeEvent) {
+        if ($event.value === 'all') {
+            this.loadStoryboards();
+        } else if ($event.value === 'doing') {
+            this.loadStoryboardsStatusDoing();
+        } else if ($event.value === 'done') {
+            this.loadStoryboardsStatusDone();
+        }
+    }
+
+    processSelectbuttonCreateStorylineChange($event: SelectButtonChangeEvent) {
+        if ($event.value === 'all') {
+            this.loadStorylines();
+        } else if ($event.value === 'doing') {
+            this.loadStorylinesStatusDoing();
+        } else if ($event.value === 'done') {
+            this.loadStorylinesStatusDone();
         }
     }
 }

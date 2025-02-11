@@ -54,10 +54,12 @@ CORS(storyboardView, supports_credentials=True)
 def list_storyboard():
     cookies = request.headers.get('Cookies')
     type = request.args.get('type')
+    teamId = request.args.get('teamId')
+    status = request.args.get('status')
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    if type == 'all':
+    if type == 'all' and teamId is None and status is None:
         resultSet = sql.executeQuery(
             "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
             "from storyboard_personal, storyboard, users "
@@ -73,7 +75,7 @@ def list_storyboard():
                                                           "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
                 uid) + ") and isInTrashBin = 0"
         )
-    elif type == 'personal':
+    elif type == 'personal' and teamId is None and status is None:
         resultSet = sql.executeQuery(
             "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
             "from storyboard_personal, storyboard, users "
@@ -81,7 +83,7 @@ def list_storyboard():
             "and storyboard_personal.uid = users.uid "
             "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 0"
         )
-    elif type == 'team':
+    elif type == 'team' and teamId is None and status is None:
         resultSet = sql.executeQuery(
             "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
             "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
@@ -90,6 +92,31 @@ def list_storyboard():
             "and storyboard_team.teamId in ("
             "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 0"
         )
+    elif type == 'team' and teamId is not None:
+        resultSet = sql.executeQuery(
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+            "from storyboard_team, storyboard, teams "
+            "where storyboard_team.storyboardId = storyboard.storyboardId "
+            "and storyboard_team.teamId = teams.teamId "
+            "and storyboard_team.teamId = " + str(teamId) + " and isInTrashBin = 0"
+        )
+    elif type == 'team' and teamId is not None and status is not None:
+        if status == 'doing':
+            resultSet = sql.executeQuery(
+                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+                "from storyboard_team, storyboard, teams "
+                "where storyboard_team.storyboardId = storyboard.storyboardId "
+                "and storyboard_team.teamId = teams.teamId "
+                "and storyboard_team.teamId = " + str(teamId) + " and isInTrashBin = 0 and isFinished = 0"
+            )
+        elif status == 'done':
+            resultSet = sql.executeQuery(
+                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+                "from storyboard_team, storyboard, teams "
+                "where storyboard_team.storyboardId = storyboard.storyboardId "
+                "and storyboard_team.teamId = teams.teamId "
+                "and storyboard_team.teamId = " + str(teamId) + " and isInTrashBin = 0 and isFinished = 1"
+            )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
     res = []
