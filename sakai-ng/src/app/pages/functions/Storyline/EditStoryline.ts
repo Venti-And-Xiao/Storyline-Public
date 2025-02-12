@@ -89,11 +89,10 @@ export class EditStoryline implements OnInit {
             title: '流程图',
             target: graph,
             stencilGraphWidth: 200,
-            stencilGraphHeight: 180,
+            stencilGraphHeight: 400,
             collapsable: true,
             groups: [
-                { title: '基础流程图', name: 'group1' },
-                { title: '系统设计图', name: 'group2', graphHeight: 250, layoutOptions: { rowHeight: 70 } }
+                { title: '基础流程图', name: 'group1' }
             ],
             layoutOptions: { columns: 2, columnWidth: 80, rowHeight: 55 }
         });
@@ -130,7 +129,7 @@ export class EditStoryline implements OnInit {
             }
             return false;
         });
-        graph.bindKey(['meta+shift+z', 'ctrl+shift+z'], () => {
+        graph.bindKey(['meta+shift+z', 'ctrl+shift+z', 'ctrl+y'], () => {
             if (graph.canRedo()) {
                 graph.redo();
             }
@@ -146,7 +145,7 @@ export class EditStoryline implements OnInit {
         });
 
         // delete
-        graph.bindKey('backspace', () => {
+        graph.bindKey(['delete', 'backspace'], () => {
             const cells = graph.getSelectedCells();
             if (cells.length) {
                 graph.removeCells(cells);
@@ -250,7 +249,7 @@ export class EditStoryline implements OnInit {
             height: 36,
             attrs: {
                 body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 12, fill: '#262626' }
+                text: { fontSize: 14, fill: '#262626' }
             },
             ports: { ...ports },
             //支持文字编辑
@@ -290,8 +289,8 @@ export class EditStoryline implements OnInit {
 
         Graph.registerNode('custom-circle', {
             inherit: 'circle',
-            width: 45,
-            height: 45,
+            width: 50,
+            height: 50,
             attrs: {
                 body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
                 text: { fontSize: 12, fill: '#262626' }
@@ -316,129 +315,23 @@ export class EditStoryline implements OnInit {
             label: '开始',
             attrs: { body: { rx: 20, ry: 26 } }
         });
-        const r2 = graph.createNode({ shape: 'custom-rect', label: '过程' });
+        const r2 = graph.createNode({
+            shape: 'custom-polygon',
+            label: '关键点',
+            attrs: { body: { refPoints: '0,10 10,0 20,10 10,20' } }
+        });
         const r3 = graph.createNode({
             shape: 'custom-rect',
-            label: '可选过程',
+            label: '故事节点',
             attrs: { body: { rx: 6, ry: 6 } }
         });
         const r4 = graph.createNode({
-            shape: 'custom-polygon',
-            label: '决策',
-            attrs: { body: { refPoints: '0,10 10,0 20,10 10,20' } }
+            shape: 'custom-rect',
+            label: '结束',
+            attrs: { body: { rx: 20, ry: 25 } }
         });
-        const r5 = graph.createNode({
-            shape: 'custom-polygon',
-            label: '数据',
-            attrs: { body: { refPoints: '10,0 40,0 30,20 0,20' } }
-        });
-        const r6 = graph.createNode({ shape: 'custom-circle', label: '连接' });
 
-        stencil.load([r1, r2, r3, r4, r5, r6], 'group1');
-        //------------------------------------------文字编辑--------------------
-        //   const source = graph.addNode({
-        //     x: 180,
-        //     y: 60,
-        //     width: 100,
-        //     height: 40,
-        //     attrs: {
-        //       body: {
-        //         stroke: '#5F95FF',
-        //         fill: '#EFF4FF',
-        //         strokeWidth: 1
-        //       }
-        //     },
-        //     tools: [
-        //       {
-        //         name: 'node-editor',
-        //         args: {
-        //           attrs: {
-        //             backgroundColor: '#EFF4FF'
-        //           }
-        //         }
-        //       }
-        //     ]
-        //   })
-
-        //   const target = graph.addNode({
-        //     x: 320,
-        //     y: 250,
-        //     width: 100,
-        //     height: 40,
-        //     attrs: {
-        //       body: {
-        //         stroke: '#5F95FF',
-        //         fill: '#EFF4FF',
-        //         strokeWidth: 1
-        //       }
-        //     },
-        //     tools: [
-        //       {
-        //         name: 'node-editor',
-        //         args: {
-        //           attrs: {
-        //             backgroundColor: '#EFF4FF'
-        //           }
-        //         }
-        //       }
-        //     ]
-        //   })
-
-        //   graph.addEdge({
-        //     source,
-        //     target,
-        //     attrs: {
-        //       line: {
-        //         stroke: '#A2B1C3',
-        //         strokeWidth: 2
-        //       }
-        //     },
-        //     tools: [
-        //       {
-        //         name: 'edge-editor',
-        //         args: {
-        //           attrs: {
-        //             backgroundColor: '#fff'
-        //           }
-        //         }
-        //       }
-        //     ]
-        //   })
-        //-------------------------------------------------------
-        // 加载图像节点
-        const imageShapes = [
-            {
-                label: 'Client',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/687b6cb9-4b97-42a6-96d0-34b3099133ac.svg'
-            },
-            {
-                label: 'Http',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/dc1ced06-417d-466f-927b-b4a4d3265791.svg'
-            },
-            {
-                label: 'Api',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/c55d7ae1-8d20-4585-bd8f-ca23653a4489.svg'
-            },
-            {
-                label: 'Sql',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/6eb71764-18ed-4149-b868-53ad1542c405.svg'
-            },
-            {
-                label: 'Clound',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/c36fe7cb-dc24-4854-aeb5-88d8dc36d52e.svg'
-            },
-            {
-                label: 'Mq',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/2010ac9f-40e7-49d4-8c4a-4fcf2f83033b.svg'
-            }
-        ];
-
-        const imageNodes = imageShapes.map((item) =>
-            graph.createNode({})
-        );
-        //- `stencil.load()` 方法用于将自定义节点加载到 Stencil 中，用户可以从左侧拖拽这些节点到画布上。
-        stencil.load(imageNodes, 'group2');
-
+        stencil.load([r1, r2, r3, r4], 'group1');
         // 添加 CSS 样式
         //- 使用 `insertCss()` 动态添加了样式，使得画布、工具栏以及选择框等元素的样式更加统一。
         insertCss(`
