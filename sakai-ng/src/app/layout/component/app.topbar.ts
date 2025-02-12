@@ -107,6 +107,15 @@ export class AppTopbar implements AfterViewInit, OnInit {
     isTheMoreMenuShown = false;
 
     ngOnInit() {
+        const width = window.innerWidth;
+        if (width < 1136) {
+            this.isTheMoreMenuShown = true;
+            if (this.isTheMoreMenuShown) {
+                this.closeMoreMenu();
+            }
+        } else {
+            this.isTheMoreMenuShown = true;
+        }
     }
 
     @HostListener('window:resize', ['$event'])
