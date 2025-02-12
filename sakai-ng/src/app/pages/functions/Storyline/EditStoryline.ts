@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Graph, Shape } from '@antv/x6';
+import { Cell, Graph, Shape } from '@antv/x6';
 import { Transform } from '@antv/x6-plugin-transform';
 import { Selection } from '@antv/x6-plugin-selection';
 import { History } from '@antv/x6-plugin-history';
@@ -8,22 +8,86 @@ import { Keyboard } from '@antv/x6-plugin-keyboard';
 import { Snapline } from '@antv/x6-plugin-snapline';
 import { Stencil } from '@antv/x6-plugin-stencil';
 import insertCss from 'insert-css';
+import { MessageServiceForComponent } from '../../service/sendMessage';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
     selector: 'app-edit-storyline',
     standalone: true,
-    imports: [],
+    imports: [
+        ToastModule
+    ],
     template: `
+        <p-toast />
         <div class="card flex gap-4" style="min-width: 400px; min-height: 600px;">
             <div id="container">
                 <div id="graph-container" style="width: 32em; height: 32em;"></div>
                 <div id="stencil"></div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class EditStoryline implements OnInit {
+    private message: string;
+
+    dataNeedSave: { cells: Cell.Properties[] } = { cells: [] };
+    private storylineId: any;
+    private type: any;
+
+    constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     ngOnInit() {
+        this.route.queryParams.subscribe(params => {
+            this.storylineId = params['storylineId'];
+            this.type = params['type'];         // 个人故事线或者团队故事线
+        });
+        this.messageService.currentMessage.subscribe(message => {
+            this.message = message;
+            console.log('EditStoryline: ' + this.message);
+            this.dataNeedSave = graph.toJSON();
+            let data = JSON.stringify(this.dataNeedSave);
+            console.log(data);
+            fetch('http://127.0.0.1:5000/api/storyline/save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    storylineId: this.storylineId,
+                    StorylineType: this.type,
+                    data: data
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '保存成功');
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                this.showErrorViaToast('失败', error);
+            });
+        });
         const graph = new Graph({
             container: document.getElementById('graph-container'),
             grid: true,

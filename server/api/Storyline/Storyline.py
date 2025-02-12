@@ -31,14 +31,14 @@ CORS(storylineView, supports_credentials=True)
 
 def verifyUserLogin(cookies):
     if cookies is None or len(cookies) == 0:
-        return False
+        return False, None
     token = dict([i.split('=') for i in cookies.split('; ')])['token']
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
         return True, resultSet[0][0]
     else:
-        return False
+        return False, None
 
 
 @storylineView.route('/api/storyline/list', methods=['GET'])
@@ -234,4 +234,35 @@ def storyline_user_restore():
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     sql.executeUpdate(
         "update Storyline set isInTrashBin = 0 where StorylineId = " + str(storyline_id))
+    return jsonify({'status': 'success'})
+
+
+@storylineView.route('/api/storyline/save', methods=['POST'])
+def save_storyline():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyline_id = data.get('StorylineId')
+    storyline_type = data.get('StorylineType')
+    data = data.get('data')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    if storyline_type == 'personal':
+        resultSet = sql.executeQuery(
+            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+        sql.executeUpdate(
+            "update Storyline set data = '" + data + "' where StorylineId = " + str(storyline_id))
+    elif storyline_type == 'team':
+        resultSet = sql.executeQuery(
+            "select 1 from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
+                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+                uid))
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        sql.executeUpdate(
+            "update Storyline set data = '" + data + "' where StorylineId = " + str(storyline_id))
+    else:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
     return jsonify({'status': 'success'})

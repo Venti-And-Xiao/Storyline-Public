@@ -7,6 +7,7 @@ import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { Button } from 'primeng/button';
+import { MessageServiceForComponent } from '../../../pages/service/sendMessage';
 
 @Component({
     selector: 'app-Storyline-menu',
@@ -41,7 +42,7 @@ export class AppMenuForEditStoryline implements OnInit {
     storylineInfo: string = '';
     storylineId: string | null = null;
 
-    constructor(private route: ActivatedRoute) {
+    constructor(private route: ActivatedRoute, private messageService: MessageServiceForComponent) {
     }
 
     ngOnInit() {
@@ -77,10 +78,18 @@ export class AppMenuForEditStoryline implements OnInit {
                         routerLink: ['/functions/ViewStoryline'],
                         queryParams: { id: this.storylineId }
                     },
-                    { label: '保存故事线', icon: 'pi pi-fw pi-save' },
+                    {
+                        label: '保存故事线',
+                        icon: 'pi pi-fw pi-save',
+                        command: (event) => this.sendSaveStorylineMessage()
+                    },
                     { label: '删除故事线', icon: 'pi pi-fw pi-trash' }
                 ]
             }
         ];
+    }
+
+    sendSaveStorylineMessage() {
+        this.messageService.sendMessage('Save Storyline');
     }
 }
