@@ -44,7 +44,9 @@ import { LayoutService } from '../../service/layout.service';
                     <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
                 </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                <span class="underline-animation bettweenText-baseAndText-lg">人员招募</span>
+                <a routerLink="/portal/staffacquisition">
+                    <span class="underline-animation bettweenText-baseAndText-lg">人员招募</span>
+                </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <span class="underline-animation bettweenText-baseAndText-lg">道具转售</span>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;

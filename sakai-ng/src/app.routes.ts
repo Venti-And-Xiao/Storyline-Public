@@ -24,6 +24,8 @@ import { UserVerify } from './app/pages/auth/userVerify';
 import { TeamList } from './app/pages/team/teamList';
 import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
 import { teamManagement } from './app/pages/team/teamManage';
+import { Staffacquisition } from './app/pages/staffacquisition/staffacquisition';
+import { AppRecruit } from './app/pages/staffacquisition/recruitAndAccept/recruit'
 
 export const appRoutes: Routes = [
     {
@@ -64,7 +66,14 @@ export const appRoutes: Routes = [
         component: AppLayoutOnlyAppTopbar,      // AppLayout 包含了 AppTopbar
         children: [
             { path: '', component: Portal },
-            { path: 'search', component: Search }
+            { path: 'search', component: Search },
+            { path: 'staffacquisition',
+                component: Staffacquisition,
+                children:[
+                    {path: 'recruit', component: AppRecruit},
+                    {path: '', component: AppRecruit},
+                    //{path: 'accept', component: }
+                ]}
         ]
     },
     // {

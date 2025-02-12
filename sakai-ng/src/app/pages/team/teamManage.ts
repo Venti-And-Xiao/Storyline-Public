@@ -13,6 +13,7 @@ import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TalintsDemand} from '../service/talentsdemand.service'
 
 @Component({
     selector: 'app-team-management',
@@ -118,7 +119,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                 </p-tabs>
                 <div style="padding-top: 2rem;"></div>
                 <div class="flex flex-col w-full items-center">
-
                     <div *ngIf="selectedTab === 1" class="w-full">
                         <p-table
                             #dt1
@@ -246,63 +246,92 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                     </div>
 
                     <div *ngIf="selectedTab === 2" class="w-full">
-                        <div class="flex w-full gap-4 items-center">
-                            <div></div>
-                            <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
-                            <p-iconfield iconPosition="left" class="ml-auto">
-                                <p-inputicon>
-                                    <i class="pi pi-search"></i>
-                                </p-inputicon>
-                                <input pInputText type="text" (input)="onGlobalFilterStorylines($event)"
-                                       placeholder="Search keyword" />
-                            </p-iconfield>
-                        </div>
-                        <div style="height: 10px"></div>
-                        <div class="flex w-full gap-4 items-center">
-                            <div *ngIf="storylines.length === 0"></div>
-                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true"
-                                        [class]="'w-full h-full'">
-                                <ng-template #list let-items>
-                                    <div class="flex flex-col">
-                                        <div *ngFor="let item of items; let i = index">
-                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
-                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
-                                                <div class="md:w-40 relative">
-                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
-                                                         src="{{ item.image }}"
-                                                         [alt]="item.name" />
-                                                </div>
-                                                <div
-                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
-                                                    <div
-                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
-                                                        <div>
-                                            <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="flex flex-col md:items-end gap-8">
-                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
-                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                                      severity="primary"
-                                                                      [routerLink]="['/functions/editStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
-                                                            <p-button icon=" pi pi-eye
-                                            " severity="info" styleClass="h-full"
-                                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
-                                                            <p-button icon="pi pi-cog" styleClass="h-full"
-                                                                      severity="warn"></p-button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
+                        <p-table
+                            #dt1
+                            [value]="talintsdemand1"
+                            dataKey="id"
+                            [rows]="10"
+                            [loading]="loading"
+                            [rowHover]="true"
+                            [showGridlines]="true"
+                            [paginator]="true"
+                            [globalFilterFields]="['talintsdemand1.position']"
+                            responsiveLayout="scroll"
+                        >
+                            <ng-template #caption>
+                                <div style="padding-top: 2px;"></div>
+                                <div class="flex justify-between items-center flex-column sm:flex-row">
+                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                            (click)="clear(dt1)"></button>
+                                    <div style="padding-left: 0.5rem;"></div>
+                                    <p-iconfield iconPosition="left" class="ml-auto">
+                                        <p-inputicon>
+                                            <i class="pi pi-search"></i>
+                                        </p-inputicon>
+                                        <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
+                                               placeholder="请输入职位" />
+                                    </p-iconfield>
+                                </div>
+                            </ng-template>
+                            <ng-template #header>
+                                <tr>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            招募职位
                                         </div>
-                                    </div>
-                                </ng-template>
-                            </p-dataview>
-                        </div>
+                                    </th>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            需要人数
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6em">
+                                        <div class="flex justify-between items-center">
+                                            薪资
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            薪资计算方式
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10rem">
+                                        <div class="flex justify-between items-center">
+                                            需求
+                                        </div>
+                                    </th>
+                                </tr>
+                            </ng-template>
+                            <ng-template #body let-talintsdemand1>
+                                <tr>
+                                    <td>
+                                        {{ talintsdemand1.position }}
+                                    </td>
+                                    <td>
+                                        {{ talintsdemand1.SurplusNumber }}
+                                    </td>
+                                    <td>
+                                        {{ talintsdemand1.salary }}
+                                    </td>
+                                    <td>
+                                        {{ talintsdemand1.MeansOfPayments }}
+                                    </td>
+                                    <td>
+                                        {{ talintsdemand1.RequirementDescription }}
+                                    </td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage>
+                                <tr>
+                                    <td colspan="8">No demand found.</td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #loadingbody>
+                                <tr>
+                                    <td colspan="8">Loading demand data. Please wait.</td>
+                                </tr>
+                            </ng-template>
+                        </p-table>
                     </div>
 
                     <div *ngIf="selectedTab === 3" class="w-full">
@@ -410,8 +439,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
                                                                       [queryParams]="{id: item.id}"></p-button>
-                                                            <p-button icon=" pi pi-eye
-                                                " severity="info" styleClass="h-full"
+                                                            <p-button icon=" pi pi-eye" severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryline']"
                                                                       [queryParams]="{id: item.id}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
@@ -570,6 +598,7 @@ export class teamManagement implements OnInit {
     selectedTab = 1;
 
     customers1: Customer[] = [];
+    talintsdemand1: TalintsDemand[] = [];
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
@@ -629,6 +658,19 @@ export class teamManagement implements OnInit {
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
                     this.customers1 = data.data;
+                }
+            });
+        }
+        else if (this.selectedTab === 2) {
+            fetch('http://127.0.0.1:5000/api/team/talentsdemand?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.talintsdemand1 = data.data;
                 }
             });
         }

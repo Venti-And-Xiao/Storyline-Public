@@ -13,6 +13,7 @@ import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TalintsDemand} from '../service/talentsdemand.service'
 
 @Component({
     selector: 'app-team-info-detail',
@@ -716,31 +717,28 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                     <div *ngIf="selectedTab === 5" class="w-full">
                         <p-table
                             #dt1
-                            [value]="customers1"
+                            [value]="talintsdemand1"
                             dataKey="id"
                             [rows]="10"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
                             [paginator]="true"
-                            [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
+                            [globalFilterFields]="['talintsdemand1.position']"
                             responsiveLayout="scroll"
                         >
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2" icon="pi pi-plus"
                                             (click)="clear(dt1)"></button>
                                     <div style="padding-left: 0.5rem;"></div>
-                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2"
-                                            icon="pi pi-filter-slash"
-                                            (click)="clear(dt1)"></button>
                                     <p-iconfield iconPosition="left" class="ml-auto">
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
                                         <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
-                                               placeholder="请输入姓名或职务" />
+                                               placeholder="请输入职位" />
                                     </p-iconfield>
                                 </div>
                             </ng-template>
@@ -748,80 +746,58 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
                                 <tr>
                                     <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            UID
+                                            招募职位
                                         </div>
                                     </th>
                                     <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            用户名
+                                            需要人数
                                         </div>
                                     </th>
-                                    <th style="min-width: 8em">
+                                    <th style="min-width: 6em">
                                         <div class="flex justify-between items-center">
-                                            姓名
+                                            薪资
                                         </div>
                                     </th>
-                                    <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            电话号码
+                                            薪资计算方式
                                         </div>
                                     </th>
-                                    <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
-                                            微信号
-                                        </div>
-                                    </th>
-                                    <th style="min-width: 8rem">
-                                        <div class="flex justify-between items-center">
-                                            职务
-                                        </div>
-                                    </th>
-                                    <th style="min-width: 4rem">
-                                        <div class="flex justify-between items-center">
-                                            是否实名认证
-                                        </div>
-                                    </th>
-                                    <th style="min-width: 2rem">
-                                        <div class="flex justify-between items-center">
-                                            操作
+                                            需求
                                         </div>
                                     </th>
                                 </tr>
                             </ng-template>
-                            <ng-template #body let-customer>
+                            <ng-template #body let-talintsdemand1>
                                 <tr>
                                     <td>
-                                        {{ customer.uid }}
+                                        {{ talintsdemand1.position }}
                                     </td>
                                     <td>
-                                        {{ customer.username }}
+                                        {{ talintsdemand1.SurplusNumber }}
                                     </td>
                                     <td>
-                                        {{ customer.name }}
+                                        {{ talintsdemand1.salary }}
                                     </td>
                                     <td>
-                                        {{ customer.phone }}
+                                        {{ talintsdemand1.MeansOfPayments }}
                                     </td>
                                     <td>
-                                        {{ customer.Wechat }}
-                                    </td>
-                                    <td>
-                                        {{ customer.permission }}
-                                    </td>
-                                    <td>
-                                        <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
-                                               styleClass="dark:!bg-surface-900" />
+                                        {{ talintsdemand1.RequirementDescription }}
                                     </td>
                                 </tr>
                             </ng-template>
                             <ng-template #emptymessage>
                                 <tr>
-                                    <td colspan="8">No customers found.</td>
+                                    <td colspan="8">No demand found.</td>
                                 </tr>
                             </ng-template>
                             <ng-template #loadingbody>
                                 <tr>
-                                    <td colspan="8">Loading customers data. Please wait.</td>
+                                    <td colspan="8">Loading demand data. Please wait.</td>
                                 </tr>
                             </ng-template>
                         </p-table>
@@ -970,6 +946,7 @@ export class teamInfoDetail implements OnInit {
     selectedTab = 0;
 
     customers1: Customer[] = [];
+    talintsdemand1: TalintsDemand[] = [];
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
@@ -1042,6 +1019,19 @@ export class teamInfoDetail implements OnInit {
                 if (data.status === 'success') {
                     this.data = data.data;
                     console.log(this.data);
+                }
+            });
+        }
+        else if (this.selectedTab === 5) {
+            fetch('http://127.0.0.1:5000/api/team/talentsdemand?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.talintsdemand1 = data.data;
                 }
             });
         }
