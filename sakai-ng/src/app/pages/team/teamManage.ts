@@ -13,7 +13,7 @@ import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { TalintsDemand} from '../service/talentsdemand.service'
+import { TalentsDemand} from '../service/talentsdemand.service'
 
 @Component({
     selector: 'app-team-management',
@@ -248,19 +248,22 @@ import { TalintsDemand} from '../service/talentsdemand.service'
                     <div *ngIf="selectedTab === 2" class="w-full">
                         <p-table
                             #dt1
-                            [value]="talintsdemand1"
+                            [value]="talentsdemand1"
                             dataKey="id"
                             [rows]="10"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
                             [paginator]="true"
-                            [globalFilterFields]="['talintsdemand1.position']"
+                            [globalFilterFields]="['position']"
                             responsiveLayout="scroll"
                         >
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
+                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
+                                            (click)="clear(dt1)"></button>
+                                    <div style="padding-left: 0.5rem;"></div>
                                     <button pButton label="清空搜索框" class="p-button-outlined mb-2" icon="pi pi-plus"
                                             (click)="clear(dt1)"></button>
                                     <div style="padding-left: 0.5rem;"></div>
@@ -300,24 +303,38 @@ import { TalintsDemand} from '../service/talentsdemand.service'
                                             需求
                                         </div>
                                     </th>
+                                    <th style="min-width: 2rem">
+                                        <div class="flex justify-between items-center">
+                                            操作
+                                        </div>
+                                    </th>
                                 </tr>
                             </ng-template>
-                            <ng-template #body let-talintsdemand1>
+                            <ng-template #body let-talentsdemand1>
                                 <tr>
                                     <td>
-                                        {{ talintsdemand1.position }}
+                                        {{ talentsdemand1.position }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.SurplusNumber }}
+                                        {{ talentsdemand1.SurplusNumber }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.salary }}
+                                        {{ talentsdemand1.salary }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.MeansOfPayments }}
+                                        {{ talentsdemand1.MeansOfPayments }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.RequirementDescription }}
+                                        {{ talentsdemand1.RequirementDescription }}
+                                    </td>
+                                    <td>
+                                        <div class="flex gap-2">
+                                            <!-- -->
+                                            <p-button icon="pi pi-pencil" styleClass="h-full"
+                                                      severity="primary" [outlined]="true"
+                                                      [routerLink]="['/teams/editUser']"
+                                                      [queryParams]="{userId: talentsdemand1.id}"></p-button>
+                                        </div>
                                     </td>
                                 </tr>
                             </ng-template>
@@ -598,7 +615,7 @@ export class teamManagement implements OnInit {
     selectedTab = 1;
 
     customers1: Customer[] = [];
-    talintsdemand1: TalintsDemand[] = [];
+    talentsdemand1: TalentsDemand[] = [];
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
@@ -662,7 +679,7 @@ export class teamManagement implements OnInit {
             });
         }
         else if (this.selectedTab === 2) {
-            fetch('http://127.0.0.1:5000/api/team/talentsdemand?teamId=' + this.teamId, {
+            fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -670,7 +687,7 @@ export class teamManagement implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.talintsdemand1 = data.data;
+                    this.talentsdemand1 = data.data;
                 }
             });
         }

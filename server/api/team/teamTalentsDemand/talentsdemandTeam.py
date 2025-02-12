@@ -17,7 +17,7 @@ talentsdemand = Blueprint('talentsdemand', __name__, template_folder='templates'
 CORS(talentsdemand, supports_credentials=True)
 
 
-@talentsdemand.route('/api/team/talentsdemand', methods=['GET'])
+@talentsdemand.route('/api/team/talentsdemand_Team', methods=['GET'])
 def talentsdemand_team():
     res = {}
     Cookies = request.headers.get('Cookies')
@@ -36,32 +36,35 @@ def talentsdemand_team():
     else:
         teamId = int(teamId)
     resultSet = sql.executeQuery(
-        "select position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,teamId from PersonnelDemandInformation where PersonnelDemandInformation.teamId = " + str(
+        "select PersonnelDemandInformationId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,teamId from PersonnelDemandInformation where PersonnelDemandInformation.teamId = " + str(
             teamId))
     res1 = []
     for i in resultSet:
         if i[4] == 1:
             res1.append({
-                'position' : i[0],
-                'SurplusNumber' : i[1],
-                'RequirementDescription' : i[2],
-                'salary' : i[3],
+                'id' : i[0],
+                'position' : i[1],
+                'SurplusNumber' : i[2],
+                'RequirementDescription' : i[3],
+                'salary' : i[4],
                 'MeansOfPayments' : '元/天'
             })
         elif i[4] == 2:
             res1.append({
-                'position' : i[0],
-                'SurplusNumber' : i[1],
-                'RequirementDescription' : i[2],
-                'salary' : i[3],
+                'id' : i[0],
+                'position' : i[1],
+                'SurplusNumber' : i[2],
+                'RequirementDescription' : i[3],
+                'salary' : i[4],
                 'MeansOfPayments' : '元/部'
             })
         else:
             res1.append({
-                'position' : i[0],
-                'SurplusNumber' : i[1],
-                'RequirementDescription' : i[2],
-                'salary' : i[3],
+                'id' : i[0],
+                'position' : i[1],
+                'SurplusNumber' : i[2],
+                'RequirementDescription' : i[3],
+                'salary' : i[4],
                 'MeansOfPayments' : ''
             })
     return {'status': 'success', 'data': res1}

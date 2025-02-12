@@ -13,7 +13,7 @@ import { Tag } from 'primeng/tag';
 import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { TalintsDemand} from '../service/talentsdemand.service'
+import { TalentsDemand} from '../service/talentsdemand.service'
 
 @Component({
     selector: 'app-team-info-detail',
@@ -717,14 +717,14 @@ import { TalintsDemand} from '../service/talentsdemand.service'
                     <div *ngIf="selectedTab === 5" class="w-full">
                         <p-table
                             #dt1
-                            [value]="talintsdemand1"
+                            [value]="talentsdemand1"
                             dataKey="id"
                             [rows]="10"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
                             [paginator]="true"
-                            [globalFilterFields]="['talintsdemand1.position']"
+                            [globalFilterFields]="['position']"
                             responsiveLayout="scroll"
                         >
                             <ng-template #caption>
@@ -771,22 +771,22 @@ import { TalintsDemand} from '../service/talentsdemand.service'
                                     </th>
                                 </tr>
                             </ng-template>
-                            <ng-template #body let-talintsdemand1>
+                            <ng-template #body let-talentsdemand1>
                                 <tr>
                                     <td>
-                                        {{ talintsdemand1.position }}
+                                        {{ talentsdemand1.position }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.SurplusNumber }}
+                                        {{ talentsdemand1.SurplusNumber }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.salary }}
+                                        {{ talentsdemand1.salary }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.MeansOfPayments }}
+                                        {{ talentsdemand1.MeansOfPayments }}
                                     </td>
                                     <td>
-                                        {{ talintsdemand1.RequirementDescription }}
+                                        {{ talentsdemand1.RequirementDescription }}
                                     </td>
                                 </tr>
                             </ng-template>
@@ -946,7 +946,7 @@ export class teamInfoDetail implements OnInit {
     selectedTab = 0;
 
     customers1: Customer[] = [];
-    talintsdemand1: TalintsDemand[] = [];
+    talentsdemand1: TalentsDemand[] = [];
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
@@ -1023,7 +1023,7 @@ export class teamInfoDetail implements OnInit {
             });
         }
         else if (this.selectedTab === 5) {
-            fetch('http://127.0.0.1:5000/api/team/talentsdemand?teamId=' + this.teamId, {
+            fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1031,7 +1031,7 @@ export class teamInfoDetail implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.talintsdemand1 = data.data;
+                    this.talentsdemand1 = data.data;
                 }
             });
         }

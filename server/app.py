@@ -17,6 +17,7 @@ from server.api.team.teamList import teamList
 from server.api.team.teamMember.OpApi import teamMemberOpApi
 from server.api.team.teamMember.teamMember import teamMember
 from server.api.team.teamTalentsDemand.talentsdemandTeam import talentsdemand
+from server.api.team.teamTalentsDemand.talentsdemand import talentsdemand2
 from server.api.userRole.OpApi import userRoleOpApi
 from server.config import db_config, db
 
@@ -34,6 +35,7 @@ app.register_blueprint(teamList)
 app.register_blueprint(overviewTeam)
 app.register_blueprint(teamMember)
 app.register_blueprint(talentsdemand)
+app.register_blueprint(talentsdemand2)
 
 CORS(app, supports_credentials=True)
 

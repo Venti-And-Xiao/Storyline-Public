@@ -1,4 +1,4 @@
-export interface TalintsDemand {
+export interface TalentsDemand {
     id?: number;
     position?: string;
     SurplusNumber?: number;
