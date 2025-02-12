@@ -86,13 +86,13 @@ export class EditStoryline implements OnInit {
         // 初始化 stencil
         //- `Stencil` 是用于提供左侧工具栏的组件，用户可以从工具栏中拖拽图形到画布中。支持基本图形和系统设计图的两类分组
         const stencil = new Stencil({
-            title: '流程图',
+            title: '故事线',
             target: graph,
             stencilGraphWidth: 200,
             stencilGraphHeight: 400,
             collapsable: true,
             groups: [
-                { title: '基础流程图', name: 'group1' }
+                { title: '基础组件', name: 'group1' }
             ],
             layoutOptions: { columns: 2, columnWidth: 80, rowHeight: 55 }
         });
