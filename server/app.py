@@ -1,4 +1,6 @@
 import multiprocessing
+import os
+import sys
 import time
 from datetime import datetime
 
@@ -6,6 +8,9 @@ import pytz
 from flask import Flask
 from flask_caching import Cache
 from flask_cors import CORS
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BASE_DIR)
 
 from server import SQL
 from server.api.Script.Script import scriptView
@@ -19,7 +24,7 @@ from server.api.team.teamInfo import teamInfo
 from server.api.team.teamList import teamList
 from server.api.team.teamMember import teamMember
 from server.api.userRole.OpApi import userRoleOpApi
-from server.config import db_config, db
+from server.config import db_config, db, timezone
 
 sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
@@ -49,19 +54,17 @@ def run():
 def removeExpiringToken():
     while True:
         # 将现在的时间转化为UTC格式
-        # Get the current time in UTC
         utc_now = datetime.now(pytz.utc)
-        # Convert the current time to the East 8th time zone (UTC+8)
-        east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
-        print(east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
+        curentTime = utc_now.astimezone(pytz.timezone(timezone))
+        print(curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         sql.executeUpdate(
-            "delete from OnlineUser where expireTime < '" + east_8_time.strftime('%Y-%m-%d %H:%M:%S') + "'")
-        print('delete from OnlineUser where expireTime < ' + east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
+            "delete from OnlineUser where expireTime < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
+        print('delete from OnlineUser where expireTime < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         time.sleep(60)
 
 
 if __name__ == '__main__':
-    p1 = multiprocessing.Process(target=run)
     p2 = multiprocessing.Process(target=removeExpiringToken)
-    p1.start()
+    p1 = multiprocessing.Process(target=run)
     p2.start()
+    p1.start()
