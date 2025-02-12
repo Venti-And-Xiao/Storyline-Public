@@ -1,17 +1,10 @@
-import { Tab, TabList, Tabs } from 'primeng/tabs';
-import { Badge } from 'primeng/badge';
-import { CurrencyPipe, DatePipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Button, ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { ProgressBar } from 'primeng/progressbar';
 import { Table, TableModule } from 'primeng/table';
-import { Tag } from 'primeng/tag';
-import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink,RouterModule } from '@angular/router';
-import { MenuItem } from 'primeng/api';
 import { Component, OnInit,AfterViewInit, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Customer, Representative } from '../../service/customer.service';
@@ -22,28 +15,14 @@ import { TalentsDemand} from '../../service/talentsdemand.service'
     selector: 'app-recruit',
     standalone: true,
     imports: [
-        TabList,
-        Tabs,
-        Tab,
-        Badge,
-        NgIf,
         FormsModule,
         ButtonDirective,
-        CurrencyPipe,
-        DatePipe,
         IconField,
         InputIcon,
         InputText,
-        ProgressBar,
         TableModule,
-        Tag,
-        Button,
-        DataView,
-        NgForOf,
-        RouterLink,
         CommonModule,
         RouterModule,
-        NgClass,
     ],
     template: `<div class="card">
                     <div class="w-full">
