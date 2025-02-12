@@ -1,5 +1,10 @@
 import hashlib
+import random
+import os
+import smtplib
 from datetime import datetime, timedelta
+from email.mime.text import MIMEText
+from email.utils import formataddr
 
 import pymysql
 import pytz
@@ -12,6 +17,14 @@ from server.config import timezone, webmaster
 utc_now = datetime.now(pytz.utc)
 
 currentTime = utc_now.astimezone(pytz.timezone(timezone))
+
+mail_host = os.getenv('STORYLINE_SMTP_HOST')  # 设置服务器
+mail_user = os.getenv('STORYLINE_SMTP_USER')  # 用户名
+mail_pass = os.getenv('STORYLINE_SMTP_PASSWORD')  # 口令
+smtpObj = None
+if mail_host and mail_user and mail_pass:
+    smtpObj = smtplib.SMTP(mail_host, 25)
+    smtpObj.login(mail_user, mail_pass)
 
 
 def calculate_md5(input_string):
@@ -614,3 +627,87 @@ def uploadAvatar():
         return jsonify({'status': 'failed', 'message': '未登录'})
     files = request.files.getlist('avatar[]')
     print(file)
+
+
+@user.route('/api/user/forgetPassword/getRecoverycode', methods=['POST'])
+def forgetPassword():
+    data = request.get_json()
+    if smtpObj is None:
+        return jsonify({'status': 'failed', 'message': '邮件服务未配置'})
+    sender = mail_user
+    email = data.get('email')
+    recoverCode = str(random.randint(100000, 999999))
+    if email is None:
+        return jsonify({'status': 'failed', 'message': '邮箱不能为空'})
+    elif email.find('@') == -1:
+        return jsonify({'status': 'failed', 'message': '邮箱格式错误'})
+    resultSet = sql.executeQuery("select name from users where email = '" + email + "'")
+    ToSomeOne = resultSet[0][0]
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '没有与之关联的账号'})
+    else:
+        try:
+            msg = MIMEText('您的验证码是：' + recoverCode, 'plain', 'utf-8')
+            msg['From'] = formataddr(('Storyline网站', sender))  # 发件人昵称和邮箱
+            msg['To'] = formataddr((ToSomeOne, email))  # 收件人昵称和邮箱
+            msg['Subject'] = 'Storyline网站密码找回'  # 邮件标题
+            smtpObj.sendmail(sender, email, msg.as_string())
+        except smtplib.SMTPException as e:
+            print(e)
+            return jsonify({'status': 'failed', 'message': '发送失败'})
+        expireDate = currentTime + timedelta(minutes=10)
+        sql.executeUpdate(
+            "insert into recoverCode (email, code, expireDate) values ('" + email + "', '" + recoverCode + "' , '" + expireDate.strftime(
+                '%Y-%m-%d %H:%M:%S') + "')")
+        return jsonify({'status': 'success', 'message': '发送成功'})
+
+
+@user.route('/api/user/forgetPassword/verifyRecoverycode', methods=['POST'])
+def verifyRecoverycode():
+    data = request.get_json()
+    email = data.get('email')
+    code = data.get('code')
+    resultSet = sql.executeQuery("select code, expireDate from recoverCode where email = '" + email + "'")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '没有这个邮箱的验证码'})
+    res = []
+    for i in resultSet:
+        res.append(i[0])
+    if code not in res:
+        return jsonify({'status': 'failed', 'message': '验证码错误'})
+    elif str(currentTime.strftime('%Y-%m-%d %H:%M:%S')) > str(resultSet[0][1].strftime('%Y-%m-%d %H:%M:%S')):
+        sql.executeUpdate("delete from recoverCode where email = '" + email + "'")
+        return jsonify({'status': 'failed', 'message': '验证码已过期'})
+    else:
+        return jsonify({'status': 'success', 'message': '验证成功'})
+
+
+@user.route('/api/user/forgetPassword/resetPassword', methods=['POST'])
+def resetPassword():
+    data = request.get_json()
+    email = data.get('email')
+    code = data.get('code')
+    password = data.get('password')
+    passwordConfirm = data.get('passwordConfirm')
+    salt = data.get('token')
+    if password != passwordConfirm:
+        return jsonify({'status': 'failed', 'message': '两次密码不一致'})
+    resultSet = sql.executeQuery("select uid from users where email = '" + email + "'")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '没有这个邮箱的账号'})
+    else:
+        resultSet = sql.executeQuery("select code, expireDate from recoverCode where email = '" + email + "'")
+        res = []
+        for i in resultSet:
+            res.append(i[0])
+        if code not in res:
+            return jsonify({'status': 'failed', 'message': '诶！曲线救国的办法是不行的！'})
+        elif str(currentTime.strftime('%Y-%m-%d %H:%M:%S')) > str(resultSet[0][1].strftime('%Y-%m-%d %H:%M:%S')):
+            sql.executeUpdate("delete from recoverCode where email = '" + email + "'")
+            return jsonify({'status': 'failed', 'message': '快点呐！验证码都等到过期了！'})
+        else:
+
+            sql.executeUpdate(
+                "update users set password = '" + password + "', pwdSalt = '" + salt + "' where email = '" + email + "'")
+            sql.executeUpdate("delete from recoverCode where email = '" + email + "'")
+            return jsonify({'status': 'success', 'message': '重置成功'})

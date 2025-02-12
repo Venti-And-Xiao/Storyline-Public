@@ -74,7 +74,7 @@ import { MessageService } from 'primeng/api';
                                     <span><a routerLink="/auth/register"
                                              [queryParams]="{ referer: referer }">注册</a></span>
                                     &nbsp;
-                                    <span><a routerLink="/auth/access">忘记密码</a></span>
+                                    <span><a routerLink="/auth/forgetPassword">忘记密码</a></span>
                                 </span>
                             </div>
                             <button pButton type="button" label="登录" class="w-full" (click)="$emit('login')"></button>
@@ -183,7 +183,11 @@ export class Login implements AfterViewInit, OnInit {
                     document.cookie = 'token=' + data.token + '; path=/; max-age=' + 60 * 60 * 24 * 7;
                     document.cookie = 'username=' + username + '; path=/; max-age' + 60 * 60 * 24 * 7;
                     // 跳转到首页
-                    window.location.href = this.referer;
+                    if (this.referer.includes('login')) {
+                        window.location.href = '/portal';
+                    } else {
+                        window.location.href = this.referer;
+                    }
                 }
             } else {
                 // 登录失败
