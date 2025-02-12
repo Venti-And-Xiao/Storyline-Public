@@ -172,10 +172,14 @@ export class EditStoryline implements OnInit {
                 ports[i].style.visibility = show ? 'visible' : 'hidden';
             }
         };
-        graph.on('node:mouseenter', () => {
-            const container = document.getElementById('graph-container')!;
-            const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
-            showPorts(ports, true);
+        graph.on('cell:mouseenter', ({ cell }) => {
+            if (cell.isNode()) {
+                const container = document.getElementById('graph-container')!;
+                const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
+                showPorts(ports, true);
+            } else {
+                cell.addTools(['vertices', 'segments', 'button-remove']);
+            }
         });
         graph.on('node:mouseleave', () => {
             const container = document.getElementById('graph-container')!;
@@ -267,13 +271,13 @@ export class EditStoryline implements OnInit {
 
         Graph.registerNode('custom-polygon', {
             inherit: 'polygon',
-            width: 66,
-            height: 36,
+            width: 70,
+            height: 60,
             attrs: {
                 body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 12, fill: '#262626' }
+                text: { fontSize: 14, fill: '#262626' }
             },
-            ports: { ...ports, items: [{ group: 'top' }, { group: 'bottom' }] },
+            ports: { ...ports },
             //支持文字编辑
             tools: [
                 {
@@ -293,7 +297,7 @@ export class EditStoryline implements OnInit {
             height: 50,
             attrs: {
                 body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 12, fill: '#262626' }
+                text: { fontSize: 14, fill: '#262626' }
             },
             ports: { ...ports },
             //支持文字编辑
