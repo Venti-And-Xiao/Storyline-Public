@@ -31,14 +31,14 @@ CORS(scriptView, supports_credentials=True)
 
 def verifyUserLogin(cookies):
     if cookies is None or len(cookies) == 0:
-        return False
+        return False, None
     token = dict([i.split('=') for i in cookies.split('; ')])['token']
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
         return True, resultSet[0][0]
     else:
-        return False
+        return False, None
 
 
 @scriptView.route('/api/scripts/list', methods=['GET'])
@@ -76,22 +76,33 @@ def list_script():
         )
     elif type == 'team' and teamId is None and status is None:
         resultSet = sql.executeQuery(
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        resultSet = sql.executeQuery(
             "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
-            "from script_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
+            "from script_team, Storyline, teams "
             "where script_team.StorylineId   = Script.StorylineId "
             "and script_team.teamId = teams.teamId "
-            "and script_team.teamId in ("
-            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 0"
+            "and script_team.teamId = " + str(teamId) + " and isInTrashBin = 0"
         )
     elif type == 'team' and teamId is not None and status is None:
         resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
-            "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        resultSet = sql.executeQuery(
+            "select distinct Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
+            "from script_team, Script, teams "
             "where script_team.ScriptId = Script.ScriptId "
             "and script_team.teamId = teams.teamId "
             "and script_team.teamId = " + str(teamId) + " and isInTrashBin = 0"
         )
     elif type == 'team' and teamId is not None and status == 'doing':
+        resultSet = sql.executeQuery(
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet = sql.executeQuery(
             "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName "
             "from script_team, Script, teams "
@@ -316,5 +327,63 @@ def create_team_script():
         sql.executeUpdate(
             "insert into script_team (teamId, ScriptId) values (" + str(teamId) + ", " + str(newScriptId) + ")")
         return jsonify({'status': 'success', 'message': '创建成功'})
+    else:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
+
+
+@scriptView.route('/api/scripts/addScriptNode', methods=['POST'])
+def add_script_node():
+    cookies = request.headers.get('Cookies')
+    data = request.get_json()
+    scriptId = data.get('scriptId')
+    ScriptNodeType = data.get('ScriptNodeType')
+    Character = data.get('Character', '')
+    Content = data.get('Content')
+    LensLanguage = data.get('LensLanguage', '')
+    precursor = data.get('precursor')
+    if scriptId is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    if ScriptNodeType is None:
+        return jsonify({'status': 'failed', 'message': '未指定节点类型'})
+    if Content is None:
+        return jsonify({'status': 'failed', 'message': '未指定内容'})
+    ScriptNodeId = str(scriptId) + str(ScriptNodeType) + str(Character if Character is not None else '') + str(
+        Content if Content is not None else '') + str(LensLanguage if LensLanguage is not None else '')
+    ScriptNodeId = calculate_md5(ScriptNodeId)
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+            scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    else:
+        teamId = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
+            teamId) + " and uid = " + str(uid))
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        resultSet = sql.executeQuery(
+            "select 1 from ScriptNodes where ScriptNodeId = " + str(ScriptNodeId) + " and ScriptId = " + str(
+                scriptId))
+        if len(resultSet) != 0:
+            return jsonify({'status': 'failed', 'message': '节点ID已存在'})
+        resultSet = sql.executeQuery(
+            "select 1 from ScriptNodes where precursor = " + str(precursor) + " and ScriptId = " + str(scriptId))
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '前驱节点不存在'})
+        successorRes = sql.executeQuery(
+            "select ScriptNodeId from ScriptNodes where precursor = " + str(ScriptNodeId) + " and ScriptId = " + str(
+                precursor))
+        oldSuccessor = successorRes[0][0]
+        NewPredecessorForoldSuccessor = ScriptNodeId
+        sql.executeUpdate(
+            "update ScriptNodes set precursor = " + str(NewPredecessorForoldSuccessor) + " where ScriptNodeId = " + str(
+                oldSuccessor))
+        sql.executeUpdate(
+            "insert into ScriptNodes (ScriptId, ScriptNodeId, ScriptNodeType, `Character`, Content, LensLanguage, precursor, successor) values (" + str(
+                scriptId) + ", '" + ScriptNodeId + "', '" + ScriptNodeType + "', '" + Character + "', '" + Content + "', '" + LensLanguage + "', '" + precursor + "', '" + oldSuccessor + "')")
+        return jsonify({'status': 'success', 'message': '添加成功'})
     else:
         return jsonify({'status': 'failed', 'message': '您没有权限'})

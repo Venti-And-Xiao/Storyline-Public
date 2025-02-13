@@ -1624,11 +1624,10 @@ export class teamInfoDetail implements OnInit {
     }
 
     addStorylineProcess() {
-
-    }
-
-    addScriptProcess() {
-        fetch('http://127.0.0.1:5000/api/team/scripts/create', {
+        if (this.storylineCover === '') {
+            this.storylineCover = undefined;
+        }
+        fetch('http://127.0.0.1:5000/api/storylines/team/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1636,9 +1635,46 @@ export class teamInfoDetail implements OnInit {
             },
             body: JSON.stringify({
                 teamId: this.teamId,
-                title: this.scriptTitle,
-                description: this.scriptDescription,
-                cover: this.scriptCover
+                StorylineName: this.storylineTitle,
+                StorylineDescription: this.storylineDescription,
+                Cover: this.storylineCover
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '创建故事线成功');
+                this.addStorylineWindowDisplay = false;
+                timeout(50);
+                if (this.selectedOptionCreateStoryline === 'all') {
+                    this.loadStorylines();
+                } else if (this.selectedOptionCreateStoryline === 'doing') {
+                    this.loadStorylinesStatusDoing();
+                } else if (this.selectedOptionCreateStoryline === 'done') {
+                    this.loadStorylinesStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addStorylineWindowDisplay = false;
+        });
+    }
+
+    addScriptProcess() {
+        if (this.scriptCover === '') {
+            this.scriptCover = undefined;
+        }
+        fetch('http://127.0.0.1:5000/api/scripts/team/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                ScriptName: this.scriptTitle,
+                ScriptDescription: this.scriptDescription,
+                Cover: this.scriptCover
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {

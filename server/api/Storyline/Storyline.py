@@ -85,17 +85,25 @@ def list_storyline():
         )
     elif type == 'team' and teamId is not None and status is None:
         resultSet = sql.executeQuery(
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        resultSet = sql.executeQuery(
             "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName "
-            "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
+            "from Storyline_team, Storyline, teams "
             "where Storyline_team.StorylineId = Storyline.StorylineId "
             "and Storyline_team.teamId = teams.teamId "
             "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 0"
         )
     elif type == 'team' and teamId is not None and status is not None:
+        resultSet = sql.executeQuery(
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         if status == 'doing':
             resultSet = sql.executeQuery(
                 "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName "
-                "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
+                "from Storyline_team, Storyline, teams "
                 "where Storyline_team.StorylineId = Storyline.StorylineId "
                 "and Storyline_team.teamId = teams.teamId "
                 "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 0 "
@@ -104,7 +112,7 @@ def list_storyline():
         elif status == 'done':
             resultSet = sql.executeQuery(
                 "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName "
-                "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
+                "from Storyline_team, Storyline, teams "
                 "where Storyline_team.StorylineId = Storyline.StorylineId "
                 "and Storyline_team.teamId = teams.teamId "
                 "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 0 "
@@ -200,6 +208,39 @@ def create_personal_storyline():
             newStorylineId) + ", '" + StorylineName + "', '" + StorylineDescription + "', '" + cover + "')")
     sql.executeUpdate(
         "insert into Storyline_personal (uid, StorylineId) values (" + str(uid) + ", " + str(newStorylineId) + ")")
+    return jsonify({'status': 'success', 'message': '创建成功'})
+
+
+@storylineView.route('/api/storylines/team/create', methods=['POST'])
+def create_team_storyline():
+    cookies = request.headers.get('Cookies')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    data = request.get_json()
+    StorylineName = data.get('StorylineName')
+    StorylineDescription = data.get('StorylineDescription')
+    teamId = data.get('teamId')
+    cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    if StorylineName is None or StorylineDescription is None or teamId is None:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
+            teamId))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
+    resultSet = sql.executeQuery("select max(StorylineId) from Storyline")
+    if len(resultSet) == 0 or resultSet[0][0] is None:
+        newStorylineId = 1
+    else:
+        newStorylineId = resultSet[0][0] + 1
+    sql.executeUpdate(
+        "insert into Storyline (StorylineId, StorylineName, StorylineDescription, cover) values (" + str(
+            newStorylineId) + ", '" + StorylineName + "', '" + StorylineDescription + "', '" + cover + "')")
+    sql.executeUpdate(
+        "insert into Storyline_team (teamId, StorylineId) values (" + str(teamId) + ", " + str(newStorylineId) + ")")
     return jsonify({'status': 'success', 'message': '创建成功'})
 
 
