@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { Cell, Graph, Shape } from '@antv/x6';
 import { Transform } from '@antv/x6-plugin-transform';
 import { Selection } from '@antv/x6-plugin-selection';
@@ -46,16 +46,16 @@ import { InputTextarea } from 'primeng/inputtextarea';
             </div>
         </p-dialog>
 
-        <div class="card flex gap-4" style="min-width: 400px; min-height: 600px;">
+        <div class="card flex gap-4" style="width: 100%; height: 100%;">
             <div id="container">
-                <div id="graph-container" style="width: 32em; height: 32em;"></div>
+                <div id="graph-container"></div>
                 <div id="stencil"></div>
             </div>
         </div>
     `,
     providers: [MessageService]
 })
-export class EditStoryline implements OnInit {
+export class EditStoryline implements OnInit, AfterViewInit {
     private message: string;
 
     dataNeedSave: { cells: Cell.Properties[] } = { cells: [] };
@@ -132,6 +132,9 @@ export class EditStoryline implements OnInit {
         const graph = new Graph({
             container: document.getElementById('graph-container'),
             grid: true,
+            autoResize: true,
+            width: 800,
+            height: 600,
             mousewheel: {
                 enabled: true,
                 zoomAtMousePosition: true,
@@ -480,8 +483,15 @@ export class EditStoryline implements OnInit {
               border: 1px solid #239edd;
             }
         `);
-        document.getElementById('container').style.width = document.getElementById('stencil')!.offsetHeight + 500 + 'px';
-        document.getElementById('container').style.height = document.getElementById('stencil')!.offsetHeight + 50 + 'px';
+
+        if (window.innerWidth > 1139) {
+            document.getElementById('container').style.width = window.innerWidth - document.getElementById('stencil')!.offsetWidth - 20 * 16 + 'px';
+            document.getElementById('container').style.height = window.innerHeight - 20 * 8 + 'px';
+        } else {
+            document.getElementById('container').style.width = window.innerWidth - 20 * 8 + 'px';
+            document.getElementById('container').style.height = window.innerHeight - 20 * 8 + 'px';
+        }
+
         // 加载数据
         fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
             method: 'GET',
@@ -504,6 +514,7 @@ export class EditStoryline implements OnInit {
         });
 
         this.graph = graph;
+        graph.centerContent(); // 居中显示
 
         // 定时保存（十秒一次）
         setInterval(() => {
@@ -524,6 +535,24 @@ export class EditStoryline implements OnInit {
                 this.graph.exportJPEG(this.storylineName + '.jpeg');
                 break;
         }
+    }
+
+    @HostListener('window:resize', ['$event'])
+    onResize(event: any) {
+        if (window.innerWidth > 1139) {
+            document.getElementById('container').style.width = window.innerWidth - document.getElementById('stencil')!.offsetWidth - 20 * 16 + 'px';
+            document.getElementById('container').style.height = window.innerHeight - 20 * 8 + 'px';
+        } else {
+            document.getElementById('container').style.width = window.innerWidth - 20 * 8 + 'px';
+            document.getElementById('container').style.height = window.innerHeight - 20 * 8 + 'px';
+        }
+    }
+
+    ngAfterViewInit() {
+        const graphContainerElement = document.querySelector('.x6-graph-scroller .x6-graph-scroller-pannable');
+        console.log(graphContainerElement);
+        // graphContainerElement!.style.width = document.getElementById('container')!.offsetWidth - document.getElementById('stencil')!.offsetWidth + 'px';
+        // graphContainerElement!.style.height = document.getElementById('container')!.offsetHeight + 'px';
     }
 
     closeConfirmation() {
