@@ -715,10 +715,10 @@ import { User } from '../service/user.service';
                                                     <div
                                                         class="flex flex-row md:flex-col justify-between items-start gap-2">
                                                         <div>
-                                            <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
                                                             <div class="text-lg font-medium mt-2">{{ item.name }}
                                                             </div>
+                                                            <span
+                                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.description }}</span>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -782,10 +782,11 @@ import { User } from '../service/user.service';
                                                     <div
                                                         class="flex flex-row md:flex-col justify-between items-start gap-2">
                                                         <div>
-                                            <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
+
                                                             <div class="text-lg font-medium mt-2">{{ item.name }}
                                                             </div>
+                                                            <span
+                                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.description }}</span>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -850,10 +851,10 @@ import { User } from '../service/user.service';
                                                     <div
                                                         class="flex flex-row md:flex-col justify-between items-start gap-2">
                                                         <div>
-                                                <span
-                                                    class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
                                                             <div class="text-lg font-medium mt-2">{{ item.name }}
                                                             </div>
+                                                            <span
+                                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.description }}</span>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -1182,8 +1183,11 @@ export class teamInfoDetail implements OnInit {
     members = [];
     originalMembers = [];
     scripts = [];
+    originalScripts = [];
     storylines = [];
+    originalStorylines = [];
     storyboards = [];
+    originalStoryboards = [];
     data = {
         'uid': '',
         'isInTeam': false,
@@ -1286,6 +1290,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.scripts = data.data;
+                this.originalScripts = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1304,6 +1309,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.scripts = data.data;
+                this.originalScripts = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1322,6 +1328,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.scripts = data.data;
+                this.originalScripts = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1340,6 +1347,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.scripts = data.data;
+                this.originalScripts = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1358,6 +1366,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.scripts = data.data;
+                this.originalScripts = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1376,6 +1385,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.scripts = data.data;
+                this.originalScripts = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1394,6 +1404,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.storylines = data.data;
+                this.originalStorylines = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1412,6 +1423,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.storylines = data.data;
+                this.originalStorylines = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1430,6 +1442,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.storylines = data.data;
+                this.originalStorylines = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1546,8 +1559,7 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('成功', '删除用户成功');
-                timeout(50);
-                window.location.reload();
+                this.loadTeamMembers();
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
@@ -1570,11 +1582,15 @@ export class teamInfoDetail implements OnInit {
     }
 
     onGlobalFilterScripts($event: Event) {
-
+        this.scripts = this.originalScripts.filter((script: any) => {
+            return script.name.includes(($event.target as HTMLInputElement).value || script.description.includes(($event.target as HTMLInputElement).value));
+        });
     }
 
     onGlobalFilterStorylines($event: Event) {
-
+        this.storylines = this.originalStorylines.filter((storyline: any) => {
+            return storyline.name.includes(($event.target as HTMLInputElement).value || storyline.description.includes(($event.target as HTMLInputElement).value));
+        });
     }
 
     processOptionsMenu($event: MouseEvent) {
