@@ -35,14 +35,14 @@ def calculate_md5(input_string):
 
 def verifyUserLogin(cookies):
     if cookies is None or len(cookies) == 0:
-        return False
+        return False, None
     token = dict([i.split('=') for i in cookies.split('; ')])['token']
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
         return True, resultSet[0][0]
     else:
-        return False
+        return False, None
 
 
 storyboardView = Blueprint('storyboardView', __name__, template_folder='templates')
