@@ -10,7 +10,7 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressBar } from 'primeng/progressbar';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { Customer, Representative } from '../service/customer.service';
+import { Customer } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Menu } from 'primeng/menu';
@@ -21,6 +21,8 @@ import { Base64 } from '../../../base64';
 import { marked } from 'marked';
 import { timeout } from 'rxjs';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
+import { ItemsRequirement } from '../service/ItemsRequirement.service';
+import { User } from '../service/user.service';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -53,6 +55,48 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
     ],
     template: `
         <p-toast />
+        <p-dialog header="用户信息" [(visible)]="showUserWindow" [responsive]="true" [style]="{ width: '360px' }"
+                  [modal]="true">
+            <div class="flex flex-col gap-4" style="margin-left: 0.8rem;">
+                <div class="flex items-center gap-4">
+                    <img class="rounded-full" src="{{ user.avatar }}" alt="Avatar"
+                         style="width: 5rem; height: 5rem;" />
+                    <div class="flex flex-col gap-4">
+                        <span class="font-semibold text-xl">{{ user.name }}</span>
+                        <span class="text-sm">{{ user.username }}</span>
+                    </div>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">电话：</span>
+                    <span class="text-sm">{{ user.phone }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">微信：</span>
+                    <span class="text-sm">{{ user.wechat }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">邮箱：</span>
+                    <span class="text-sm">{{ user.email }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">QQ：</span>
+                    <span class="text-sm">&nbsp;{{ user.QQ }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">职务：</span>
+                    <span class="text-sm"
+                          *ngIf="!data.isAdminInTeam || data.uid === selectedUser">{{ user.role }}</span>
+                    <select pInputText class="w-10/12" style="height: 2.5em !important;" [(ngModel)]="user.role"
+                            *ngIf="data.isAdminInTeam && data.uid !== selectedUser">
+                        <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
+                    </select>
+                </div>
+                <div class="flex gap-4" *ngIf="data.isAdminInTeam && data.uid !== selectedUser">
+                    <button pButton type="button" label="保存" icon="pi pi-check" (click)="saveUser()" text></button>
+                </div>
+            </div>
+        </p-dialog>
+
         <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
@@ -511,6 +555,7 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                             [value]="members"
                             dataKey="id"
                             [rows]="10"
+                            [rowsPerPageOptions]="[10, 20, 30]"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
@@ -954,11 +999,12 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                 <div *ngIf="selectedTab === 6" class="w-full">
                     <p-table
                         #dt1
-                        [value]="customers1"
+                        [value]="RequirementsForItems"
                         dataKey="id"
                         [rows]="10"
                         [loading]="loading"
                         [rowHover]="true"
+                        [rowsPerPageOptions]="[10, 20, 30]"
                         [showGridlines]="true"
                         [paginator]="true"
                         [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
@@ -967,9 +1013,6 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                         <ng-template #caption>
                             <div style="padding-top: 2px;"></div>
                             <div class="flex justify-between items-center flex-column sm:flex-row">
-                                <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                        (click)="clear(dt1)"></button>
-                                <div style="padding-left: 0.5rem;"></div>
                                 <button pButton label="清空搜索框" class="p-button-outlined mb-2"
                                         icon="pi pi-filter-slash"
                                         (click)="clear(dt1)"></button>
@@ -977,8 +1020,8 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                                     <p-inputicon>
                                         <i class="pi pi-search"></i>
                                     </p-inputicon>
-                                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
-                                           placeholder="请输入姓名或职务" />
+                                    <input pInputText type="text" (input)="onGlobalFilterItems(dt1, $event)"
+                                           placeholder="请输入物品名" />
                                 </p-iconfield>
                             </div>
                         </ng-template>
@@ -986,17 +1029,17 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                             <tr>
                                 <th style="min-width: 6rem">
                                     <div class="flex justify-between items-center">
-                                        UID
+                                        物品名
                                     </div>
                                 </th>
                                 <th style="min-width: 6rem">
                                     <div class="flex justify-between items-center">
-                                        用户名
+                                        物品规格
                                     </div>
                                 </th>
                                 <th style="min-width: 8em">
                                     <div class="flex justify-between items-center">
-                                        姓名
+                                        需要的数量
                                     </div>
                                 </th>
                                 <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
@@ -1006,64 +1049,37 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
                                 </th>
                                 <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
                                     <div class="flex justify-between items-center">
-                                        微信号
+                                        邮箱
                                     </div>
                                 </th>
                                 <th style="min-width: 8rem">
                                     <div class="flex justify-between items-center">
-                                        职务
-                                    </div>
-                                </th>
-                                <th style="min-width: 4rem">
-                                    <div class="flex justify-between items-center">
-                                        是否实名认证
-                                    </div>
-                                </th>
-                                <th style="min-width: 2rem">
-                                    <div class="flex justify-between items-center">
-                                        操作
+                                        微信号
                                     </div>
                                 </th>
                             </tr>
                         </ng-template>
-                        <ng-template #body let-customer>
+                        <ng-template #body let-item>
                             <tr>
                                 <td>
-                                    {{ customer.name }}
+                                    {{ item.name }}
                                 </td>
                                 <td>
                                     <div class="flex items-center gap-2">
-                                        <img
-                                            src="https://primefaces.org/cdn/primeng/images/demo/flag/flag_placeholder.png"
-                                            [class]="'flag flag-' + customer.country.code" width="30" />
-                                        <span>{{ customer.country.name }}</span>
+                                        <span>{{ item.requestItemSpecification }}</span>
                                     </div>
                                 </td>
                                 <td>
-                                    <div class="flex items-center gap-2">
-                                        <img [alt]="customer.representative.name"
-                                             src="https://primefaces.org/cdn/primeng/images/demo/avatar/{{ customer.representative.image }}"
-                                             width="32" style="vertical-align: middle" />
-                                        <span class="image-text">{{ customer.representative.name }}</span>
-                                    </div>
+                                    <span>{{ item.TheNumberOfRequestItem }}</span>
                                 </td>
                                 <td>
-                                    {{ customer.date | date: 'MM/dd/yyyy' }}
+                                    <span>{{ item.contactPhone }}</span>
                                 </td>
                                 <td>
-                                    {{ customer.balance | currency: 'USD' : 'symbol' }}
+                                    <span>{{ item.contactEmail }}</span>
                                 </td>
                                 <td>
-                                    <p-tag [value]="customer.status.toLowerCase()"
-                                           styleClass="dark:!bg-surface-900" />
-                                </td>
-                                <td>
-                                    <p-progressbar [value]="customer.activity" [showValue]="false"
-                                                   [style]="{ height: '0.5rem' }" />
-                                </td>
-                                <td class="text-center">
-                                    <p-tag [value]="customer.status.toLowerCase()"
-                                           styleClass="dark:!bg-surface-900" />
+                                    <span>{{ item.contactWechat }}</span>
                                 </td>
                             </tr>
                         </ng-template>
@@ -1120,15 +1136,16 @@ export class teamInfoDetail implements OnInit {
     memberDescription: any;
 
     customers1: Customer[] = [];
-    representatives: Representative[] = [];
+    RequirementsForItems: ItemsRequirement[] = [];
+    originalRequirementsForItems: ItemsRequirement[] = [];
     statuses: any[] = [];
     selectedUser: any;
-    activityValues: number[] = [0, 100];
     loading: boolean = false;
     isAMemberOfTeam: boolean = false;
     isAdminInTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
     protected readonly Base64 = Base64;
+    showUserWindow: boolean = false;
     addStorylineWindowDisplay: boolean = false;
     storylineTitle: string = '';
     storylineDescription: string = '';
@@ -1150,7 +1167,17 @@ export class teamInfoDetail implements OnInit {
         { label: '已完成的', value: 'done' },
         { label: '废弃的', value: 'trash' }
     ];
-
+    user: User = {
+        username: '',
+        name: '',
+        phone: '',
+        wechat: '',
+        email: '',
+        avatar: '',
+        role: '',
+        QQ: '',
+        isVerified: false
+    };
     mpMemberPermissionToDescription: Map<string, string> = new Map<string, string>();
     members = [];
     originalMembers = [];
@@ -1158,6 +1185,7 @@ export class teamInfoDetail implements OnInit {
     storylines = [];
     storyboards = [];
     data = {
+        'uid': '',
         'isInTeam': false,
         'isAdminInTeam': false,
         'memberCount': 0,
@@ -1189,7 +1217,30 @@ export class teamInfoDetail implements OnInit {
             label: '查看详细信息',
             icon: 'pi pi-id-card',
             command: (event: any) => {
-                console.log(event);
+                this.showUserWindow = true;
+                fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    }
+                }).then(response => response.json()).then(data => {
+                    if (data.status === 'success') {
+                        this.user.avatar = data.avatar;
+                        this.user.email = data.email;
+                        this.user.name = data.name;
+                        this.user.phone = data.phone;
+                        this.user.QQ = data.QQ;
+                        this.user.role = data.role;
+                        this.user.username = data.username;
+                        this.user.wechat = data.wechat;
+                        this.user.isVerified = data.isVerified;
+                    } else {
+                        this.showWarnViaToast('警告', data.message);
+                    }
+                }).catch(error => {
+                    this.showErrorViaToast('失败', error);
+                });
             }
         },
         {
@@ -1440,7 +1491,6 @@ export class teamInfoDetail implements OnInit {
                 this.data = data.data;
                 this.isAMemberOfTeam = this.data['isInTeam'];
                 this.isAdminInTeam = this.data['isAdminInTeam'];
-                console.log(this.data);
             }
         });
         fetch('http://127.0.0.1:5000/api/team/getPermission', {
@@ -1537,8 +1587,8 @@ export class teamInfoDetail implements OnInit {
         });
     }
 
-    displayOverlayMenu(menu: Menu, $event: MouseEvent, customer: any) {
-        this.selectedUser = customer.uid;
+    displayOverlayMenu(menu: Menu, $event: MouseEvent, user: any) {
+        this.selectedUser = user.uid;
         menu.toggle($event);
     }
 
@@ -1643,5 +1693,35 @@ export class teamInfoDetail implements OnInit {
         } else if ($event.value === 'done') {
             this.loadStorylinesStatusDone();
         }
+    }
+
+    onGlobalFilterItems(dt1: Table, $event: Event) {
+
+    }
+
+    saveUser() {
+        fetch('http://127.0.0.1:5000/api/team/members/modify', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                role: this.user.role,
+                uid: this.selectedUser,
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '修改用户信息成功');
+                this.showUserWindow = false;
+                this.loadTeamMembers();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.showUserWindow = false;
+        });
     }
 }

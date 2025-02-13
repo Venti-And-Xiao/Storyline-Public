@@ -31,6 +31,7 @@ def overview_team():
             uid = resultSet[0][0]
         else:
             return jsonify({'status': 'failed', 'message': 'Token无效'})
+    res['uid'] = uid
     if teamId is None:
         return jsonify({'status': 'failed', 'message': '未指定团队'})
     else:
