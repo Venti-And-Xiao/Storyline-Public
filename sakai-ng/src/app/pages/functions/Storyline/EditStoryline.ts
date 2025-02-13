@@ -491,7 +491,11 @@ export class EditStoryline implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.storylineName = data.StorylineName + '- 故事线';
-                graph.fromJSON(JSON.parse(data.data));
+                if (data.data !== null) {
+                    graph.fromJSON(JSON.parse(data.data));
+                } else {
+                    graph.fromJSON({ cells: [] });
+                }
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
