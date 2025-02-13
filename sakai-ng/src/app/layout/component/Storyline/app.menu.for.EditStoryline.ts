@@ -81,9 +81,9 @@ export class AppMenuForEditStoryline implements OnInit {
         StorylineName: '',
         StorylineDescription: '',
         coverUrl: '',
-        isStorylineFinished: false,
-        isStorylinePublic: false,
-        isStorylineInTrashBin: false,
+        isStorylineFinished: '',
+        isStorylinePublic: '',
+        isStorylineInTrashBin: '',
         StorylineType: '',
         StorylineId: ''
     };
@@ -161,7 +161,7 @@ export class AppMenuForEditStoryline implements OnInit {
                         label: '预览故事线',
                         icon: 'pi pi-fw pi-eye',
                         routerLink: ['/functions/ViewStoryline'],
-                        queryParams: { id: this.storylineId }
+                        queryParams: { storylineId: this.storylineId, type: this.storyline.StorylineType }
                     },
                     {
                         label: '保存故事线',
@@ -212,6 +212,21 @@ export class AppMenuForEditStoryline implements OnInit {
     }
 
     saveStorylineInfo() {
+        if (this.storyline.isStorylineFinished === '{ isStorylineFinished: \'是\' }') {
+            this.storyline.isStorylineFinished = 1;
+        } else {
+            this.storyline.isStorylineFinished = 0;
+        }
+        if (this.storyline.isStorylinePublic === '{ isStorylinePublic: \'是\' }') {
+            this.storyline.isStorylinePublic = 1;
+        } else {
+            this.storyline.isStorylinePublic = 0;
+        }
+        if (this.storyline.isStorylineInTrashBin === '{ isStorylineInTrashBin: \'是\' }') {
+            this.storyline.isStorylineInTrashBin = 1;
+        } else {
+            this.storyline.isStorylineInTrashBin = 0;
+        }
         fetch('http://localhost:5000/api/storyline/save/info', {
             method: 'POST',
             headers: {
