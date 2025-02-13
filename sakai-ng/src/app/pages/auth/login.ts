@@ -198,19 +198,3 @@ export class Login implements AfterViewInit, OnInit {
         });
     }
 }
-
-// document.addEventListener('DOMContentLoaded', () => {
-//     // @ts-ignore
-//     document.getElementById('username1').focus();
-//     // @ts-ignore
-//     document.getElementById('Sign In').addEventListener('click', () => {
-//         // @ts-ignore
-//         const username = document.getElementById('Username1').value;
-//         const password = document.getElementById('password1').value;
-//         if (username === 'admin' && password === 'admin') {
-//             alert('登录成功');
-//         } else {
-//             alert('登录失败');
-//         }
-//     });
-// });
