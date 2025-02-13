@@ -94,12 +94,12 @@ import { Title } from '@angular/platform-browser';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStorylines']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
+                                                      [queryParams]="{storylineId: item.id, type: 'personal'}"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStorylines']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      [queryParams]="{storylineId: item.id, type: 'personal'}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
                                                       (click)="deleteStorylines(item.id)"></p-button>
                                         </div>

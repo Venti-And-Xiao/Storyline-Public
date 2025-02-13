@@ -12,6 +12,7 @@ import { MessageServiceForComponent } from '../../service/sendMessage';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { ActivatedRoute } from '@angular/router';
+import { Scroller } from '@antv/x6-plugin-scroller';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -56,6 +57,32 @@ export class EditStoryline implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
+    saveData(graph: Graph, needShowToast = true) {
+        this.dataNeedSave = graph.toJSON();
+        let data = JSON.stringify(this.dataNeedSave);
+        console.log(data);
+        fetch('http://127.0.0.1:5000/api/storyline/save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                StorylineId: this.storylineId,
+                StorylineType: this.type,
+                data: data
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success' && needShowToast) {
+                this.showSuccessViaToast('成功', '保存成功');
+            } else if (data.status === 'fail') {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
             this.storylineId = params['storylineId'];
@@ -64,29 +91,7 @@ export class EditStoryline implements OnInit {
         this.messageService.currentMessage.subscribe(message => {
             this.message = message;
             console.log('EditStoryline: ' + this.message);
-            this.dataNeedSave = graph.toJSON();
-            let data = JSON.stringify(this.dataNeedSave);
-            console.log(data);
-            fetch('http://127.0.0.1:5000/api/storyline/save', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify({
-                    storylineId: this.storylineId,
-                    StorylineType: this.type,
-                    data: data
-                })
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.showSuccessViaToast('成功', '保存成功');
-                } else {
-                    this.showErrorViaToast('失败', data.message);
-                }
-            }).catch((error) => {
-                this.showErrorViaToast('失败', error);
-            });
+            this.saveData(graph);
         });
         const graph = new Graph({
             container: document.getElementById('graph-container'),
@@ -141,11 +146,22 @@ export class EditStoryline implements OnInit {
 
         graph
             .use(new Transform({ resizing: true, rotating: true }))
-            .use(new Selection({ rubberband: true, showNodeSelectionBox: true }))
+            .use(new Selection({
+                enabled: true,
+                multiple: true,
+                rubberband: true,
+                movable: true,
+                showNodeSelectionBox: true,
+                multipleSelectionModifiers: ['ctrl', 'meta']
+            }))
             .use(new Snapline())
             .use(new Keyboard())
             .use(new Clipboard())
-            .use(new History());
+            .use(new History()).use(new Scroller({
+            pannable: true
+        }));
+
+        graph.setRubberbandModifiers(['alt', 'shift', 'ctrl']);
 
         // 初始化 stencil
         //- `Stencil` 是用于提供左侧工具栏的组件，用户可以从工具栏中拖拽图形到画布中。支持基本图形和系统设计图的两类分组
@@ -186,7 +202,7 @@ export class EditStoryline implements OnInit {
             return false;
         });
 
-        // undo redo
+        // 撤销和重做
         graph.bindKey(['meta+z', 'ctrl+z'], () => {
             if (graph.canUndo()) {
                 graph.undo();
@@ -200,7 +216,7 @@ export class EditStoryline implements OnInit {
             return false;
         });
 
-        // select all
+        // 全选
         graph.bindKey(['meta+a', 'ctrl+a'], () => {
             const nodes = graph.getNodes();
             if (nodes) {
@@ -208,7 +224,7 @@ export class EditStoryline implements OnInit {
             }
         });
 
-        // delete
+        // 删除
         graph.bindKey(['delete', 'backspace'], () => {
             const cells = graph.getSelectedCells();
             if (cells.length) {
@@ -216,7 +232,7 @@ export class EditStoryline implements OnInit {
             }
         });
 
-        // zoom
+        // 放大和缩小
         graph.bindKey(['ctrl+1', 'meta+1'], () => {
             const zoom = graph.zoom();
             if (zoom < 1.5) {
@@ -228,6 +244,12 @@ export class EditStoryline implements OnInit {
             if (zoom > 0.5) {
                 graph.zoom(-0.1);
             }
+        });
+
+        // 保存
+        graph.bindKey(['ctrl+alt+s', 'meta+s'], () => {
+            this.showInfoViaToast('提示', '正在保存');
+            this.saveData(graph);
         });
 
         // 控制连接桩显示/隐藏
@@ -426,5 +448,27 @@ export class EditStoryline implements OnInit {
         `);
         document.getElementById('graph-container').style.minWidth = document.getElementById('stencil')!.offsetHeight + 300 + 'px';
         document.getElementById('graph-container').style.minHeight = document.getElementById('stencil')!.offsetHeight + 50 + 'px';
+
+        // 加载数据
+        fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+            method: 'GET',
+            headers: {
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                graph.fromJSON(JSON.parse(data.data));
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            this.showErrorViaToast('失败', error);
+        });
+
+        // 定时保存（十秒一次）
+        setInterval(() => {
+            this.saveData(graph, false);
+            console.log('自动保存');
+        }, 10000);
     }
 }
