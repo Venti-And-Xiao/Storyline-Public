@@ -282,7 +282,7 @@ def load_storyline():
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
         resultSet1 = sql.executeQuery(
-            "select data from Storyline where StorylineId = " + str(storyline_id))
+            "select data, StorylineName from Storyline where StorylineId = " + str(storyline_id))
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
             "select 1 from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
@@ -290,9 +290,143 @@ def load_storyline():
                 uid))
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-
         resultSet1 = sql.executeQuery(
-            "select data from Storyline where StorylineId = " + str(storyline_id))
+            "select data, StorylineName from Storyline where StorylineId = " + str(storyline_id))
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
-    return jsonify({'status': 'success', 'data': resultSet1[0][0]})
+    return jsonify({'status': 'success', 'data': resultSet1[0][0], 'StorylineName': resultSet1[0][1]})
+
+
+@storylineView.route('/api/storyline/save/info', methods=['POST'])
+def storyline_save_info():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyline_id = data.get('StorylineId')
+    storyline_type = data.get('StorylineType')
+    storyline_name = data.get('StorylineName')
+    storyline_description = data.get('StorylineDescription')
+    is_storyline_public = data.get('isStorylinePublic')
+    is_storyline_finished = data.get('isStorylineFinished')
+    is_storyline_in_trash_bin = data.get('isStorylineInTrashBin')
+    storyline_cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    if storyline_type == 'personal':
+        resultSet = sql.executeQuery(
+            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+        sql.executeUpdate(
+            "update Storyline set StorylineName = '" + storyline_name + "', StorylineDescription = '" + storyline_description + "', isPublic = " + str(
+                is_storyline_public) + ", isFinished = " + str(is_storyline_finished) + ", isInTrashBin = " + str(
+                is_storyline_in_trash_bin) + ", cover = '" + storyline_cover + "' where StorylineId = " + str(
+                storyline_id))
+        return jsonify({'status': 'success'})
+    elif storyline_type == 'team':
+        resultSet = sql.executeQuery(
+            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
+                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+                uid))
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        teamId = resultSet[0][0]
+        resultSet1 = sql.executeQuery(
+            "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(
+                uid) + " and teamId = " + str(teamId))
+        if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+            return jsonify({'status': 'failed', 'message': '您没有权限'})
+        sql.executeUpdate(
+            "update Storyline set StorylineName = '" + storyline_name + "', StorylineDescription = '" + storyline_description + "', isPublic = " + str(
+                is_storyline_public) + ", isFinished = " + str(is_storyline_finished) + ", isInTrashBin = " + str(
+                is_storyline_in_trash_bin) + ", cover = '" + storyline_cover + "' where StorylineId = " + str(
+                storyline_id))
+        return jsonify({'status': 'success'})
+
+
+@storylineView.route('/api/storyline/get/info', methods=['GET'])
+def get_storyline_info():
+    cookies = request.headers.get('Cookies')
+    storyline_id = request.args.get('StorylineId')
+    storyline_type = request.args.get('StorylineType')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    if storyline_type == 'personal':
+        resultSet1 = sql.executeQuery(
+            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+        if len(resultSet1) == 0:
+            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+        resultSet = sql.executeQuery(
+            "select StorylineName, StorylineDescription, isPublic, isFinished, isInTrashBin, cover from Storyline where StorylineId = " + str(
+                storyline_id))
+        res = {
+            'StorylineName': resultSet[0][0],
+            'StorylineDescription': resultSet[0][1],
+            'isStorylinePublic': resultSet[0][2],
+            'isStorylineFinished': resultSet[0][3],
+            'isStorylineInTrashBin': resultSet[0][4],
+            'coverUrl': resultSet[0][5],
+            'StorylineType': 'personal',
+            'StorylineId': storyline_id
+        }
+    elif storyline_type == 'team':
+        resultSet1 = sql.executeQuery(
+            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
+                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+                uid))
+        if len(resultSet1) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        resultSet = sql.executeQuery(
+            "select StorylineName, StorylineDescription, isPublic, isFinished, isInTrashBin, cover from Storyline where StorylineId = " + str(
+                storyline_id))
+        res = {
+            'StorylineName': resultSet[0][0],
+            'StorylineDescription': resultSet[0][1],
+            'isStorylinePublic': resultSet[0][2],
+            'isStorylineFinished': resultSet[0][3],
+            'isStorylineInTrashBin': resultSet[0][4],
+            'coverUrl': resultSet[0][5],
+            'StorylineType': 'team',
+            'StorylineId': storyline_id
+        }
+    else:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    return jsonify({'status': 'success', 'data': res})
+
+
+@storylineView.route('/api/storyline/delete', methods=['POST'])
+def delete_storyline():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyline_id = data.get('StorylineId')
+    storyline_type = data.get('StorylineType')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    if storyline_type == 'personal':
+        resultSet = sql.executeQuery(
+            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+        sql.executeUpdate(
+            "update Storyline set isInTrashBin = 1 where StorylineId = " + str(storyline_id))
+        return jsonify({'status': 'success'})
+    elif storyline_type == 'team':
+        resultSet = sql.executeQuery(
+            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
+                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+                uid))
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        teamId = resultSet[0][0]
+        resultSet1 = sql.executeQuery(
+            "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(
+                uid) + " and teamId = " + str(teamId))
+        if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+            return jsonify({'status': 'failed', 'message': '您没有权限'})
+        sql.executeUpdate(
+            "update Storyline set isInTrashBin = 1 where StorylineId = " + str(storyline_id))
+        return jsonify({'status': 'success'})
+    else:
+        return jsonify({'status': 'failed', 'message': '参数错误'})

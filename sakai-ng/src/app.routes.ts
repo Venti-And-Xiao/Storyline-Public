@@ -29,7 +29,6 @@ import { EditStoryboard } from './app/pages/functions/Storyboard/EditStoryboard'
 import { AppLayoutForViewStoryboard } from './app/layout/component/Storyboard/app.layout.for.ViewStoryboard';
 import { AppLayoutForEditStoryboard } from './app/layout/component/Storyboard/app.layout.for.EditStoryboard';
 import { StoryboardListTrash } from './app/pages/dashboard/storyboardListTrash';
-import { TestPage } from './app/pages/functions/Storyline/test';
 import { StorylineListTrash } from './app/pages/dashboard/storylineListTrash';
 import { ScriptListTrash } from './app/pages/dashboard/scriptListTrash';
 import { ForgetPassword } from './app/pages/auth/forgetPassword';
@@ -101,7 +100,6 @@ export const appRoutes: Routes = [
     { path: 'register', component: Register },
     { path: 'forgetPassword', component: ForgetPassword },
     { path: 'empty', component: Empty },
-    { path: 'TestPage', component: TestPage },
     { path: 'landing', component: Landing },
     { path: '', component: Landing },
     { path: 'notfound', component: Notfound },

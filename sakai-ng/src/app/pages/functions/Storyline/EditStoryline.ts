@@ -13,15 +13,39 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { ActivatedRoute } from '@angular/router';
 import { Scroller } from '@antv/x6-plugin-scroller';
+import { Dialog } from 'primeng/dialog';
+import { Select } from 'primeng/select';
+import { Button, ButtonDirective } from 'primeng/button';
+import { FormsModule } from '@angular/forms';
+import { Export } from '@antv/x6-plugin-export';
+import { InputText } from 'primeng/inputtext';
+import { InputTextarea } from 'primeng/inputtextarea';
 
 @Component({
     selector: 'app-edit-storyline',
     standalone: true,
     imports: [
-        ToastModule
+        ToastModule,
+        Dialog,
+        Select,
+        ButtonDirective,
+        FormsModule,
+        Button,
+        InputText,
+        InputTextarea
     ],
     template: `
         <p-toast />
+        <p-dialog header="导出故事线" [(visible)]="showExportWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '25em', height: '16em'}">
+            <div class="flex gap-4">
+                <p-select [options]="exportOptions" [(ngModel)]="selectedExportOption" class="w-full h-10"></p-select>
+                <div class="flex gap-4 w-1/3">
+                    <button class="w-full h-10" pButton label="导出" icon="pi pi-check" (click)="download()"></button>
+                </div>
+            </div>
+        </p-dialog>
+
         <div class="card flex gap-4" style="min-width: 400px; min-height: 600px;">
             <div id="container">
                 <div id="graph-container" style="width: 32em; height: 32em;"></div>
@@ -37,6 +61,11 @@ export class EditStoryline implements OnInit {
     dataNeedSave: { cells: Cell.Properties[] } = { cells: [] };
     private storylineId: any;
     private type: any;
+    showExportWindow = false;
+    exportOptions = ['SVG', 'PNG', 'JPEG'];
+    selectedExportOption = 'SVG';
+    private storylineName: string;
+    showDeleteWindow: boolean = false;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -56,6 +85,8 @@ export class EditStoryline implements OnInit {
     showSuccessViaToast(summary: string, detail: string) {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
+
+    graph: Graph;
 
     saveData(graph: Graph, needShowToast = true) {
         this.dataNeedSave = graph.toJSON();
@@ -90,8 +121,13 @@ export class EditStoryline implements OnInit {
         });
         this.messageService.currentMessage.subscribe(message => {
             this.message = message;
-            console.log('EditStoryline: ' + this.message);
-            this.saveData(graph);
+            if (this.message === 'Export Storyline') {
+                this.showExportWindow = true;
+            } else if (this.message === 'Save Storyline') {
+                this.saveData(graph);
+            } else if (this.message === 'Delete Storyline') {
+                this.showDeleteWindow = true;
+            }
         });
         const graph = new Graph({
             container: document.getElementById('graph-container'),
@@ -151,17 +187,15 @@ export class EditStoryline implements OnInit {
                 multiple: true,
                 rubberband: true,
                 movable: true,
-                showNodeSelectionBox: true,
-                multipleSelectionModifiers: ['ctrl', 'meta']
+                showNodeSelectionBox: true
             }))
             .use(new Snapline())
             .use(new Keyboard())
             .use(new Clipboard())
             .use(new History()).use(new Scroller({
-            pannable: true
-        }));
-
-        graph.setRubberbandModifiers(['alt', 'shift', 'ctrl']);
+            pannable: true,
+            modifiers: ['ctrl', 'meta']
+        })).use(new Export());
 
         // 初始化 stencil
         //- `Stencil` 是用于提供左侧工具栏的组件，用户可以从工具栏中拖拽图形到画布中。支持基本图形和系统设计图的两类分组
@@ -446,9 +480,8 @@ export class EditStoryline implements OnInit {
               border: 1px solid #239edd;
             }
         `);
-        document.getElementById('graph-container').style.minWidth = document.getElementById('stencil')!.offsetHeight + 300 + 'px';
-        document.getElementById('graph-container').style.minHeight = document.getElementById('stencil')!.offsetHeight + 50 + 'px';
-
+        document.getElementById('container').style.width = document.getElementById('stencil')!.offsetHeight + 500 + 'px';
+        document.getElementById('container').style.height = document.getElementById('stencil')!.offsetHeight + 50 + 'px';
         // 加载数据
         fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
             method: 'GET',
@@ -457,6 +490,7 @@ export class EditStoryline implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
+                this.storylineName = data.StorylineName + '- 故事线';
                 graph.fromJSON(JSON.parse(data.data));
             } else {
                 this.showErrorViaToast('失败', data.message);
@@ -465,10 +499,38 @@ export class EditStoryline implements OnInit {
             this.showErrorViaToast('失败', error);
         });
 
+        this.graph = graph;
+
         // 定时保存（十秒一次）
         setInterval(() => {
             this.saveData(graph, false);
             console.log('自动保存');
         }, 10000);
+    }
+
+    download() {
+        switch (this.selectedExportOption) {
+            case 'SVG':
+                this.graph.exportSVG(this.storylineName + '.svg');
+                break;
+            case 'PNG':
+                this.graph.exportPNG(this.storylineName + '.png');
+                break;
+            case 'JPEG':
+                this.graph.exportJPEG(this.storylineName + '.jpeg');
+                break;
+        }
+    }
+
+    closeConfirmation() {
+        this.showDeleteWindow = false;
+    }
+
+    deleteTheStoryboard() {
+
+    }
+
+    saveStorylineInfo() {
+
     }
 }
