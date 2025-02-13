@@ -208,6 +208,39 @@ def storyboard_user_create():
     return jsonify({'status': 'success'})
 
 
+@storyboardView.route('/api/storyboard/team/create', methods=['POST'])
+def storyboard_team_create():
+    cookies = request.headers.get('Cookies')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    data = request.get_json()
+    StoryboardName = data.get('StoryboardName')
+    StoryboardDescription = data.get('StoryboardDescription')
+    teamId = data.get('teamId')
+    Cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    if StoryboardName is None or StoryboardDescription is None or teamId is None:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
+            teamId))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
+    resultSet = sql.executeQuery("select max(StoryboardId) from storyboard")
+    if len(resultSet) == 0 or resultSet[0][0] is None:
+        new_id = 1
+    else:
+        new_id = resultSet[0][0] + 1
+    sql.executeUpdate(
+        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (" + str(
+            new_id) + ", '" + StoryboardName + "', '" + StoryboardDescription + "', '" + Cover + "')")
+    sql.executeUpdate(
+        "insert into storyboard_team (StoryboardId, teamId) values (" + str(new_id) + ", " + str(teamId) + ")")
+    return jsonify({'status': 'success'})
+
+
 @storyboardView.route('/api/storyboard/user/delete', methods=['POST'])
 def storyboard_user_delete():
     data = request.get_json()

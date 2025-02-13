@@ -1346,8 +1346,8 @@ export class teamInfoDetail implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.scripts = data.data;
-                this.originalScripts = data.data;
+                this.storyboards = data.data;
+                this.originalStoryboards = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1714,7 +1714,40 @@ export class teamInfoDetail implements OnInit {
     }
 
     addStoryboardProcess() {
-
+        if (this.storyboardCover === '') {
+            this.storyboardCover = undefined;
+        }
+        fetch('http://127.0.0.1:5000/api/storyboard/team/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                StoryboardName: this.storyboardTitle,
+                StoryboardDescription: this.storyboardDescription,
+                Cover: this.storyboardCover
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '创建分镜表成功');
+                this.addStoryboardWindowDisplay = false;
+                timeout(50);
+                if (this.selectedOptionCreateStoryboard === 'all') {
+                    this.loadStoryboards();
+                } else if (this.selectedOptionCreateStoryboard === 'doing') {
+                    this.loadStoryboardsStatusDoing();
+                } else if (this.selectedOptionCreateStoryboard === 'done') {
+                    this.loadStoryboardsStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addStoryboardWindowDisplay = false;
+        });
     }
 
     processSelectbuttonCreateScriptChange($event: SelectButtonChangeEvent) {
