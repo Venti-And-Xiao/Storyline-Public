@@ -281,24 +281,25 @@ import { User } from '../service/user.service';
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">正在创作的</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] !== 0">
+                                             *ngIf="data['storylineCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-orange-500 h-full"
-                                                     [style]="{ 'width': data['storylineCountDoing']/data['storylineCountAll']+'%' }"></div>
+                                                     [style]="{ 'width': data['storylineCountDoing'] * 100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-orange-500 ml-4 font-medium">%{{ data['storylineCountDoing'] / data['storylineCountAll'] }}</span>
+                                                class="text-orange-500 ml-4 font-medium">{{ data['storylineCountDoing'] * 100 / data['storylineCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] === 0">
+                                             *ngIf="data['storylineCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -307,7 +308,7 @@ import { User } from '../service/user.service';
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">已完成的</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] !== 0">
+                                             *ngIf="data['storylineCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
@@ -315,16 +316,17 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storylineCountDone']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storylineCountDone'] * 100 / data['storylineCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storylineCountDone'] * 100 / data['storylineCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] === 0">
+                                             *ngIf="data['storylineCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -333,7 +335,7 @@ import { User } from '../service/user.service';
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">废弃的</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] !== 0">
+                                             *ngIf="data['storylineCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
@@ -341,16 +343,17 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storylineCountTrash']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storylineCountTrash'] * 100 / data['storylineCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storylineCountTrash'] * 100 / data['storylineCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] === 0">
+                                             *ngIf="data['storylineCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -370,19 +373,20 @@ import { User } from '../service/user.service';
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-orange-500 h-full"
-                                                     [style]="{ 'width': data['storylineCountDoing']*100/data['storyboardCountAll']+'%' }"></div>
+                                                     [style]="{ 'width': data['storyboardCountDoing']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-orange-500 ml-4 font-medium">%{{ data['storylineCountDoing'] * 100 / data['storyboardCountAll'] }}</span>
+                                                class="text-orange-500 ml-4 font-medium">{{ data['storyboardCountDoing'] * 100 / data['storyboardCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['storyboardCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -399,7 +403,8 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storyboardCountDone']/data['storyboardCountAll']*100+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storyboardCountDone'] * 100 / data['storyboardCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storyboardCountDone'] * 100 / data['storyboardCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['storyboardCountAll'] === 0">
@@ -408,7 +413,7 @@ import { User } from '../service/user.service';
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -425,7 +430,8 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storyboardCountTrash']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storyboardCountTrash'] * 100 / data['storyboardCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storyboardCountTrash'] * 100 / data['storyboardCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['storyboardCountAll'] === 0">
@@ -434,7 +440,7 @@ import { User } from '../service/user.service';
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -453,20 +459,21 @@ import { User } from '../service/user.service';
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full"
+                                                <div class="bg-orange-500 h-full"
                                                      [style]="{ 'width': data['scriptCountDoing']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountDoing'] * 100 / data['scriptCountAll'] }}</span>
+                                                class="text-orange-500 ml-4 font-medium">{{ data['scriptCountDoing'] * 100 / data['scriptCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 flex items-center"
                                              *ngIf="data['scriptCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 h-full ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -479,11 +486,12 @@ import { User } from '../service/user.service';
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full"
+                                                <div class="bg-cyan-700 h-full"
                                                      [style]="{ 'width': data['scriptCountDone']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountDone'] * 100 / data['scriptCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['scriptCountDone'] * 100 / data['scriptCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['scriptCountAll'] === 0">
@@ -492,7 +500,7 @@ import { User } from '../service/user.service';
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -509,7 +517,8 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['scriptCountTrash']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountTrash'] * 100 / data['scriptCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['scriptCountTrash'] * 100 / data['scriptCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['scriptCountAll'] === 0">
@@ -518,7 +527,7 @@ import { User } from '../service/user.service';
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -726,11 +735,11 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                                      [queryParams]="{storylineId: item.id, type: 'team'}"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                                      [queryParams]="{storylineId: item.id, type: 'team'}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                                       severity="warn"></p-button>
                                                         </div>
