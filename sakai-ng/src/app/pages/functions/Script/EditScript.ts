@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Graph, Shape } from '@antv/x6';
+import { Cell, Graph, Shape } from '@antv/x6';
 import { Transform } from '@antv/x6-plugin-transform';
 import { Selection } from '@antv/x6-plugin-selection';
 import { History } from '@antv/x6-plugin-history';
@@ -8,22 +8,88 @@ import { Keyboard } from '@antv/x6-plugin-keyboard';
 import { Snapline } from '@antv/x6-plugin-snapline';
 import { Stencil } from '@antv/x6-plugin-stencil';
 import insertCss from 'insert-css';
+import { MessageServiceForComponent } from '../../service/sendMessage';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { ActivatedRoute } from '@angular/router';
+import { Scroller } from '@antv/x6-plugin-scroller';
 
 @Component({
-    selector: 'app-empty',
+    selector: 'app-edit-storyline',
     standalone: true,
-    imports: [],
+    imports: [
+        ToastModule
+    ],
     template: `
+        <p-toast />
         <div class="card flex gap-4" style="min-width: 400px; min-height: 600px;">
-            <div id="container">
-                <div id="graph-container" style="width: 32em; height: 32em;"></div>
-                <div id="stencil"></div>
-            </div>
+            
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
-export class TestPage implements OnInit {
+export class EditStoryline implements OnInit {
+    private message: string;
+
+    dataNeedSave: { cells: Cell.Properties[] } = { cells: [] };
+    private storylineId: any;
+    private type: any;
+
+    constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
+    saveData(graph: Graph, needShowToast = true) {
+        this.dataNeedSave = graph.toJSON();
+        let data = JSON.stringify(this.dataNeedSave);
+        console.log(data);
+        fetch('http://127.0.0.1:5000/api/storyline/save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                StorylineId: this.storylineId,
+                StorylineType: this.type,
+                data: data
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success' && needShowToast) {
+                this.showSuccessViaToast('成功', '保存成功');
+            } else if (data.status === 'fail') {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
     ngOnInit() {
+        this.route.queryParams.subscribe(params => {
+            this.storylineId = params['storylineId'];
+            this.type = params['type'];         // 个人故事线或者团队故事线
+        });
+        this.messageService.currentMessage.subscribe(message => {
+            this.message = message;
+            console.log('EditStoryline: ' + this.message);
+            this.saveData(graph);
+        });
         const graph = new Graph({
             container: document.getElementById('graph-container'),
             grid: true,
@@ -77,23 +143,31 @@ export class TestPage implements OnInit {
 
         graph
             .use(new Transform({ resizing: true, rotating: true }))
-            .use(new Selection({ rubberband: true, showNodeSelectionBox: true }))
+            .use(new Selection({
+                enabled: true,
+                multiple: true,
+                rubberband: true,
+                movable: true,
+                showNodeSelectionBox: true
+            }))
             .use(new Snapline())
             .use(new Keyboard())
             .use(new Clipboard())
-            .use(new History());
+            .use(new History()).use(new Scroller({
+            pannable: true,
+            modifiers: ['ctrl', 'meta']
+        }));
 
         // 初始化 stencil
         //- `Stencil` 是用于提供左侧工具栏的组件，用户可以从工具栏中拖拽图形到画布中。支持基本图形和系统设计图的两类分组
         const stencil = new Stencil({
-            title: '流程图',
+            title: '故事线',
             target: graph,
             stencilGraphWidth: 200,
-            stencilGraphHeight: 180,
+            stencilGraphHeight: 400,
             collapsable: true,
             groups: [
-                { title: '基础流程图', name: 'group1' },
-                { title: '系统设计图', name: 'group2', graphHeight: 250, layoutOptions: { rowHeight: 70 } }
+                { title: '基础组件', name: 'group1' }
             ],
             layoutOptions: { columns: 2, columnWidth: 80, rowHeight: 55 }
         });
@@ -123,21 +197,21 @@ export class TestPage implements OnInit {
             return false;
         });
 
-        // undo redo
+        // 撤销和重做
         graph.bindKey(['meta+z', 'ctrl+z'], () => {
             if (graph.canUndo()) {
                 graph.undo();
             }
             return false;
         });
-        graph.bindKey(['meta+shift+z', 'ctrl+shift+z'], () => {
+        graph.bindKey(['meta+shift+z', 'ctrl+shift+z', 'ctrl+y'], () => {
             if (graph.canRedo()) {
                 graph.redo();
             }
             return false;
         });
 
-        // select all
+        // 全选
         graph.bindKey(['meta+a', 'ctrl+a'], () => {
             const nodes = graph.getNodes();
             if (nodes) {
@@ -145,15 +219,15 @@ export class TestPage implements OnInit {
             }
         });
 
-        // delete
-        graph.bindKey('backspace', () => {
+        // 删除
+        graph.bindKey(['delete', 'backspace'], () => {
             const cells = graph.getSelectedCells();
             if (cells.length) {
                 graph.removeCells(cells);
             }
         });
 
-        // zoom
+        // 放大和缩小
         graph.bindKey(['ctrl+1', 'meta+1'], () => {
             const zoom = graph.zoom();
             if (zoom < 1.5) {
@@ -167,16 +241,26 @@ export class TestPage implements OnInit {
             }
         });
 
+        // 保存
+        graph.bindKey(['ctrl+alt+s', 'meta+s'], () => {
+            this.showInfoViaToast('提示', '正在保存');
+            this.saveData(graph);
+        });
+
         // 控制连接桩显示/隐藏
         const showPorts = (ports: NodeListOf<SVGElement>, show: boolean) => {
             for (let i = 0, len = ports.length; i < len; i += 1) {
                 ports[i].style.visibility = show ? 'visible' : 'hidden';
             }
         };
-        graph.on('node:mouseenter', () => {
-            const container = document.getElementById('graph-container')!;
-            const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
-            showPorts(ports, true);
+        graph.on('cell:mouseenter', ({ cell }) => {
+            if (cell.isNode()) {
+                const container = document.getElementById('graph-container')!;
+                const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
+                showPorts(ports, true);
+            } else {
+                cell.addTools(['vertices', 'segments', 'button-remove']);
+            }
         });
         graph.on('node:mouseleave', () => {
             const container = document.getElementById('graph-container')!;
@@ -250,7 +334,7 @@ export class TestPage implements OnInit {
             height: 36,
             attrs: {
                 body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 12, fill: '#262626' }
+                text: { fontSize: 14, fill: '#262626' }
             },
             ports: { ...ports },
             //支持文字编辑
@@ -268,13 +352,13 @@ export class TestPage implements OnInit {
 
         Graph.registerNode('custom-polygon', {
             inherit: 'polygon',
-            width: 66,
-            height: 36,
+            width: 70,
+            height: 60,
             attrs: {
                 body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 12, fill: '#262626' }
+                text: { fontSize: 14, fill: '#262626' }
             },
-            ports: { ...ports, items: [{ group: 'top' }, { group: 'bottom' }] },
+            ports: { ...ports },
             //支持文字编辑
             tools: [
                 {
@@ -290,11 +374,11 @@ export class TestPage implements OnInit {
 
         Graph.registerNode('custom-circle', {
             inherit: 'circle',
-            width: 45,
-            height: 45,
+            width: 50,
+            height: 50,
             attrs: {
                 body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 12, fill: '#262626' }
+                text: { fontSize: 14, fill: '#262626' }
             },
             ports: { ...ports },
             //支持文字编辑
@@ -316,129 +400,23 @@ export class TestPage implements OnInit {
             label: '开始',
             attrs: { body: { rx: 20, ry: 26 } }
         });
-        const r2 = graph.createNode({ shape: 'custom-rect', label: '过程' });
+        const r2 = graph.createNode({
+            shape: 'custom-polygon',
+            label: '关键点',
+            attrs: { body: { refPoints: '0,10 10,0 20,10 10,20' } }
+        });
         const r3 = graph.createNode({
             shape: 'custom-rect',
-            label: '可选过程',
+            label: '故事节点',
             attrs: { body: { rx: 6, ry: 6 } }
         });
         const r4 = graph.createNode({
-            shape: 'custom-polygon',
-            label: '决策',
-            attrs: { body: { refPoints: '0,10 10,0 20,10 10,20' } }
+            shape: 'custom-rect',
+            label: '结束',
+            attrs: { body: { rx: 20, ry: 25 } }
         });
-        const r5 = graph.createNode({
-            shape: 'custom-polygon',
-            label: '数据',
-            attrs: { body: { refPoints: '10,0 40,0 30,20 0,20' } }
-        });
-        const r6 = graph.createNode({ shape: 'custom-circle', label: '连接' });
 
-        stencil.load([r1, r2, r3, r4, r5, r6], 'group1');
-        //------------------------------------------文字编辑--------------------
-        //   const source = graph.addNode({
-        //     x: 180,
-        //     y: 60,
-        //     width: 100,
-        //     height: 40,
-        //     attrs: {
-        //       body: {
-        //         stroke: '#5F95FF',
-        //         fill: '#EFF4FF',
-        //         strokeWidth: 1
-        //       }
-        //     },
-        //     tools: [
-        //       {
-        //         name: 'node-editor',
-        //         args: {
-        //           attrs: {
-        //             backgroundColor: '#EFF4FF'
-        //           }
-        //         }
-        //       }
-        //     ]
-        //   })
-
-        //   const target = graph.addNode({
-        //     x: 320,
-        //     y: 250,
-        //     width: 100,
-        //     height: 40,
-        //     attrs: {
-        //       body: {
-        //         stroke: '#5F95FF',
-        //         fill: '#EFF4FF',
-        //         strokeWidth: 1
-        //       }
-        //     },
-        //     tools: [
-        //       {
-        //         name: 'node-editor',
-        //         args: {
-        //           attrs: {
-        //             backgroundColor: '#EFF4FF'
-        //           }
-        //         }
-        //       }
-        //     ]
-        //   })
-
-        //   graph.addEdge({
-        //     source,
-        //     target,
-        //     attrs: {
-        //       line: {
-        //         stroke: '#A2B1C3',
-        //         strokeWidth: 2
-        //       }
-        //     },
-        //     tools: [
-        //       {
-        //         name: 'edge-editor',
-        //         args: {
-        //           attrs: {
-        //             backgroundColor: '#fff'
-        //           }
-        //         }
-        //       }
-        //     ]
-        //   })
-        //-------------------------------------------------------
-        // 加载图像节点
-        const imageShapes = [
-            {
-                label: 'Client',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/687b6cb9-4b97-42a6-96d0-34b3099133ac.svg'
-            },
-            {
-                label: 'Http',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/dc1ced06-417d-466f-927b-b4a4d3265791.svg'
-            },
-            {
-                label: 'Api',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/c55d7ae1-8d20-4585-bd8f-ca23653a4489.svg'
-            },
-            {
-                label: 'Sql',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/6eb71764-18ed-4149-b868-53ad1542c405.svg'
-            },
-            {
-                label: 'Clound',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/c36fe7cb-dc24-4854-aeb5-88d8dc36d52e.svg'
-            },
-            {
-                label: 'Mq',
-                image: 'https://gw.alipayobjects.com/zos/bmw-prod/2010ac9f-40e7-49d4-8c4a-4fcf2f83033b.svg'
-            }
-        ];
-
-        const imageNodes = imageShapes.map((item) =>
-            graph.createNode({})
-        );
-        //- `stencil.load()` 方法用于将自定义节点加载到 Stencil 中，用户可以从左侧拖拽这些节点到画布上。
-        stencil.load(imageNodes, 'group2');
-
+        stencil.load([r1, r2, r3, r4], 'group1');
         // 添加 CSS 样式
         //- 使用 `insertCss()` 动态添加了样式，使得画布、工具栏以及选择框等元素的样式更加统一。
         insertCss(`
@@ -463,7 +441,28 @@ export class TestPage implements OnInit {
               border: 1px solid #239edd;
             }
         `);
-        document.getElementById('graph-container').style.minWidth = document.getElementById('stencil')!.offsetHeight + 300 + 'px';
-        document.getElementById('graph-container').style.minHeight = document.getElementById('stencil')!.offsetHeight + 50 + 'px';
+        document.getElementById('container').style.width = document.getElementById('stencil')!.offsetHeight + 500 + 'px';
+        document.getElementById('container').style.height = document.getElementById('stencil')!.offsetHeight + 50 + 'px';
+        // 加载数据
+        fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+            method: 'GET',
+            headers: {
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                graph.fromJSON(JSON.parse(data.data));
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            this.showErrorViaToast('失败', error);
+        });
+
+        // 定时保存（十秒一次）
+        setInterval(() => {
+            this.saveData(graph, false);
+            console.log('自动保存');
+        }, 10000);
     }
 }
