@@ -49,7 +49,7 @@ export class AppMenu {
                 label: '灵感',
                 items: [
                     { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
-                    { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/documentation'] },
+                    { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/dashboard/WatchInspiration'] },
                     { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
                 ]
             },

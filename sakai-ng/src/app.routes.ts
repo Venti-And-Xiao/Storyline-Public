@@ -25,7 +25,8 @@ import { TeamList } from './app/pages/team/teamList';
 import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
 import { teamManagement } from './app/pages/team/teamManage';
 import { Staffacquisition } from './app/pages/staffacquisition/staffacquisition';
-import { AppRecruit } from './app/pages/staffacquisition/recruitAndAccept/recruit'
+import { AppRecruit } from './app/pages/staffacquisition/recruitAndAccept/recruit';
+import { WatchInspiration } from './app/pages/dashboard/watchInspiration';
 
 export const appRoutes: Routes = [
     {
@@ -37,7 +38,8 @@ export const appRoutes: Routes = [
             { path: 'Storyline', component: StorylineList },
             { path: 'StorylineList', component: StorylineList },
             { path: 'ScriptList', component: ScriptList },
-            { path: 'StoryboardList', component: StoryboardList }
+            { path: 'StoryboardList', component: StoryboardList },
+            { path: 'WatchInspiration', component: WatchInspiration}
         ]
     },
     {

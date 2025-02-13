@@ -8,6 +8,7 @@ from flask_caching import Cache
 from flask_cors import CORS
 
 from server import SQL
+from server.api.Inspiration.Inspiration import inspiration
 from server.api.Storyboard.Storyboard import storyboardView
 from server.api.User.User import user
 from server.api.judging.user.opApi import judgingUserOpApi
@@ -28,10 +29,10 @@ app.register_blueprint(judgingUserOpApi)
 app.register_blueprint(judgingUserViewApi)
 app.register_blueprint(teamMemberOpApi)
 app.register_blueprint(userRoleOpApi)
-
+app.register_blueprint(teamList)
 app.register_blueprint(storyboardView)
 
-app.register_blueprint(teamList)
+app.register_blueprint(inspiration)
 app.register_blueprint(overviewTeam)
 app.register_blueprint(teamMember)
 app.register_blueprint(talentsdemand)

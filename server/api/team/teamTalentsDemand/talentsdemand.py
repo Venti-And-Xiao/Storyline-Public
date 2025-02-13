@@ -52,4 +52,3 @@ def talentsdemand_recruit():
                 'MeansOfPayments' : ''
             })
     return {'status': 'success', 'data': res1}
-print(talentsdemand_recruit())
