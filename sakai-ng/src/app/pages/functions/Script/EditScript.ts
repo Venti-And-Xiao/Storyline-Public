@@ -1,39 +1,101 @@
 import { Component, OnInit } from '@angular/core';
-import { Cell, Graph, Shape } from '@antv/x6';
-import { Transform } from '@antv/x6-plugin-transform';
-import { Selection } from '@antv/x6-plugin-selection';
-import { History } from '@antv/x6-plugin-history';
-import { Clipboard } from '@antv/x6-plugin-clipboard';
-import { Keyboard } from '@antv/x6-plugin-keyboard';
-import { Snapline } from '@antv/x6-plugin-snapline';
-import { Stencil } from '@antv/x6-plugin-stencil';
-import insertCss from 'insert-css';
+import { Cell } from '@antv/x6';
 import { MessageServiceForComponent } from '../../service/sendMessage';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { ActivatedRoute } from '@angular/router';
-import { Scroller } from '@antv/x6-plugin-scroller';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Button } from 'primeng/button';
+import { Toolbar } from 'primeng/toolbar';
+import { Dialog } from 'primeng/dialog';
+import { InputIcon } from 'primeng/inputicon';
+import { IconField } from 'primeng/iconfield';
+import { Script } from '../../service/script.service';
 
 @Component({
     selector: 'app-edit-storyline',
     standalone: true,
     imports: [
-        ToastModule
+        ToastModule,
+        RouterLink,
+        Button,
+        Toolbar,
+        Dialog,
+        InputIcon,
+        IconField
     ],
     template: `
         <p-toast />
+
+        <p-dialog header="确认" [(visible)]="displayRemoveScriptConfirmationWindow" [style]="{ width: '350px' }"
+                  [modal]="true">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除分镜表？</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check" (click)="deleteTheScript()" severity="danger" outlined
+                          autofocus />
+            </ng-template>
+        </p-dialog>
+
         <div class="card flex gap-4" style="min-width: 400px; min-height: 600px;">
-            
+            <p-toolbar>
+                <ng-template #start>
+                    <p-button icon="pi pi-fw pi-list" class="mr-2" severity="secondary" text
+                              [routerLink]="['/dashboard/StoryboardList']"
+                              title="返回到剧本列表" />
+                    <p-button icon="pi pi-fw pi-home" class="mr-2" severity="secondary" text
+                              [routerLink]="['/dashboard']"
+                              title="返回到用户面板" />
+                    <p-button icon="pi pi-plus" class="mr-2" severity="secondary" text
+                              (click)="addScriptNodeWindowDisplay = true; initAddScriptNodeWindow()"
+                              title="添加剧本结点" *ngIf="!Script.isInTrashBin" />
+                </ng-template>
+
+                <ng-template #center>
+                    <p-iconfield>
+                        <p-inputicon>
+                            <i class="pi pi-search"></i>
+                        </p-inputicon>
+                        <input pInputText placeholder="Search" (input)="filterScripts($event)" />
+                    </p-iconfield>
+                </ng-template>
+
+                <ng-template #end>
+                    <p-button icon="pi pi-info" class="mr-2" severity="secondary" text
+                              (click)="showScriptWindow = true; initEditScriptInfoWindow();"
+                              title="剧本表信息" />
+                    <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
+                              (click)="displayRemoveScriptConfirmationWindow = true"
+                              *ngIf="!Script.isInTrashBin" />
+                    <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
+                              [routerLink]="['/functions/ViewScript']" [queryParams]="{ id: ScriptId }" />
+                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" />
+                </ng-template>
+            </p-toolbar>
         </div>
     `,
     providers: [MessageService]
 })
-export class EditStoryline implements OnInit {
+export class EditScript implements OnInit {
     private message: string;
 
     dataNeedSave: { cells: Cell.Properties[] } = { cells: [] };
-    private storylineId: any;
+    protected ScriptId: any;
     private type: any;
+    addScriptNodeWindowDisplay: boolean = false;
+    displayRemoveScriptConfirmationWindow: boolean = false;
+    showScriptWindow: boolean;
+    Script: Script = {
+        ScriptId: BigInt(0),
+        ScriptName: '',
+        ScriptDescription: '',
+        coverUrl: '',
+        isInTrashBin: false,
+        isFinished: false,
+        isPublic: false
+    };
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -54,415 +116,30 @@ export class EditStoryline implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
-    saveData(graph: Graph, needShowToast = true) {
-        this.dataNeedSave = graph.toJSON();
-        let data = JSON.stringify(this.dataNeedSave);
-        console.log(data);
-        fetch('http://127.0.0.1:5000/api/storyline/save', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                StorylineId: this.storylineId,
-                StorylineType: this.type,
-                data: data
-            })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success' && needShowToast) {
-                this.showSuccessViaToast('成功', '保存成功');
-            } else if (data.status === 'fail') {
-                this.showErrorViaToast('失败', data.message);
-            }
-        }).catch((error) => {
-            this.showErrorViaToast('失败', error);
+    ngOnInit() {
+        this.route.queryParams.subscribe(params => {
+            this.ScriptId = params['ScriptId'];
+            this.type = params['type'];         // 个人故事线或者团队故事线
         });
     }
 
-    ngOnInit() {
-        this.route.queryParams.subscribe(params => {
-            this.storylineId = params['storylineId'];
-            this.type = params['type'];         // 个人故事线或者团队故事线
-        });
-        this.messageService.currentMessage.subscribe(message => {
-            this.message = message;
-            console.log('EditStoryline: ' + this.message);
-            this.saveData(graph);
-        });
-        const graph = new Graph({
-            container: document.getElementById('graph-container'),
-            grid: true,
-            mousewheel: {
-                enabled: true,
-                zoomAtMousePosition: true,
-                modifiers: 'ctrl',
-                minScale: 0.5,
-                maxScale: 3
-            },
-            connecting: {
-                router: 'manhattan',
-                connector: {
-                    name: 'rounded',
-                    args: { radius: 8 }
-                },
-                anchor: 'center',
-                connectionPoint: 'anchor',
-                allowBlank: false,
-                snap: { radius: 20 },
-                createEdge() {
-                    return new Shape.Edge({
-                        attrs: {
-                            line: {
-                                stroke: '#A2B1C3',
-                                strokeWidth: 2,
-                                targetMarker: {
-                                    name: 'block',
-                                    width: 12,
-                                    height: 8
-                                }
-                            }
-                        },
-                        zIndex: 0
-                    });
-                },
-                validateConnection({ targetMagnet }) {
-                    return !!targetMagnet;
-                }
-            },
-            highlighting: {
-                magnetAdsorbed: {
-                    name: 'stroke',
-                    args: { attrs: { fill: '#5F95FF', stroke: '#5F95FF' } }
-                }
-            }
-        });
+    closeConfirmation() {
 
-        // 插件配置
-        //- 通过 `.use()` 方法注册了多个插件，包括 `Transform`（支持调整大小、旋转）、`Selection`（选择功能）、`Snapline`（自动对齐线）、`Keyboard`（键盘支持）等。
+    }
 
-        graph
-            .use(new Transform({ resizing: true, rotating: true }))
-            .use(new Selection({
-                enabled: true,
-                multiple: true,
-                rubberband: true,
-                movable: true,
-                showNodeSelectionBox: true
-            }))
-            .use(new Snapline())
-            .use(new Keyboard())
-            .use(new Clipboard())
-            .use(new History()).use(new Scroller({
-            pannable: true,
-            modifiers: ['ctrl', 'meta']
-        }));
+    initAddScriptNodeWindow() {
 
-        // 初始化 stencil
-        //- `Stencil` 是用于提供左侧工具栏的组件，用户可以从工具栏中拖拽图形到画布中。支持基本图形和系统设计图的两类分组
-        const stencil = new Stencil({
-            title: '故事线',
-            target: graph,
-            stencilGraphWidth: 200,
-            stencilGraphHeight: 400,
-            collapsable: true,
-            groups: [
-                { title: '基础组件', name: 'group1' }
-            ],
-            layoutOptions: { columns: 2, columnWidth: 80, rowHeight: 55 }
-        });
+    }
 
-        document.getElementById('stencil')?.appendChild(stencil.container);
-        // #region 快捷键与事件
-        graph.bindKey(['meta+c', 'ctrl+c'], () => {
-            const cells = graph.getSelectedCells();
-            if (cells.length) {
-                graph.copy(cells);
-            }
-            return false;
-        });
-        graph.bindKey(['meta+x', 'ctrl+x'], () => {
-            const cells = graph.getSelectedCells();
-            if (cells.length) {
-                graph.cut(cells);
-            }
-            return false;
-        });
-        graph.bindKey(['meta+v', 'ctrl+v'], () => {
-            if (!graph.isClipboardEmpty()) {
-                const cells = graph.paste({ offset: 32 });
-                graph.cleanSelection();
-                graph.select(cells);
-            }
-            return false;
-        });
+    deleteTheScript() {
 
-        // 撤销和重做
-        graph.bindKey(['meta+z', 'ctrl+z'], () => {
-            if (graph.canUndo()) {
-                graph.undo();
-            }
-            return false;
-        });
-        graph.bindKey(['meta+shift+z', 'ctrl+shift+z', 'ctrl+y'], () => {
-            if (graph.canRedo()) {
-                graph.redo();
-            }
-            return false;
-        });
+    }
 
-        // 全选
-        graph.bindKey(['meta+a', 'ctrl+a'], () => {
-            const nodes = graph.getNodes();
-            if (nodes) {
-                graph.select(nodes);
-            }
-        });
+    filterScripts($event: Event) {
 
-        // 删除
-        graph.bindKey(['delete', 'backspace'], () => {
-            const cells = graph.getSelectedCells();
-            if (cells.length) {
-                graph.removeCells(cells);
-            }
-        });
+    }
 
-        // 放大和缩小
-        graph.bindKey(['ctrl+1', 'meta+1'], () => {
-            const zoom = graph.zoom();
-            if (zoom < 1.5) {
-                graph.zoom(0.1);
-            }
-        });
-        graph.bindKey(['ctrl+2', 'meta+2'], () => {
-            const zoom = graph.zoom();
-            if (zoom > 0.5) {
-                graph.zoom(-0.1);
-            }
-        });
+    initEditScriptInfoWindow() {
 
-        // 保存
-        graph.bindKey(['ctrl+alt+s', 'meta+s'], () => {
-            this.showInfoViaToast('提示', '正在保存');
-            this.saveData(graph);
-        });
-
-        // 控制连接桩显示/隐藏
-        const showPorts = (ports: NodeListOf<SVGElement>, show: boolean) => {
-            for (let i = 0, len = ports.length; i < len; i += 1) {
-                ports[i].style.visibility = show ? 'visible' : 'hidden';
-            }
-        };
-        graph.on('cell:mouseenter', ({ cell }) => {
-            if (cell.isNode()) {
-                const container = document.getElementById('graph-container')!;
-                const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
-                showPorts(ports, true);
-            } else {
-                cell.addTools(['vertices', 'segments', 'button-remove']);
-            }
-        });
-        graph.on('node:mouseleave', () => {
-            const container = document.getElementById('graph-container')!;
-            const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
-            showPorts(ports, false);
-        });
-        // 注册自定义节点
-        //- 通过 `Graph.registerNode` 注册了不同形状（矩形、圆形、多边形等）的自定义节点，并且定义了连接桩的位置和样式。
-        const ports = {
-            groups: {
-                top: {
-                    position: 'top',
-                    attrs: {
-                        circle: {
-                            r: 4,
-                            magnet: true,
-                            stroke: '#5F95FF',
-                            strokeWidth: 1,
-                            fill: '#fff',
-                            style: { visibility: 'hidden' }
-                        }
-                    }
-                },
-                right: {
-                    position: 'right',
-                    attrs: {
-                        circle: {
-                            r: 4,
-                            magnet: true,
-                            stroke: '#5F95FF',
-                            strokeWidth: 1,
-                            fill: '#fff',
-                            style: { visibility: 'hidden' }
-                        }
-                    }
-                },
-                bottom: {
-                    position: 'bottom',
-                    attrs: {
-                        circle: {
-                            r: 4,
-                            magnet: true,
-                            stroke: '#5F95FF',
-                            strokeWidth: 1,
-                            fill: '#fff',
-                            style: { visibility: 'hidden' }
-                        }
-                    }
-                },
-                left: {
-                    position: 'left',
-                    attrs: {
-                        circle: {
-                            r: 4,
-                            magnet: true,
-                            stroke: '#5F95FF',
-                            strokeWidth: 1,
-                            fill: '#fff',
-                            style: { visibility: 'hidden' }
-                        }
-                    }
-                }
-            },
-            items: [{ group: 'top' }, { group: 'right' }, { group: 'bottom' }, { group: 'left' }]
-        };
-
-        // 注册不同形状的自定义节点
-        Graph.registerNode('custom-rect', {
-            inherit: 'rect',
-            width: 66,
-            height: 36,
-            attrs: {
-                body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 14, fill: '#262626' }
-            },
-            ports: { ...ports },
-            //支持文字编辑
-            tools: [
-                {
-                    name: 'node-editor',
-                    args: {
-                        attrs: {
-                            backgroundColor: '#EFF4FF'
-                        }
-                    }
-                }
-            ]
-        });
-
-        Graph.registerNode('custom-polygon', {
-            inherit: 'polygon',
-            width: 70,
-            height: 60,
-            attrs: {
-                body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 14, fill: '#262626' }
-            },
-            ports: { ...ports },
-            //支持文字编辑
-            tools: [
-                {
-                    name: 'node-editor',
-                    args: {
-                        attrs: {
-                            backgroundColor: '#EFF4FF'
-                        }
-                    }
-                }
-            ]
-        });
-
-        Graph.registerNode('custom-circle', {
-            inherit: 'circle',
-            width: 50,
-            height: 50,
-            attrs: {
-                body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 14, fill: '#262626' }
-            },
-            ports: { ...ports },
-            //支持文字编辑
-            tools: [
-                {
-                    name: 'node-editor',
-                    args: {
-                        attrs: {
-                            backgroundColor: '#EFF4FF'
-                        }
-                    }
-                }
-            ]
-        });
-
-        // 加载图形节点到 stencil
-        const r1 = graph.createNode({
-            shape: 'custom-rect',
-            label: '开始',
-            attrs: { body: { rx: 20, ry: 26 } }
-        });
-        const r2 = graph.createNode({
-            shape: 'custom-polygon',
-            label: '关键点',
-            attrs: { body: { refPoints: '0,10 10,0 20,10 10,20' } }
-        });
-        const r3 = graph.createNode({
-            shape: 'custom-rect',
-            label: '故事节点',
-            attrs: { body: { rx: 6, ry: 6 } }
-        });
-        const r4 = graph.createNode({
-            shape: 'custom-rect',
-            label: '结束',
-            attrs: { body: { rx: 20, ry: 25 } }
-        });
-
-        stencil.load([r1, r2, r3, r4], 'group1');
-        // 添加 CSS 样式
-        //- 使用 `insertCss()` 动态添加了样式，使得画布、工具栏以及选择框等元素的样式更加统一。
-        insertCss(`
-            #container {
-              display: flex;
-              border: 1px solid #dfe3e8;
-            }
-            #stencil {
-              width: 200px;
-              height: 100%;
-              position: relative;
-              border-right: 1px solid #dfe3e8;
-            }
-            #graph-container {
-              width: calc(100% - 180px);
-              height: 100%;
-            }
-            .x6-widget-stencil, .x6-widget-stencil-title, .x6-widget-stencil-group-title {
-              background-color: #fff !important;
-            }
-            .x6-widget-transform, .x6-widget-selection-box, .x6-widget-selection-inner {
-              border: 1px solid #239edd;
-            }
-        `);
-        document.getElementById('container').style.width = document.getElementById('stencil')!.offsetHeight + 500 + 'px';
-        document.getElementById('container').style.height = document.getElementById('stencil')!.offsetHeight + 50 + 'px';
-        // 加载数据
-        fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
-            method: 'GET',
-            headers: {
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                graph.fromJSON(JSON.parse(data.data));
-            } else {
-                this.showErrorViaToast('失败', data.message);
-            }
-        }).catch((error) => {
-            this.showErrorViaToast('失败', error);
-        });
-
-        // 定时保存（十秒一次）
-        setInterval(() => {
-            this.saveData(graph, false);
-            console.log('自动保存');
-        }, 10000);
     }
 }

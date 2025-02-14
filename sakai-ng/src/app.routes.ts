@@ -33,6 +33,9 @@ import { StorylineListTrash } from './app/pages/dashboard/storylineListTrash';
 import { ScriptListTrash } from './app/pages/dashboard/scriptListTrash';
 import { ForgetPassword } from './app/pages/auth/forgetPassword';
 import { ViewStoryline } from './app/pages/functions/Storyline/ViewStoryline';
+import { EditScript } from './app/pages/functions/Script/EditScript';
+import { AppLayoutForViewScript } from './app/layout/component/Script/app.layout.for.ViewScript';
+import { AppLayoutForEditScript } from './app/layout/component/Script/app.layout.for.EditScript';
 
 export const appRoutes: Routes = [
     {
@@ -143,6 +146,20 @@ export const appRoutes: Routes = [
         component: AppLayoutForEditStoryboard,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
         children: [
             { path: 'editStoryboard', component: EditStoryboard }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForEditScript,
+        children: [
+            { path: 'editScript', component: EditScript }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForViewScript,
+        children: [
+            { path: 'editScript', component: EditScript }
         ]
     },
     { path: '**', redirectTo: '/notfound' }
