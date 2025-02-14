@@ -2,18 +2,17 @@ import { Component, Renderer2, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
-import { AppSidebarEditStoryboard } from './app.sidebar.for.EditStoryboard';
 import { AppFooter } from '../app.footer';
 import { LayoutService } from '../../service/layout.service';
-import { AppTopbarForStoryboard } from './app.topbar.for.Storyboard';
+import { AppTopbarForEditor } from '../topbar.for.editor/app.topbar.for.editor';
 
 @Component({
     selector: 'app-layout',
     standalone: true,
-    imports: [CommonModule, AppTopbarForStoryboard, AppSidebarEditStoryboard, RouterModule, AppFooter],
+    imports: [CommonModule, AppTopbarForEditor, RouterModule, AppFooter],
     template: `
         <div class="layout-wrapper" [ngClass]="containerClass">
-            <app-topbar-for-Storyboard></app-topbar-for-Storyboard>
+            <app-topbar></app-topbar>
             <div class="layout-main-container" style="margin-left: 0;">
                 <div class="layout-main">
                     <router-outlet></router-outlet>
@@ -28,7 +27,7 @@ export class AppLayoutForEditStoryboard {
 
     menuOutsideClickListener: any;
 
-    @ViewChild(AppTopbarForStoryboard) appTopbar!: AppTopbarForStoryboard;
+    @ViewChild(AppTopbarForEditor) appTopbar!: AppTopbarForEditor;
 
     constructor(
         public layoutService: LayoutService,
