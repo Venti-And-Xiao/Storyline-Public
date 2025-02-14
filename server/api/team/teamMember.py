@@ -209,9 +209,15 @@ def team_members_exit():
     if resultSet is None or len(resultSet) == 0:
         return {'status': 'failed', 'message': '请先登录'}
     IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(
+            OpUid) + "'")
     if len(IsTheUserInTeam) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
+    elif IsTheUserInTeam[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员']:
+        resultSet = sql.executeQuery(
+            "select count(*) from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and PermissionName in ('制片人', '导演', '出品人', '电影制片人', '人事管理员')")
+        if resultSet[0][0] == 1:
+            return {'status': 'failed', 'message': '团队中至少需要一个制片人、导演、出品人、电影制片人或人事管理员'}
     sql.executeUpdate(
         "delete from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(OpUid) + "'")
     return {'status': 'success', 'message': '退出成功'}

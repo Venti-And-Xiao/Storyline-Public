@@ -55,6 +55,8 @@ def team_info():
     for i in resultSet:
         if i[1] == uid:
             res['permission'] = i[0]
+            if res['permission'] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+                res['isAMemberOfTeam'] = True
             res['isInTeam'] = True
             break
     if not res['isInTeam']:

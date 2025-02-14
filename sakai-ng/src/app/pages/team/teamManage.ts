@@ -157,7 +157,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         <!--                            </svg>-->
                         <!--                            物品需求管理-->
                         <!--                        </p-tab>-->
-                        <p-tab [value]="3">
+                        <p-tab [value]="3" *ngIf="data.isAMemberOfTeam">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
@@ -503,59 +503,35 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
                             </div>
                         </div>
-                        <div style="height: 10px"></div>
-                        <div class="flex w-full gap-4 items-center">
-                            <div *ngIf="storyboards.length === 0"></div>
-                            <p-dataview [value]="storyboards" [layout]="layout" [rows]="9" [paginator]="true"
-                                        [class]="'w-full h-full'">
-                                <ng-template #list let-items>
-                                    <div class="flex flex-col">
-                                        <div *ngFor="let item of items; let i = index">
-                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
-                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">
-                                                <div class="md:w-40 relative">
-                                                    <img class="block xl:block mx-auto rounded w-24 h-24"
-                                                         src="{{ item.image }}"
-                                                         [alt]="item.name" />
-                                                </div>
-                                                <div
-                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
-                                                    <div
-                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">
-                                                        <div>
-                                                <span
-                                                    class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="flex flex-col md:items-end gap-8">
-                                                        <div class="flex flex-row-reverse md:flex-row gap-2">
-                                                            <!-- todo: 修改分镜表编辑页面的路由 -->
-                                                            <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                                      severity="primary"
-                                                                      [routerLink]="['/functions/editStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
-                                                            <p-button icon=" pi pi-eye" severity="info"
-                                                                      styleClass="h-full"
-                                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
-                                                            <p-button icon="pi pi-cog" styleClass="h-full"
-                                                                      severity="warn"></p-button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </ng-template>
-                            </p-dataview>
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">团队介绍</span>
+                            <span>请用<a
+                                href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
+                            <div class="flex">
+                                <div class="auto-resize-div">
+                                    <textarea pInputTextarea type="text" [(ngModel)]="teamIntro"
+                                              placeholder="请写上团队介绍"
+                                              style="width: 100%; height: 100%;"
+                                              (ngModelChange)="transformIntroduce()"></textarea>
+                                </div>
+                                <div style="width: 1em"></div>
+                                <div class="auto-resize-div" [innerHTML]="ViewTeamIntroduce"></div>
+                            </div>
+                            <div class="flex gap-4">
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
+                        </div>
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">危险区</span>
+                            <p-button label="解散剧组" icon="pi pi-trash" (click)="displayDeleteTeamDialog = true"
+                                      severity="danger"></p-button>
                         </div>
                     </div>
 
                     <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
                         <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
                             <span class="font-semibold text-lg">危险区</span>
-                            <p-button label="退出团队" icon="pi pi-trash" (click)="displayDeleteTeamDialog = true"
+                            <p-button label="退出团队" icon="pi pi-trash" (click)="displayExitTeamDialog = true"
                                       severity="danger"></p-button>
                         </div>
                     </div>
@@ -584,7 +560,7 @@ export class teamManagement implements OnInit {
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
     loading: boolean = false;
-    isAMemberOfTeam: boolean = true;
+    isAMemberOfTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
 
     scripts = [];
@@ -613,7 +589,8 @@ export class teamManagement implements OnInit {
         'thePhoneOfTeam': '23',
         'location': null,
         'theWechatOfTeam': null,
-        'teamIntroduce': '<p>一个神奇的团队</p>'
+        'teamIntroduce': '<p>一个神奇的团队</p>',
+        'isAMemberOfTeam': false
     };
 
     clear(table: Table) {
@@ -772,7 +749,7 @@ export class teamManagement implements OnInit {
     }
 
     exitTeam() {
-        fetch('http://127.0.0.1:5000/api/teams/exit', {
+        fetch('http://127.0.0.1:5000/api/team/members/exit', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
