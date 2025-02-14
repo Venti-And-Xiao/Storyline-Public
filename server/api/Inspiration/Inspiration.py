@@ -1,4 +1,5 @@
 from datetime import datetime
+from http import cookies
 import pytz
 from flask import Blueprint, request
 from flask_cors import CORS
@@ -14,16 +15,24 @@ inspiration = Blueprint('inspiration', __name__, template_folder='templates')
 
 CORS(inspiration, supports_credentials=True)
 
+def verifyUserLogin(cookies):
+    if cookies is None or len(cookies)== 0:
+        return False, None
+    token = dict([i.split('=')for i in cookies.split('; ')])['token']
+    resultSet = sql.executeQuery(
+        "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet)>0:
+        return True, resultSet[0][0]
+    else:
+        return False, None
+
 
 @inspiration.route('/api/team/inspiration', methods=['GET'])
 def inspirationservice():
-    res = {}
-    Cookies = request.headers.get('Cookies')
-    uid = request.args.get('uid')
-    if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
+    cookies = request.headers.get('Cookies')
+    islogin, uid = verifyUserLogin(cookies)
     resultSet = sql.executeQuery(
-        "select inspirationText.inspirationTextId, Inspiration_Tag.TagId, Inspiration_Tag.TagName, inspirationText.topic, inspirationText.content, inspirationText.uid from Inspiration_Tag, inspirationText,Inspiration_Tag_inspirationText_relationship where Inspiration_Tag_inspirationText_relationship.InspirationId=inspirationText.inspirationTextId and inspirationText.uid=Inspiration_Tag_inspirationText_relationship.uid and Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId")
+        "select inspirationText.inspirationTextId, Inspiration_Tag.TagId, Inspiration_Tag.TagName, inspirationText.topic, inspirationText.content, inspirationText.uid from Inspiration_Tag, inspirationText,Inspiration_Tag_inspirationText_relationship where Inspiration_Tag_inspirationText_relationship.InspirationId=inspirationText.inspirationTextId and inspirationText.uid=Inspiration_Tag_inspirationText_relationship.uid and Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId and inspirationText.uid = " + str(uid))
     res1 = []
     for i in resultSet:
         res1.append({
