@@ -98,7 +98,7 @@ import { Title } from '@angular/platform-browser';
                                                       [queryParams]="{storylineId: item.id, type: item.type}"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStorylines']"
+                                                      [routerLink]="['/functions/ViewStoryline']"
                                                       [queryParams]="{storylineId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
                                                       (click)="deleteStorylines(item.id)"></p-button>
