@@ -17,8 +17,13 @@ CORS(inspiration, supports_credentials=True)
 
 @inspiration.route('/api/team/inspiration', methods=['GET'])
 def inspirationservice():
+    res = {}
+    Cookies = request.headers.get('Cookies')
+    uid = request.args.get('uid')
+    if Cookies is None or len(Cookies) == 0:
+        return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select inspirationText.inspirationTextId, Inspiration_Tag.TagId, Inspiration_Tag.TagName, inspirationText.topic, inspirationText.content, inspirationText.uid from Inspiration_Tag, inspirationText,Inspiration_Tag_inspirationText_relationship where Inspiration_Tag_inspirationText_relationship.InspirationId=inspirationText.inspirationTextId and inspirationText.uid=Inspiration_Tag_inspirationText_relationship.uid and Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId;" )
+        "select inspirationText.inspirationTextId, Inspiration_Tag.TagId, Inspiration_Tag.TagName, inspirationText.topic, inspirationText.content, inspirationText.uid from Inspiration_Tag, inspirationText,Inspiration_Tag_inspirationText_relationship where Inspiration_Tag_inspirationText_relationship.InspirationId=inspirationText.inspirationTextId and inspirationText.uid=Inspiration_Tag_inspirationText_relationship.uid and Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId")
     res1 = []
     for i in resultSet:
         res1.append({

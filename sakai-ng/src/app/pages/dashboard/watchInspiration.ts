@@ -66,7 +66,7 @@ import { Tag } from 'primeng/tag';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
+                                                      severity="primary" [routerLink]="[]"
                                                       [queryParams]="{id: item.id}"></p-button>
                                         </div>
                                     </div>
@@ -83,7 +83,6 @@ export class WatchInspiration implements OnInit{
     @ViewChild('filter') filter!: ElementRef;
     
         teamIntro: string = '';
-        teamId: string = '';
     
         selectedTab = 1;
     
@@ -106,7 +105,7 @@ export class WatchInspiration implements OnInit{
             });
         }
     
-        ngOnInit(): void { {
+        ngOnInit(): void { 
                 fetch('http://127.0.0.1:5000/api/team/inspiration', {
                     method: 'GET',
                     headers: {
@@ -119,7 +118,7 @@ export class WatchInspiration implements OnInit{
                         console.log(this.inspiration1);
                     }
                 });
-            }
+            
             this.filteredInspirations = [...this.inspiration1];
         }
 }
