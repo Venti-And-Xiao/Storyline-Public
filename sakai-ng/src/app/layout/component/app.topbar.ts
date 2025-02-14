@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { StyleClassModule } from 'primeng/styleclass';
 import { AppConfigurator } from './app.configurator';
 import { LayoutService } from '../service/layout.service';
+import { MessageServiceForComponent } from '../../pages/service/sendMessage';
 
 @Component({
     selector: 'app-topbar',
@@ -13,7 +14,8 @@ import { LayoutService } from '../service/layout.service';
     template: `
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container">
-                <button class="layout-menu-button layout-topbar-action" (click)="layoutService.onMenuToggle()">
+                <button class="layout-menu-button layout-topbar-action"
+                        (click)="processMenuClick($event)">
                     <i class="pi pi-bars"></i>
                 </button>
                 <a class="layout-topbar-logo" routerLink="/portal">
@@ -1258,6 +1260,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
     avatar: string = 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg';
     isLogged: boolean = false;
     isTheMoreMenuShown = false;
+    isMenuActive = false;
 
     ngOnInit() {
         const width = window.innerWidth;
@@ -1266,8 +1269,10 @@ export class AppTopbar implements AfterViewInit, OnInit {
             if (this.isTheMoreMenuShown) {
                 this.closeMoreMenu();
             }
+            this.isMenuActive = false;
         } else {
             this.isTheMoreMenuShown = true;
+            this.isMenuActive = true;
         }
     }
 
@@ -1306,7 +1311,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
         });
     }
 
-    constructor(public layoutService: LayoutService) {
+    constructor(public layoutService: LayoutService, private messageService: MessageServiceForComponent) {
     }
 
     toggleDarkMode() {
@@ -1348,6 +1353,21 @@ export class AppTopbar implements AfterViewInit, OnInit {
             // @ts-ignore
             document.getElementById('topbar-menu').className = 'layout-topbar-menu lg:block';
             this.isTheMoreMenuShown = true;
+        }
+    }
+
+    sendMessage(content: string) {
+        this.messageService.sendMessage(content);
+    }
+
+    processMenuClick($event: MouseEvent) {
+        this.layoutService.onMenuToggle();
+        if (this.isMenuActive) {
+            this.sendMessage('hide menu');
+            this.isMenuActive = false;
+        } else {
+            this.sendMessage('show menu');
+            this.isMenuActive = true;
         }
     }
 }

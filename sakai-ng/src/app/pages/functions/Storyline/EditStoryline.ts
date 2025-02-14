@@ -206,6 +206,14 @@ export class EditStoryline implements OnInit, AfterViewInit {
                 this.showDeleteWindow = true;
             } else if (this.message === 'Show Storyline Info') {
                 this.showStorylineInfoWindow = true;
+            } else if (this.message === 'hide menu') {
+                document.getElementById('container').style.width = window.innerWidth - 20 * 8 + 'px';
+                document.getElementById('container').style.height = window.innerHeight - 20 * 8 + 'px';
+            } else if (this.message === 'show menu') {
+                if (window.innerWidth > 1139) {
+                    document.getElementById('container').style.width = window.innerWidth - document.getElementById('stencil')!.offsetWidth - 20 * 16 + 'px';
+                    document.getElementById('container').style.height = window.innerHeight - 20 * 8 + 'px';
+                }
             }
         });
         const graph = new Graph({
