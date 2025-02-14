@@ -97,20 +97,24 @@ import { Title } from '@angular/platform-browser';
             <div class="flex flex-col gap-4 w-full">
                 <label for="avatar1">头像（图床）</label>
                 <input pInputText id="avatar1" type="text" [(ngModel)]=avatar class="w-1/2" />
-                <label for="avatar1">头像（上传）</label>
-                <p-fileupload name="avatar[]" (onUpload)="onUpload($event)" [multiple]="true" accept="image/*"
-                              method="post" (onBeforeUpload)="onBeforeSend($event)" [headers]="httpHeaders"
-                              [withCredentials]="true"
-                              maxFileSize="1000000" mode="advanced" url="http://127.0.0.1:5000/api/user/uploadAvatar">
-                    <ng-template #empty>
-                        <div>Drag and drop files to here to upload.</div>
-                    </ng-template>
-                    <ng-template #content>
-                        <ul *ngIf="uploadedFiles.length">
-                            <li *ngFor="let file of uploadedFiles">{{ file.name }} - {{ file.size }} bytes</li>
-                        </ul>
-                    </ng-template>
-                </p-fileupload>
+                <!--                <label for="avatar1">头像（上传）</label>-->
+                <!--                <p-fileupload name="avatar[]" (onUpload)="onUpload($event)" [multiple]="true" accept="image/*"-->
+                <!--                              method="post" (onBeforeUpload)="onBeforeSend($event)" [headers]="httpHeaders"-->
+                <!--                              [withCredentials]="true"-->
+                <!--                              maxFileSize="1000000" mode="advanced" url="http://127.0.0.1:5000/api/user/uploadAvatar">-->
+                <!--                    <ng-template #empty>-->
+                <!--                        <div>Drag and drop files to here to upload.</div>-->
+                <!--                    </ng-template>-->
+                <!--                    <ng-template #content>-->
+                <!--                        <ul *ngIf="uploadedFiles.length">-->
+                <!--                            <li *ngFor="let file of uploadedFiles">{{ file.name }} - {{ file.size }} bytes</li>-->
+                <!--                        </ul>-->
+                <!--                    </ng-template>-->
+                <!--                </p-fileupload>-->
+            </div>
+            <div class="flex gap-4">
+                <p-button label="保存" severity="success" (onClick)="saveUserInfo()" />
+                <p-button label="取消" severity="warn" />
             </div>
         </div>
         <div class="card flex flex-col gap-4">
