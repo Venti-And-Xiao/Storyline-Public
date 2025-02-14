@@ -137,6 +137,7 @@ def list_storyline():
 def list_storyline_trash():
     cookies = request.headers.get('Cookies')
     type = request.args.get('type')
+    teamId = request.args.get('teamId')
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -164,7 +165,7 @@ def list_storyline_trash():
             "and Storyline_personal.uid = users.uid "
             "and Storyline_personal.uid = " + str(uid) + " and isInTrashBin = 1"
         )
-    elif type == 'team':
+    elif type == 'team' and teamId is None:
         resultSet = sql.executeQuery(
             "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team' "
             "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
@@ -172,6 +173,18 @@ def list_storyline_trash():
             "and Storyline_team.teamId = teams.teamId "
             "and Storyline_team.teamId in ("
             "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 1"
+        )
+    elif type == 'team' and teamId is not None:
+        resultSet = sql.executeQuery(
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+        if len(resultSet) == 0:
+            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        resultSet = sql.executeQuery(
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team' "
+            "from Storyline_team, Storyline, teams "
+            "where Storyline_team.StorylineId = Storyline.StorylineId "
+            "and Storyline_team.teamId = teams.teamId "
+            "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 1"
         )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})

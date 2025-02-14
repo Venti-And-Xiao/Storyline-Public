@@ -66,6 +66,10 @@ export class AppMenuForEditStoryline implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
+    sendInfoMessage(content: string) {
+        this.messageService.sendMessage(content);
+    }
+
     ngOnInit() {
         this.storylineId = this.route.snapshot.queryParams['storylineId'];
         this.storyline.StorylineId = this.storylineId.toString();
@@ -82,7 +86,7 @@ export class AppMenuForEditStoryline implements OnInit {
                     {
                         label: '返回到故事线列表',
                         icon: 'pi pi-fw pi-list',
-                        routerLink: ['/dashboard/StorylineList']
+                        command: () => this.sendInfoMessage('back to storyline list')
                     }
                 ]
             },

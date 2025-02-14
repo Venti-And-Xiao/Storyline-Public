@@ -215,6 +215,10 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
+    goBack() {
+        window.history.back();
+    }
+
     graph: Graph;
     finishedOptions: any[] | undefined = [{ status: '是', value: 1 }, { status: '否', value: 0 }];
     publicOptions: any[] | undefined = [{ status: '是', value: 1 }, { status: '否', value: 0 }];
@@ -233,6 +237,8 @@ export class ViewStoryline implements OnInit, AfterViewInit {
                 this.showWarnViaToast('提示', '当前在浏览模式下，无法保存');
             } else if (this.message === 'delete storyline') {
                 this.showDeleteWindow = true;
+            } else if (this.message === 'back to storyline list') {
+                this.goBack();
             }
         });
         const graph = new Graph({

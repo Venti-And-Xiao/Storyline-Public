@@ -95,7 +95,7 @@ import { Menu } from 'primeng/menu';
             <p-toolbar>
                 <ng-template #start>
                     <p-button icon="pi pi-fw pi-list" class="mr-2" severity="secondary" text
-                              [routerLink]="['/dashboard/StoryboardList']"
+                              (click)="goBack()"
                               title="返回到分镜表列表" />
                     <p-button icon="pi pi-fw pi-home" class="mr-2" severity="secondary" text
                               [routerLink]="['/dashboard']"
@@ -199,6 +199,8 @@ export class ViewStoryboard implements OnInit {
     storyboardNodes: storyboardNodes[] = [];
     originalStoryboardNodes: storyboardNodes[] = [];
     displayRemoveStoryboardConfirmationWindow = false;
+    type: any;
+    referer: any;
 
     constructor(private titleService: Title, private route: ActivatedRoute, private service: MessageService) {
     }
@@ -221,6 +223,9 @@ export class ViewStoryboard implements OnInit {
 
     ngOnInit(): void {
         this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
+        this.type = this.route.snapshot.queryParams['type'];
+        const referer = this.route.snapshot.queryParams['referer'] || document.referrer;
+        this.referer = referer;
         fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
             method: 'GET',
             headers: {
@@ -348,5 +353,9 @@ export class ViewStoryboard implements OnInit {
             this.displayRemoveStoryboardConfirmationWindow = true;
             this.showErrorViaToast('好像出了点问题', '请稍后再试');
         });
+    }
+
+    goBack() {
+        window.history.back();
     }
 }

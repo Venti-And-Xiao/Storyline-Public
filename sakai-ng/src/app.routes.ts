@@ -34,8 +34,7 @@ import { ScriptListTrash } from './app/pages/dashboard/scriptListTrash';
 import { ForgetPassword } from './app/pages/auth/forgetPassword';
 import { ViewStoryline } from './app/pages/functions/Storyline/ViewStoryline';
 import { EditScript } from './app/pages/functions/Script/EditScript';
-import { AppLayoutForViewScript } from './app/layout/component/Script/app.layout.for.ViewScript';
-import { AppLayoutForEditScript } from './app/layout/component/Script/app.layout.for.EditScript';
+import { AppLayoutForScript } from './app/layout/component/Script/app.layout.for.Script';
 
 export const appRoutes: Routes = [
     {
@@ -150,16 +149,16 @@ export const appRoutes: Routes = [
     },
     {
         path: 'functions',
-        component: AppLayoutForEditScript,
+        component: AppLayoutForScript,
         children: [
             { path: 'editScript', component: EditScript }
         ]
     },
     {
         path: 'functions',
-        component: AppLayoutForViewScript,
+        component: AppLayoutForScript,
         children: [
-            { path: 'editScript', component: EditScript }
+            { path: 'viewScript', component: EditScript }
         ]
     },
     { path: '**', redirectTo: '/notfound' }

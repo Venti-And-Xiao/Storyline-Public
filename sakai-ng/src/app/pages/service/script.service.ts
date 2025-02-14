@@ -43,6 +43,7 @@ export interface Script {
     isInTrashBin?: boolean;      // 是否在回收站
     isFinished?: boolean;        // 是否完成
     isPublic?: boolean;          // 是否公开
+    ScriptContent: string;       // Script的内容
 }
 
 /**

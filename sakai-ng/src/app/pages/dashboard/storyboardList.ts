@@ -109,6 +109,12 @@ import { Title } from '@angular/platform-browser';
                         </div>
                     </div>
                 </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center">
+                        <span class="text-lg font-medium">空空如也</span>
+                    </div>
+                </ng-template>
             </p-dataview>
         </div>
     `,

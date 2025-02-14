@@ -1,5 +1,4 @@
 import { Component, OnInit } from '@angular/core';
-import { Cell } from '@antv/x6';
 import { MessageServiceForComponent } from '../../service/sendMessage';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
@@ -10,6 +9,14 @@ import { Dialog } from 'primeng/dialog';
 import { InputIcon } from 'primeng/inputicon';
 import { IconField } from 'primeng/iconfield';
 import { Script } from '../../service/script.service';
+import { NgClass, NgForOf, NgIf } from '@angular/common';
+import { InputText } from 'primeng/inputtext';
+import { DataViewModule } from 'primeng/dataview';
+import { SelectButton } from 'primeng/selectbutton';
+import { Tag } from 'primeng/tag';
+import { FormsModule } from '@angular/forms';
+import { Step, StepList, Stepper } from 'primeng/stepper';
+import { Textarea } from 'primeng/textarea';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -21,7 +28,19 @@ import { Script } from '../../service/script.service';
         Toolbar,
         Dialog,
         InputIcon,
-        IconField
+        IconField,
+        NgIf,
+        InputText,
+        NgForOf,
+        SelectButton,
+        Tag,
+        FormsModule,
+        NgClass,
+        DataViewModule,
+        Step,
+        StepList,
+        Stepper,
+        Textarea
     ],
     template: `
         <p-toast />
@@ -39,18 +58,15 @@ import { Script } from '../../service/script.service';
             </ng-template>
         </p-dialog>
 
-        <div class="card flex gap-4" style="min-width: 400px; min-height: 600px;">
+        <div class="card flex flex-col gap-4">
             <p-toolbar>
                 <ng-template #start>
                     <p-button icon="pi pi-fw pi-list" class="mr-2" severity="secondary" text
-                              [routerLink]="['/dashboard/StoryboardList']"
+                              (click)="goBack()"
                               title="返回到剧本列表" />
                     <p-button icon="pi pi-fw pi-home" class="mr-2" severity="secondary" text
                               [routerLink]="['/dashboard']"
                               title="返回到用户面板" />
-                    <p-button icon="pi pi-plus" class="mr-2" severity="secondary" text
-                              (click)="addScriptNodeWindowDisplay = true; initAddScriptNodeWindow()"
-                              title="添加剧本结点" *ngIf="!Script.isInTrashBin" />
                 </ng-template>
 
                 <ng-template #center>
@@ -74,17 +90,16 @@ import { Script } from '../../service/script.service';
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" />
                 </ng-template>
             </p-toolbar>
+            <div style="height: 0.1em"></div>
+            <textarea pTextarea rows="40" cols="30" [(ngModel)]="Script.ScriptContent"
+                      placeholder="要写些什么内容好呢？……"></textarea>
         </div>
     `,
     providers: [MessageService]
 })
 export class EditScript implements OnInit {
-    private message: string;
-
-    dataNeedSave: { cells: Cell.Properties[] } = { cells: [] };
     protected ScriptId: any;
     private type: any;
-    addScriptNodeWindowDisplay: boolean = false;
     displayRemoveScriptConfirmationWindow: boolean = false;
     showScriptWindow: boolean;
     Script: Script = {
@@ -94,7 +109,8 @@ export class EditScript implements OnInit {
         coverUrl: '',
         isInTrashBin: false,
         isFinished: false,
-        isPublic: false
+        isPublic: false,
+        ScriptContent: ''
     };
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
@@ -141,5 +157,9 @@ export class EditScript implements OnInit {
 
     initEditScriptInfoWindow() {
 
+    }
+
+    goBack() {
+        window.history.back();
     }
 }

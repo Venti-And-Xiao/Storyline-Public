@@ -190,6 +190,10 @@ export class EditStoryline implements OnInit, AfterViewInit {
         });
     }
 
+    goBack() {
+        window.history.back();
+    }
+
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
             this.storylineId = params['storylineId'];
@@ -214,6 +218,8 @@ export class EditStoryline implements OnInit, AfterViewInit {
                     document.getElementById('container').style.width = window.innerWidth - document.getElementById('stencil')!.offsetWidth - 20 * 16 + 'px';
                     document.getElementById('container').style.height = window.innerHeight - 20 * 8 + 'px';
                 }
+            } else if (this.message === 'back to storyline list') {
+                this.goBack();
             }
         });
         const graph = new Graph({

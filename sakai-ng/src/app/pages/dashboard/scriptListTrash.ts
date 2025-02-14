@@ -71,7 +71,7 @@ import { Title } from '@angular/platform-browser';
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStoryboard']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item.id)"></p-button>
                                         </div>
@@ -79,6 +79,12 @@ import { Title } from '@angular/platform-browser';
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center">
+                        <span class="text-lg font-medium">空空如也</span>
                     </div>
                 </ng-template>
             </p-dataview>
@@ -146,7 +152,7 @@ export class ScriptListTrash implements OnInit {
     }
 
     showTeamScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team', {
+        fetch('http://127.0.0.1:5000/api/scripts/list/trash?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

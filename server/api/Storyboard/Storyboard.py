@@ -61,13 +61,13 @@ def list_storyboard():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if type == 'all' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal' "
             "from storyboard_personal, storyboard, users "
             "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
             "and storyboard_personal.uid = users.uid "
             "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 0 "
                                                           "union "
-                                                          "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+                                                          "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
                                                           "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
                                                           "where storyboard_team.StoryboardId = storyboard.StoryboardId "
                                                           "and storyboard_team.teamId = teams.teamId "
@@ -77,7 +77,7 @@ def list_storyboard():
         )
     elif type == 'personal' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal' "
             "from storyboard_personal, storyboard, users "
             "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
             "and storyboard_personal.uid = users.uid "
@@ -85,7 +85,7 @@ def list_storyboard():
         )
     elif type == 'team' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
             "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
             "where storyboard_team.storyboardId = storyboard.storyboardId "
             "and storyboard_team.teamId = teams.teamId "
@@ -94,7 +94,7 @@ def list_storyboard():
         )
     elif type == 'team' and teamId is not None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
             "from storyboard_team, storyboard, teams "
             "where storyboard_team.storyboardId = storyboard.storyboardId "
             "and storyboard_team.teamId = teams.teamId "
@@ -103,7 +103,7 @@ def list_storyboard():
     elif type == 'team' and teamId is not None and status is not None:
         if status == 'doing':
             resultSet = sql.executeQuery(
-                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
                 "from storyboard_team, storyboard, teams "
                 "where storyboard_team.storyboardId = storyboard.storyboardId "
                 "and storyboard_team.teamId = teams.teamId "
@@ -111,7 +111,7 @@ def list_storyboard():
             )
         elif status == 'done':
             resultSet = sql.executeQuery(
-                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
                 "from storyboard_team, storyboard, teams "
                 "where storyboard_team.storyboardId = storyboard.storyboardId "
                 "and storyboard_team.teamId = teams.teamId "
@@ -126,7 +126,8 @@ def list_storyboard():
             'name': i[1],
             'description': i[2],
             'image': i[3],
-            'owner': i[4]
+            'owner': i[4],
+            'type': i[5]
         })
     return jsonify({'status': 'success', 'data': res})
 

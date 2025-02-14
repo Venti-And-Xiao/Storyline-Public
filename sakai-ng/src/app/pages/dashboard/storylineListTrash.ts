@@ -47,7 +47,7 @@ import { Title } from '@angular/platform-browser';
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
-            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
+            <p-dataview [value]="Storylines" [layout]="layout" [rows]="9" [paginator]="true">
                 <ng-template #list let-items>
                     <div class="flex flex-col">
                         <div *ngFor="let item of items; let i = index">
@@ -70,8 +70,8 @@ import { Title } from '@angular/platform-browser';
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryboard']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                      [queryParams]="{storylineId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item.id)"></p-button>
                                         </div>
@@ -79,6 +79,12 @@ import { Title } from '@angular/platform-browser';
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center">
+                        <span class="text-lg font-medium">空空如也</span>
                     </div>
                 </ng-template>
             </p-dataview>
@@ -94,8 +100,8 @@ export class StorylineListTrash implements OnInit {
         { label: '团队', value: 'team' }
     ];
     selectedOption = 'all';
-    scripts = [];
-    originalScripts = [];
+    Storylines = [];
+    originalStorylines = [];
     layout: 'list' | 'grid' = 'list';
 
     constructor(private service: MessageService, private titleService: Title) {
@@ -125,7 +131,7 @@ export class StorylineListTrash implements OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.scripts = data.data;
+            this.Storylines = data.data;
         }).catch((error) => {
             console.error('Error:', error);
         });
@@ -139,7 +145,7 @@ export class StorylineListTrash implements OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.scripts = data.data;
+            this.Storylines = data.data;
         }).catch((error) => {
             console.error('Error:', error);
         });
@@ -153,7 +159,7 @@ export class StorylineListTrash implements OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.scripts = data.data;
+            this.Storylines = data.data;
         }).catch((error) => {
             console.error('Error:', error);
         });
@@ -167,8 +173,8 @@ export class StorylineListTrash implements OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            this.scripts = data.data;
-            this.originalScripts = [...this.scripts];
+            this.Storylines = data.data;
+            this.originalStorylines = [...this.Storylines];
         }).catch((error) => {
             console.error('Error:', error);
         });
@@ -178,9 +184,9 @@ export class StorylineListTrash implements OnInit {
     onGlobalFilter($event: Event) {
         let keyword = ($event.target as HTMLInputElement).value;
         if (keyword === '') {
-            this.scripts = this.originalScripts;
+            this.Storylines = this.originalStorylines;
         } else {
-            this.scripts = this.originalScripts.filter((item: any) => item.name.includes(keyword) || item.owner.includes(keyword));
+            this.Storylines = this.originalStorylines.filter((item: any) => item.name.includes(keyword) || item.owner.includes(keyword));
         }
     }
 
@@ -200,7 +206,7 @@ export class StorylineListTrash implements OnInit {
                 this.selectedOption = 'team';
                 break;
         }
-        this.originalScripts = [...this.scripts];
+        this.originalStorylines = [...this.Storylines];
     }
 
     restoreStoryboard(id: any) {

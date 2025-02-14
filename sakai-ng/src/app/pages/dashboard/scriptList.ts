@@ -63,7 +63,7 @@ import { Title } from '@angular/platform-browser';
                                 [options]="TheOptions"
                                 (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
-                <p-button label="创建故事线" icon="pi pi-plus" (click)="displayScriptsDialog = true"></p-button>
+                <p-button label="创建剧本" icon="pi pi-plus" (click)="displayScriptsDialog = true"></p-button>
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
                         <i class="pi pi-search"></i>
@@ -94,12 +94,12 @@ import { Title } from '@angular/platform-browser';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editScripts']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      severity="primary" [routerLink]="['/functions/editScript']"
+                                                      [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewScripts']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      [routerLink]="['/functions/viewScript']"
+                                                      [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
                                                       (click)="deleteScripts(item.id)"></p-button>
                                         </div>
@@ -107,6 +107,12 @@ import { Title } from '@angular/platform-browser';
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center">
+                        <span class="text-lg font-medium">空空如也</span>
                     </div>
                 </ng-template>
             </p-dataview>

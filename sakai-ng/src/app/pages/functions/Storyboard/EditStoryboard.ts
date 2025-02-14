@@ -152,7 +152,7 @@ import { Menu } from 'primeng/menu';
             <p-toolbar>
                 <ng-template #start>
                     <p-button icon="pi pi-fw pi-list" class="mr-2" severity="secondary" text
-                              [routerLink]="['/dashboard/StoryboardList']"
+                              (click)="goBack()"
                               title="返回到分镜表列表" />
                     <p-button icon="pi pi-fw pi-home" class="mr-2" severity="secondary" text
                               [routerLink]="['/dashboard']"
@@ -498,6 +498,10 @@ export class EditStoryboard implements OnInit {
             this.ThePrecursorOfNewStoryboardNode.precursor = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor;
             this.ThePrecursorOfNewStoryboardNode.ShotNumber = this.mpStoryboardNode.get(this.ThePrecursorOfNewStoryboardNode.precursor).ShotNumber.toString();
         }
+    }
+
+    goBack() {
+        window.history.back();
     }
 
     initInsertStoryboardNodeBack() {

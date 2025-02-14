@@ -12,7 +12,7 @@ import { AppTopbarForEditor } from '../topbar.for.editor/app.topbar.for.editor';
     imports: [CommonModule, AppTopbarForEditor, RouterModule, AppFooter],
     template: `
         <div class="layout-wrapper" [ngClass]="containerClass">
-            <app-topbar></app-topbar>
+            <app-topbar-for-editor></app-topbar-for-editor>
             <div class="layout-main-container" style="margin-left: 0;">
                 <div class="layout-main">
                     <router-outlet></router-outlet>
@@ -22,11 +22,10 @@ import { AppTopbarForEditor } from '../topbar.for.editor/app.topbar.for.editor';
             <div class="layout-mask animate-fadein"></div>
         </div> `
 })
-export class AppLayoutForViewScript {
+export class AppLayoutForScript {
     overlayMenuOpenSubscription: Subscription;
 
     menuOutsideClickListener: any;
-
     @ViewChild(AppTopbarForEditor) appTopbar!: AppTopbarForEditor;
 
     constructor(
