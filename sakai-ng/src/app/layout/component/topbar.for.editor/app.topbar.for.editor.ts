@@ -7,15 +7,16 @@ import { AppConfigurator } from '../app.configurator';
 import { LayoutService } from '../../service/layout.service';
 
 @Component({
-    selector: 'app-topbar',
+    selector: 'app-topbar-for-editor',
     standalone: true,
     imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator],
     template: `
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container">
+                <div class="layout-menu-button"></div>
                 <a class="layout-topbar-logo" routerLink="/portal">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
-                         viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet">
+                         viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
                         <g transform="translate(-172.458441,738.828027) scale(0.100000,-0.100000)"
                            fill="var(&#45;&#45;primary-color)" stroke="none">
