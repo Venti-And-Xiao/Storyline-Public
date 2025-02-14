@@ -351,6 +351,8 @@ export class EditStoryline implements OnInit, AfterViewInit {
             const nodes = graph.getNodes();
             if (nodes) {
                 graph.select(nodes);
+            } else {
+                graph.cleanSelection();
             }
         });
 
@@ -397,10 +399,15 @@ export class EditStoryline implements OnInit, AfterViewInit {
                 cell.addTools(['vertices', 'segments', 'button-remove']);
             }
         });
-        graph.on('node:mouseleave', () => {
-            const container = document.getElementById('graph-container')!;
-            const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
-            showPorts(ports, false);
+        graph.on('node:mouseleave', ({ cell }) => {
+            if (cell.isNode()) {
+                const container = document.getElementById('graph-container')!;
+                const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
+                showPorts(ports, false);
+            } else {
+                // @ts-ignore
+                cell.removeTools(['vertices', 'segments', 'button-remove']);
+            }
         });
         // 注册自定义节点
         //- 通过 `Graph.registerNode` 注册了不同形状（矩形、圆形、多边形等）的自定义节点，并且定义了连接桩的位置和样式。
@@ -609,11 +616,11 @@ export class EditStoryline implements OnInit, AfterViewInit {
         this.graph = graph;
         graph.centerContent(); // 居中显示
 
-        // 定时保存（十秒一次）
+        // 定时保存（三十秒一次）
         setInterval(() => {
             this.saveData(graph, false);
             console.log('自动保存');
-        }, 10000);
+        }, 30000);
     }
 
     download() {

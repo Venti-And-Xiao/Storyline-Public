@@ -14,7 +14,7 @@ import { Title } from '@angular/platform-browser';
     template: `
         <div class="card">
             <div class="font-semibold text-xl mb-4">特别声明</div>
-            <p>Storyline，又名“基于flask的影视故事线设计系统”、“基于flask影视故事线设计系统”，由严志中、沈施奕、吴梦柔三人开发。
+            <p>Storyline，又名“基于flask的影视故事线设计系统”、“基于flask影视故事线设计系统”。
         </div>
         <div class="card">
             <div class="font-semibold text-xl mb-4">免责声明</div>
