@@ -48,7 +48,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="Search keyword" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="请输入关键字" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
@@ -152,7 +152,8 @@ export class UserInfoDetail implements OnInit {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
             method: 'GET',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
             this.avatar = data.avatar;

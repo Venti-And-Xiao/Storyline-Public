@@ -1,4 +1,4 @@
-import { Component, WritableSignal } from '@angular/core';
+import { Component, OnInit, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -17,6 +17,7 @@ import { RippleModule } from 'primeng/ripple';
 import { IconFieldModule } from 'primeng/iconfield';
 import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
+import { Title } from '@angular/platform-browser';
 
 interface expandedRows {
     [key: string]: boolean;
@@ -87,7 +88,7 @@ interface expandedRows {
     providers: [MessageService]
 })
 
-export class Search {
+export class Search implements OnInit {
 
     searchUser1: any;
     message: string = '';
@@ -104,7 +105,11 @@ export class Search {
     userResult: any[] = [];
     columns = [{ header: 'UID' }, { header: '用户名' }, { header: '操作' }];
 
-    constructor(private service: MessageService) {
+    constructor(private service: MessageService, private titleService: Title) {
+    }
+
+    ngOnInit() {
+        this.titleService.setTitle('搜索 - Storyline');
     }
 
     changeInputPlaceHolder(event: any) {

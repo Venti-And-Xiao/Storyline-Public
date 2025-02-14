@@ -1,3 +1,3 @@
 @echo off
 cd server
-flask run
+python app.py

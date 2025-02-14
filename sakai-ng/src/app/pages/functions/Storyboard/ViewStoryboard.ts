@@ -1,0 +1,361 @@
+import { Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { TableModule } from 'primeng/table';
+import { ToggleButton } from 'primeng/togglebutton';
+import { Button, ButtonDirective } from 'primeng/button';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { SplitButton } from 'primeng/splitbutton';
+import { Toolbar } from 'primeng/toolbar';
+import { Dialog } from 'primeng/dialog';
+import { InputTextarea } from 'primeng/inputtextarea';
+import { NgClass, NgForOf, NgIf } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { Toast } from 'primeng/toast';
+import { Select } from 'primeng/select';
+import { Storyboard, storyboardNodes } from '../../service/storyboard.service';
+import { SelectButton } from 'primeng/selectbutton';
+import { Menu } from 'primeng/menu';
+
+@Component({
+    selector: 'app-edit-storyboard',
+    standalone: true,
+    imports: [
+        TableModule,
+        ToggleButton,
+        Button,
+        IconField,
+        InputIcon,
+        InputText,
+        SplitButton,
+        Toolbar,
+        Dialog,
+        InputTextarea,
+        NgForOf,
+        ReactiveFormsModule,
+        FormsModule,
+        Toast,
+        NgClass,
+        RouterLink,
+        Select,
+        NgIf,
+        SelectButton,
+        ButtonDirective,
+        Menu
+    ],
+    template: `
+        <p-toast />
+
+        <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '40%'}">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>分镜表名称</span>
+                    <input pInputText type="text" [(ngModel)]="storyboard.StoryboardName" placeholder="分镜表名称"
+                           style="width: 32rem;">
+                    <span>分镜表描述</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>封面图片url</span>
+                    <input pInputText type="text" [(ngModel)]="storyboard.coverUrl" placeholder="封面图片url"
+                           style="width: 32rem;">
+                    <span>是否完成</span>
+                    <p-select [(ngModel)]="storyboard.isFinished" [options]="finishedOptions"
+                              optionLabel="isStoryboardFinished" placeholder="{{ storyboard.isFinished? '是': '否' }}"
+                              [style]="{width: '32rem'}" />
+                    <span>是否公开</span>
+                    <p-select [(ngModel)]="storyboard.isPublic" [options]="publicOptions"
+                              optionLabel="isStoryboardPublic"
+                              placeholder="{{ storyboard.isPublic? '是': '否' }}" [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="saveStoryboardInfo()"></p-button>
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+
+
+        <p-dialog header="确认" [(visible)]="displayRemoveStoryboardConfirmationWindow" [style]="{ width: '350px' }"
+                  [modal]="true">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除这个分镜表？</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check" (click)="deleteTheStoryboard()" severity="danger" outlined
+                          autofocus />
+            </ng-template>
+        </p-dialog>
+
+        <div class="card flex flex-col gap-4">
+            <p-toolbar>
+                <ng-template #start>
+                    <p-button icon="pi pi-fw pi-list" class="mr-2" severity="secondary" text
+                              (click)="goBack()"
+                              title="返回到分镜表列表" />
+                    <p-button icon="pi pi-fw pi-home" class="mr-2" severity="secondary" text
+                              [routerLink]="['/dashboard']"
+                              title="返回到用户面板" />
+                </ng-template>
+
+                <ng-template #center>
+                    <p-iconfield>
+                        <p-inputicon>
+                            <i class="pi pi-search"></i>
+                        </p-inputicon>
+                        <input pInputText placeholder="Search" (input)="filterStoryboards($event)" />
+                    </p-iconfield>
+                </ng-template>
+
+                <ng-template #end>
+                    <p-button icon="pi pi-info" class="mr-2" severity="secondary" text
+                              (click)="showStoryboardWindow = true; initEditStoryboardInfoWindow();"
+                              title="分镜表信息" />
+                    <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
+                              (click)="displayRemoveStoryboardConfirmationWindow = true"
+                              *ngIf="!storyboard.isInTrashBin" />
+                    <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
+                              [routerLink]="['/functions/editStoryboard']" [queryParams]="{ id: storyboardId }" />
+                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" />
+                </ng-template>
+            </p-toolbar>
+
+            <p-table [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
+                     [class]="['h-full']" [paginator]="true" [rows]="50" [rowsPerPageOptions]="[50, 100, 150]"
+                     [responsive]="true">
+                <ng-template #header>
+                    <tr>
+                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>
+                        <th style="min-width:16rem">视频</th>
+                        <th style="min-width:8rem">镜号</th>
+                        <th style="min-width:10rem">镜头移动</th>
+                        <th style="min-width:10rem">镜头景别</th>
+                        <th style="min-width:10rem">画面内容描述</th>
+                        <th style="min-width:8rem">时长</th>
+                        <th style="min-width:10rem">音乐音响</th>
+                        <th style="min-width:10rem">人声</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-storyboardNode>
+                    <tr>
+                        <td pFrozenColumn class="font-bold">{{ storyboardNode.StoryboardNodeId }}</td>
+                        <td style="min-width:100px">
+                            <video controls style="height: 10rem !important; width: 20rem !important;"
+                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null">
+                                <source src="{{ storyboardNode.VideoUrl }}" type="video/mp4">
+                            </video>
+                        </td>
+                        <td>{{ storyboardNode.ShotNumber }}</td>
+                        <td>{{ storyboardNode.CameraMotion }}</td>
+                        <td>{{ storyboardNode.Shots }}</td>
+                        <td>{{ storyboardNode.DescriptionOfTheShots }}</td>
+                        <td>{{ storyboardNode.LengthOfTime }}</td>
+                        <td>
+                            <audio controls style="height: 30px; width: 16rem;"
+                                   *ngIf="storyboardNode.Music !== '' && storyboardNode.Music !== null">
+                                <source src="{{ storyboardNode.Music }}" type="audio/mpeg">
+                            </audio>
+                        </td>
+                        <td>
+                            <audio controls style="height: 30px; width: 16rem;"
+                                   *ngIf="storyboardNode.HumanAudio !== '' && storyboardNode.HumanAudio !== null">
+                                <source src="{{ storyboardNode.HumanAudio }}" type="audio/mpeg">
+                            </audio>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+    `,
+    providers: [MessageService]
+})
+export class ViewStoryboard implements OnInit {
+
+    showStoryboardWindow: boolean = false;
+    storyboardId: bigint = BigInt(-1);
+    DescriptionOfTheShots: string = '';
+    storyboard: Storyboard = {
+        StoryboardId: BigInt(-1),
+        StoryboardName: '',
+        StoryboardDescription: '',
+        coverUrl: '',
+        isInTrashBin: false,
+        isFinished: false,
+        isPublic: false
+    };
+    mpStoryboardNode: Map<string, storyboardNodes> = new Map();
+    finishedOptions: any[] = [
+        { isStoryboardFinished: '是', value: true },
+        { isStoryboardFinished: '否', value: false }
+    ];
+    publicOptions: any[] = [
+        { isStoryboardPublic: '是', value: true },
+        { isStoryboardPublic: '否', value: false }
+    ];
+    storyboardNodes: storyboardNodes[] = [];
+    originalStoryboardNodes: storyboardNodes[] = [];
+    displayRemoveStoryboardConfirmationWindow = false;
+    type: any;
+    referer: any;
+
+    constructor(private titleService: Title, private route: ActivatedRoute, private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
+    ngOnInit(): void {
+        this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
+        this.type = this.route.snapshot.queryParams['type'];
+        const referer = this.route.snapshot.queryParams['referer'] || document.referrer;
+        this.referer = referer;
+        fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => {
+            if (response.status == 200) {
+                return response.json();
+            } else {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                return { status: 'error' };
+            }
+        }).then(data => {
+            if (data.status == 'success') {
+                this.storyboard = data.data;
+                this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
+            } else {
+                this.titleService.setTitle('好像出了点问题 - Storyline');
+            }
+        });
+        fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNode?storyboardId=' + this.storyboardId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                if (data.data.length !== 0) {
+                    let tmp = data.data;
+                    this.storyboardNodes = [];
+                    let theBeginStoryboardNode = tmp[0];
+                    for (let i = 0; i < tmp.length; i++) {
+                        if (tmp[i].precursor == -1) {
+                            theBeginStoryboardNode = tmp[i];
+                            break;
+                        }
+                    }
+                    this.mpStoryboardNode = new Map();
+                    for (let i = 0; i < tmp.length; i++) {
+                        this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                    }
+                    let tmpStoryboardNode = theBeginStoryboardNode;
+                    for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                        this.storyboardNodes.push(tmpStoryboardNode);
+                    }
+                    this.storyboardNodes.push(tmpStoryboardNode);
+                    this.originalStoryboardNodes = this.storyboardNodes;
+                }
+            } else {
+                this.showErrorViaToast('好像出了点问题', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    protected initEditStoryboardInfoWindow() {
+        fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                this.storyboard = data.data;
+            } else {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            }
+        }).catch(error => {
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    saveStoryboardInfo() {
+        this.showStoryboardWindow = false;
+        fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify(this.storyboard)
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
+            } else {
+                this.showStoryboardWindow = true;
+                this.showWarnViaToast('好像出了点问题', '请稍后再试');
+            }
+        }).catch(error => {
+            this.showStoryboardWindow = true;
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    filterStoryboards(event: any) {
+        this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value) || val.ShotNumber?.toString()?.includes(event.target.value));
+    }
+
+    closeConfirmation() {
+        this.displayRemoveStoryboardConfirmationWindow = false;
+    }
+
+    deleteTheStoryboard() {
+        this.displayRemoveStoryboardConfirmationWindow = false;
+        fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ StoryboardId: this.storyboardId.toString() })
+        }).then(response => response.json()).then(data => {
+            if (data.status == 'success') {
+                this.showSuccessViaToast('删除成功', '已成功删除分镜表');
+                window.location.href = '/dashboard/StoryboardList';
+            } else {
+                this.displayRemoveStoryboardConfirmationWindow = true;
+                this.showErrorViaToast('好像出了点问题', data.message);
+            }
+        }).catch(error => {
+            this.displayRemoveStoryboardConfirmationWindow = true;
+            this.showErrorViaToast('好像出了点问题', '请稍后再试');
+        });
+    }
+
+    goBack() {
+        window.history.back();
+    }
+}

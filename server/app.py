@@ -1,4 +1,6 @@
 import multiprocessing
+import os
+import sys
 import time
 from datetime import datetime
 
@@ -7,27 +9,32 @@ from flask import Flask
 from flask_caching import Cache
 from flask_cors import CORS
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BASE_DIR)
+
 from server import SQL
 from server.api.Inspiration.Inspiration import inspiration
+from server.api.Script.Script import scriptView
 from server.api.Storyboard.Storyboard import storyboardView
+from server.api.Storyline.Storyline import storylineView
 from server.api.User.User import user
 from server.api.judging.user.opApi import judgingUserOpApi
 from server.api.judging.user.viewApi import judgingUserViewApi
 from server.api.team.overviewTeam import overviewTeam
+from server.api.team.teamInfo import teamInfo
 from server.api.team.teamList import teamList
 from server.api.team.teamMember.OpApi import teamMemberOpApi
-from server.api.team.teamMember.teamMember import teamMember
 from server.api.team.teamTalentsDemand.talentsdemandTeam import talentsdemand
 from server.api.team.teamTalentsDemand.talentsdemand import talentsdemand2
+from server.api.team.teamMember import teamMember
 from server.api.userRole.OpApi import userRoleOpApi
-from server.config import db_config, db
+from server.config import db_config, db, timezone
 
 sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.register_blueprint(user)
 app.register_blueprint(judgingUserOpApi)
 app.register_blueprint(judgingUserViewApi)
-app.register_blueprint(teamMemberOpApi)
 app.register_blueprint(userRoleOpApi)
 app.register_blueprint(teamList)
 app.register_blueprint(storyboardView)
@@ -37,6 +44,9 @@ app.register_blueprint(overviewTeam)
 app.register_blueprint(teamMember)
 app.register_blueprint(talentsdemand)
 app.register_blueprint(talentsdemand2)
+app.register_blueprint(teamInfo)
+app.register_blueprint(storylineView)
+app.register_blueprint(scriptView)
 
 CORS(app, supports_credentials=True)
 
@@ -50,19 +60,23 @@ def run():
 def removeExpiringToken():
     while True:
         # 将现在的时间转化为UTC格式
-        # Get the current time in UTC
         utc_now = datetime.now(pytz.utc)
-        # Convert the current time to the East 8th time zone (UTC+8)
-        east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
-        print(east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
+        curentTime = utc_now.astimezone(pytz.timezone(timezone))
+        print(curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         sql.executeUpdate(
-            "delete from OnlineUser where expireTime < '" + east_8_time.strftime('%Y-%m-%d %H:%M:%S') + "'")
-        print('delete from OnlineUser where expireTime < ' + east_8_time.strftime('%Y-%m-%d %H:%M:%S'))
+            "delete from OnlineUser where expireTime < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
+        sql.executeUpdate(
+            "delete from permissionGiven where expireTime < '" + curentTime.strftime('%Y-%m-%d') + "'")
+        sql.executeUpdate(
+            "delete from recoverCode where expireDate < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
+        print('delete from OnlineUser where expireTime < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
+        print('delete from permissionGiven where expireTime < ' + curentTime.strftime('%Y-%m-%d'))
+        print('delete from recoverCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         time.sleep(60)
 
 
 if __name__ == '__main__':
-    p1 = multiprocessing.Process(target=run)
     p2 = multiprocessing.Process(target=removeExpiringToken)
-    p1.start()
+    p1 = multiprocessing.Process(target=run)
     p2.start()
+    p1.start()

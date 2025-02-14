@@ -13,12 +13,10 @@ import { Empty } from './app/pages/empty/empty';
 import { Search } from './app/pages/portal/search';
 import { AppLayoutForEditStoryline } from './app/layout/component/Storyline/app.layout.for.EditStoryline';
 import { EditStoryline } from './app/pages/functions/Storyline/EditStoryline';
-import { StorylineList } from './app/pages/dashboard/StorylineList';
+import { StorylineList } from './app/pages/dashboard/storylineList';
 import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
 import { UserInfoUserIndex } from './app/pages/auth/userInfo.userIndex';
-// @ts-ignore
 import { ScriptList } from './app/pages/dashboard/scriptList';
-// @ts-ignore
 import { StoryboardList } from './app/pages/dashboard/storyboardList';
 import { UserVerify } from './app/pages/auth/userVerify';
 import { TeamList } from './app/pages/team/teamList';
@@ -27,6 +25,19 @@ import { teamManagement } from './app/pages/team/teamManage';
 import { Staffacquisition } from './app/pages/staffacquisition/staffacquisition';
 import { AppRecruit } from './app/pages/staffacquisition/recruitAndAccept/recruit';
 import { WatchInspiration } from './app/pages/dashboard/watchInspiration';
+import { CopyrightPage } from './app/pages/dashboard/copyrightPage';
+import { GivePermission } from './app/pages/dashboard/givePermission';
+import { ViewStoryboard } from './app/pages/functions/Storyboard/ViewStoryboard';
+import { EditStoryboard } from './app/pages/functions/Storyboard/EditStoryboard';
+import { AppLayoutForViewStoryboard } from './app/layout/component/Storyboard/app.layout.for.ViewStoryboard';
+import { AppLayoutForEditStoryboard } from './app/layout/component/Storyboard/app.layout.for.EditStoryboard';
+import { StoryboardListTrash } from './app/pages/dashboard/storyboardListTrash';
+import { StorylineListTrash } from './app/pages/dashboard/storylineListTrash';
+import { ScriptListTrash } from './app/pages/dashboard/scriptListTrash';
+import { ForgetPassword } from './app/pages/auth/forgetPassword';
+import { ViewStoryline } from './app/pages/functions/Storyline/ViewStoryline';
+import { EditScript } from './app/pages/functions/Script/EditScript';
+import { AppLayoutForScript } from './app/layout/component/Script/app.layout.for.Script';
 
 export const appRoutes: Routes = [
     {
@@ -35,11 +46,15 @@ export const appRoutes: Routes = [
         children: [
             { path: '', component: Dashboard },
             { path: 'search', component: Search },
-            { path: 'Storyline', component: StorylineList },
             { path: 'StorylineList', component: StorylineList },
+            { path: 'StorylineListTrash', component: StorylineListTrash },
             { path: 'ScriptList', component: ScriptList },
+            { path: 'WatchInspiration', component: WatchInspiration},
+            { path: 'ScriptListTrash', component: ScriptListTrash },
             { path: 'StoryboardList', component: StoryboardList },
-            { path: 'WatchInspiration', component: WatchInspiration}
+            { path: 'CopyrightPage', component: CopyrightPage },
+            { path: 'givePermission', component: GivePermission },
+            { path: 'StoryboardListTrash', component: StoryboardListTrash }
         ]
     },
     {
@@ -78,6 +93,13 @@ export const appRoutes: Routes = [
                 ]}
         ]
     },
+    {
+        path: 'judging',
+        component: AppLayout,
+        children: [
+            { path: '', component: Dashboard }
+        ]
+    },
     // {
     //     path: '',
     //     component: AppLayoutOnlyAppTopbar,
@@ -90,6 +112,7 @@ export const appRoutes: Routes = [
     // },
     { path: 'login', component: Login },
     { path: 'register', component: Register },
+    { path: 'forgetPassword', component: ForgetPassword },
     { path: 'empty', component: Empty },
     { path: 'landing', component: Landing },
     { path: '', component: Landing },
@@ -118,7 +141,35 @@ export const appRoutes: Routes = [
         path: 'functions',
         component: AppLayoutForViewStoryline,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
         children: [
-            { path: 'ViewStoryline', component: EditStoryline }
+            { path: 'ViewStoryline', component: ViewStoryline }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForViewStoryboard,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
+        children: [
+            { path: 'ViewStoryboard', component: ViewStoryboard }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForEditStoryboard,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
+        children: [
+            { path: 'editStoryboard', component: EditStoryboard }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForScript,
+        children: [
+            { path: 'editScript', component: EditScript }
+        ]
+    },
+    {
+        path: 'functions',
+        component: AppLayoutForScript,
+        children: [
+            { path: 'viewScript', component: EditScript }
         ]
     },
     { path: '**', redirectTo: '/notfound' }

@@ -15,7 +15,7 @@ import { LayoutService } from '../../../service/layout.service';
         <div class="layout-wrapper" [ngClass]="containerClass">
             <app-topbar></app-topbar>
             <app-sidebar></app-sidebar>
-            <div class="layout-main-container">
+            <div class="layout-main-container" style="margin-left: 22rem !important;">
                 <div class="layout-main">
                     <router-outlet></router-outlet>
                 </div>

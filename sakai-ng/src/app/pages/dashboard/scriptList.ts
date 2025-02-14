@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Button } from 'primeng/button';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
@@ -8,9 +8,13 @@ import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
+import { Dialog } from 'primeng/dialog';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { Title } from '@angular/platform-browser';
 
 @Component({
-    selector: 'app-empty',
+    selector: 'app-storyboard-list',
     standalone: true,
     imports: [
         Button,
@@ -22,27 +26,53 @@ import { InputText } from 'primeng/inputtext';
         RouterLink,
         IconField,
         InputIcon,
-        InputText
+        InputText,
+        Dialog,
+        ToastModule
     ],
     template: `
+        <p-toast />
+        <p-dialog header="创建剧本" [(visible)]="displayScriptsDialog" [style]="{ width: '450px' }"
+                  [modal]="true">
+            <div class="flex gap-2 flex-col">
+                <div class="flex gap-2 flex-col">
+                    <label for="ScriptsName" class="p-d-block text-lg">剧本名称</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="ScriptsName">
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="ScriptsDescription" class="p-d-block text-lg">剧本描述</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="ScriptsDescription">
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="Cover" class="p-d-block text-lg">封面</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="Cover">
+                </div>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="displayScriptsDialog = false" text
+                          severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check" (click)="submitCreateScripts()" text
+                          severity="primary"
+                          outlined />
+            </ng-template>
+        </p-dialog>
         <div class="card">
             <div class="font-semibold text-xl mb-4">所有剧本</div>
             <div class="flex w-full gap-4 items-center">
                 <p-selectbutton [(ngModel)]="selectedOption"
-                                [options]="scriptOptions" (onOptionClick)="processSelectionFunction($event)"
-                                [allowEmpty]="false">
+                                [options]="TheOptions"
+                                (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
-                <p-button label="创建剧本" icon="pi pi-plus"></p-button>
-                <p-button label="导入剧本" icon="pi pi-upload"></p-button>
+                <p-button label="创建剧本" icon="pi pi-plus" (click)="displayScriptsDialog = true"></p-button>
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)" placeholder="Search keyword" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="Search keyword" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
-            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true">
+            <p-dataview [value]="Scripts" [layout]="layout" [rows]="9" [paginator]="true">
                 <ng-template #list let-items>
                     <div class="flex flex-col">
                         <div *ngFor="let item of items; let i = index">
@@ -64,14 +94,14 @@ import { InputText } from 'primeng/inputtext';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      severity="primary" [routerLink]="['/functions/editScript']"
+                                                      [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{id: item.id}"></p-button>
-                                            <p-button icon="pi pi-cog" styleClass="h-full"
-                                                      severity="warn"></p-button>
+                                                      [routerLink]="['/functions/viewScript']"
+                                                      [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
+                                            <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
+                                                      (click)="deleteScripts(item.id)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -79,106 +109,121 @@ import { InputText } from 'primeng/inputtext';
                         </div>
                     </div>
                 </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center">
+                        <span class="text-lg font-medium">空空如也</span>
+                    </div>
+                </ng-template>
             </p-dataview>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
-export class ScriptList {
-    scriptOptions = [
+export class ScriptList implements OnInit {
+
+    TheOptions = [
         { label: '所有', value: 'all' },
         { label: '个人', value: 'personal' },
         { label: '团队', value: 'team' }
     ];
-    selectedOption: string = 'all';
-    lastSelectedOption: string = 'all';
-    scripts = [
-        {
-            name: '剧本1',
-            owner: '作者1',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本2',
-            owner: '作者2',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本3',
-            owner: '作者3',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本1',
-            owner: '作者1',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本2',
-            owner: '作者2',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本3',
-            owner: '作者3',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本1',
-            owner: '作者1',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本2',
-            owner: '作者2',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        },
-        {
-            name: '剧本3',
-            owner: '作者3',
-            image: 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-        }
-    ];
-
-    carouselResponsiveOptions: any[] = [
-        {
-            breakpoint: '1024px',
-            numVisible: 3,
-            numScroll: 3
-        },
-        {
-            breakpoint: '768px',
-            numVisible: 2,
-            numScroll: 2
-        },
-        {
-            breakpoint: '560px',
-            numVisible: 1,
-            numScroll: 1
-        }
-    ];
+    selectedOption = 'all';
+    Scripts = [];
+    displayScriptsDialog: boolean = false;
+    originalScripts = [];
+    ScriptsName: string = '';
+    ScriptsDescription: string | undefined = '';
+    Cover: string | undefined = '';
     layout: 'list' | 'grid' = 'list';
-    listboxValue: any | undefined;
-    listboxValues = [];
-    dt1 = [];
+
+    constructor(private service: MessageService, private titleService: Title) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
 
     showPersonalScripts() {
-
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=personal', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.Scripts = data.data;
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
     }
 
     showAllScripts() {
-
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=all', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.Scripts = data.data;
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
     }
 
     showTeamScripts() {
-
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=team', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.Scripts = data.data;
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
     }
 
+    ngOnInit(): void {
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=all', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.Scripts = data.data;
+            this.originalScripts = [...this.Scripts];
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
+        this.titleService.setTitle('剧本列表 | Storyline');
+    }
 
-    processSelectionFunction($event: SelectButtonChangeEvent) {
-        let selectedEvent = $event;
-        // @ts-ignore
-        let selectedOption = selectedEvent['option']['value'];
+    onGlobalFilter($event: Event) {
+        let keyword = ($event.target as HTMLInputElement).value;
+        if (keyword === '') {
+            this.Scripts = this.originalScripts;
+        } else {
+            this.Scripts = this.originalScripts.filter((item: any) => item.name.includes(keyword) || item.owner.includes(keyword));
+        }
+    }
 
+    processSelectbuttonChange($event: SelectButtonChangeEvent) {
+        let selectedOption = $event.value;
         switch (selectedOption) {
             case 'all':
                 this.showAllScripts();
@@ -193,10 +238,61 @@ export class ScriptList {
                 this.selectedOption = 'team';
                 break;
         }
-        console.log('Selected option: ' + selectedOption);
+        this.originalScripts = [...this.Scripts];
     }
 
-    onGlobalFilter(dt1: any, $event: Event) {
+    submitCreateScripts() {
+        if (this.ScriptsName === '') {
+            this.showWarnViaToast('创建失败', '分镜表名称不能为空');
+            return;
+        }
+        if (this.ScriptsDescription === '') {
+            this.ScriptsDescription = undefined;
+        }
+        if (this.Cover === '') {
+            this.Cover = undefined;
+        }
+        fetch('http://127.0.0.1:5000/api/scripts/user/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                ScriptName: this.ScriptsName,
+                ScriptDescription: this.ScriptsDescription,
+                Cover: this.Cover
+            })
+        }).then(response => response.json()).then(data => {
+            this.displayScriptsDialog = false;
+            if (data.status === 'success') {
+                this.showSuccessViaToast('完成创建', '分镜表创建成功');
+                this.showAllScripts();
+            } else {
+                this.showErrorViaToast('创建失败', data.message);
+            }
+        }).catch((error) => {
+            this.showErrorViaToast('创建失败', '网络错误');
+        });
+    }
 
+    deleteScripts(id: any) {
+        fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ ScriptId: id })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功删除分镜表');
+                this.showAllScripts();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
     }
 }

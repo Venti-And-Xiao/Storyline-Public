@@ -10,10 +10,20 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressBar } from 'primeng/progressbar';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { Customer, Representative } from '../service/customer.service';
+import { Customer } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TalentsDemand} from '../service/talentsdemand.service'
+import { Menu } from 'primeng/menu';
+import { Dialog } from 'primeng/dialog';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { Base64 } from '../../../base64';
+import { marked } from 'marked';
+import { timeout } from 'rxjs';
+import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
+import { ItemsRequirement } from '../service/ItemsRequirement.service';
+import { User } from '../service/user.service';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -38,10 +48,123 @@ import { TalentsDemand} from '../service/talentsdemand.service'
         DataView,
         NgForOf,
         RouterLink,
-        NgClass
+        NgClass,
+        Menu,
+        Dialog,
+        ToastModule,
+        SelectButton
     ],
     template: `
-        <div class="flex flex-col items-center h-full w-full">
+        <p-toast />
+        <p-dialog header="用户信息" [(visible)]="showUserWindow" [responsive]="true" [style]="{ width: '360px' }"
+                  [modal]="true">
+            <div class="flex flex-col gap-4" style="margin-left: 0.8rem;">
+                <div class="flex items-center gap-4">
+                    <img class="rounded-full" src="{{ user.avatar }}" alt="Avatar"
+                         style="width: 5rem; height: 5rem;" />
+                    <div class="flex flex-col gap-4">
+                        <span class="font-semibold text-xl">{{ user.name }}</span>
+                        <span class="text-sm">{{ user.username }}</span>
+                    </div>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">电话：</span>
+                    <span class="text-sm">{{ user.phone }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">微信：</span>
+                    <span class="text-sm">{{ user.wechat }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">邮箱：</span>
+                    <span class="text-sm">{{ user.email }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">QQ：</span>
+                    <span class="text-sm">&nbsp;{{ user.QQ }}</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm">职务：</span>
+                    <span class="text-sm"
+                          *ngIf="!data.isAdminInTeam || data.uid === selectedUser">{{ user.role }}</span>
+                    <select pInputText class="w-10/12" style="height: 2.5em !important;" [(ngModel)]="user.role"
+                            *ngIf="data.isAdminInTeam && data.uid !== selectedUser">
+                        <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
+                    </select>
+                </div>
+                <div class="flex gap-4" *ngIf="data.isAdminInTeam && data.uid !== selectedUser">
+                    <button pButton type="button" label="保存" icon="pi pi-check" (click)="saveUser()" text></button>
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal" [responsive]="true"
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
+            <div class="flex flex-col gap-4">
+                <span>成员的用户名</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="memberName" />
+                <span>职务</span>
+                <select pInputText class="w-full" [(ngModel)]="memberPermisssion" (change)="onRoleChange($event)">
+                    <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
+                </select>
+                <span>职务描述（仅用于查看）</span>
+                <textarea pInputText class="w-full" [(ngModel)]="memberDescription" style="height: 10rem;"></textarea>
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addMemberProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addMemberWindowDisplay = false"
+                              class="p-button-text" />
+                </div>
+            </div>
+        </p-dialog>
+        <p-dialog header="添加故事线" [(visible)]="addStorylineWindowDisplay" modal="modal" [responsive]="true"
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
+            <div class="flex flex-col gap-4">
+                <span>故事线的标题</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storylineTitle" />
+                <span>故事线的描述</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storylineDescription" />
+                <span>故事线封面</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storylineCover" />
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addStorylineProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addStorylineWindowDisplay = false"
+                              class="p-button-text" />
+                </div>
+            </div>
+        </p-dialog>
+        <p-dialog header="添加剧本" [(visible)]="addScriptWindowDisplay" modal="modal" [responsive]="true"
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
+            <div class="flex flex-col gap-4">
+                <span>剧本的标题</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="scriptTitle" />
+                <span>剧本的描述</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="scriptDescription" />
+                <span>剧本封面</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="scriptCover" />
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addScriptProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addScriptWindowDisplay = false"
+                              class="p-button-text" />
+                </div>
+            </div>
+        </p-dialog>
+        <p-dialog header="添加分镜表" [(visible)]="addStoryboardWindowDisplay" modal="modal" [responsive]="true"
+                  [class]="['h-fit']" [style]="{width: '20vw'}">
+            <div class="flex flex-col gap-4">
+                <span>分镜表的标题</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storyboardTitle" />
+                <span>分镜表的描述</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storyboardDescription" />
+                <span>分镜表封面</span>
+                <input pInputText type="text" class="w-full" [(ngModel)]="storyboardCover" />
+                <div class="flex gap-4">
+                    <p-button label="确定" icon="pi pi-check" (onClick)="addStoryboardProcess()" />
+                    <p-button label="取消" icon="pi pi-times" (onClick)="addStoryboardWindowDisplay = false"
+                              class="p-button-text" />
+                </div>
+            </div>
+        </p-dialog>
+        <div class=" flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
                     <img class="rounded" style="width: 7rem; height: 7rem; margin-left: 0.4rem;"
@@ -78,6 +201,14 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                         fill="#2c2c2c" p-id="1462"></path>
                                 </svg>
                                 <span class="text-base text-gray-400">{{ data['theWechatOfTeam'] }}</span>
+                            </div>
+                            <div style="padding-left: 0.5rem;" *ngIf="data['theWechatOfTeam']"></div>
+                            <div class="flex gap-1 items-center" *ngIf="data['thePhoneOfTeam']">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
+                                    <path fill="currentColor"
+                                          d="M17 19h2V5h-2zM7 14q.425 0 .713-.288T8 13t-.288-.712T7 12t-.712.288T6 13t.288.713T7 14m0 3q.425 0 .713-.288T8 16t-.288-.712T7 15t-.712.288T6 16t.288.713T7 17m0-6h6q.425 0 .713-.288T14 10V8q0-.425-.288-.712T13 7H7q-.425 0-.712.288T6 8v2q0 .425.288.713T7 11m3 3q.425 0 .713-.288T11 13t-.288-.712T10 12t-.712.288T9 13t.288.713T10 14m0 3q.425 0 .713-.288T11 16t-.288-.712T10 15t-.712.288T9 16t.288.713T10 17m3-3q.425 0 .713-.288T14 13t-.288-.712T13 12t-.712.288T12 13t.288.713T13 14m0 3q.425 0 .713-.288T14 16t-.288-.712T13 15t-.712.288T12 16t.288.713T13 17m2 1V6H5v12zm2 3q-.575 0-1.012-.275T15.275 20H5q-.825 0-1.412-.587T3 18V6q0-.825.588-1.412T5 4h10.275q.275-.45.713-.725T17 3h2q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zM5 18V6z" />
+                                </svg>
+                                <span class="text-base text-gray-400">{{ data['thePhoneOfTeam'] }}</span>
                             </div>
                         </div>
                     </div>
@@ -159,24 +290,25 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">正在创作的</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] !== 0">
+                                             *ngIf="data['storylineCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-orange-500 h-full"
-                                                     [style]="{ 'width': data['storylineCountDoing']/data['storylineCountAll']+'%' }"></div>
+                                                     [style]="{ 'width': data['storylineCountDoing'] * 100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-orange-500 ml-4 font-medium">%{{ data['storylineCountDoing'] / data['storylineCountAll'] }}</span>
+                                                class="text-orange-500 ml-4 font-medium">{{ data['storylineCountDoing'] * 100 / data['storylineCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] === 0">
+                                             *ngIf="data['storylineCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -185,7 +317,7 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">已完成的</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] !== 0">
+                                             *ngIf="data['storylineCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
@@ -193,16 +325,17 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                      [style]="{ 'width': data['storylineCountDone']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storylineCountDone'] * 100 / data['storylineCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storylineCountDone'] * 100 / data['storylineCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] === 0">
+                                             *ngIf="data['storylineCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -211,7 +344,7 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                             class="text-surface-900 dark:text-surface-0 font-medium mr-2 mb-1 md:mb-0">废弃的</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] !== 0">
+                                             *ngIf="data['storylineCountAll'] !== 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
@@ -219,16 +352,17 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                      [style]="{ 'width': data['storylineCountTrash']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storylineCountTrash'] * 100 / data['storylineCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storylineCountTrash'] * 100 / data['storylineCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
-                                             *ngIf="data['storyboardCountAll'] === 0">
+                                             *ngIf="data['storylineCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -248,19 +382,20 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
                                                 <div class="bg-orange-500 h-full"
-                                                     [style]="{ 'width': data['storylineCountDoing']*100/data['storyboardCountAll']+'%' }"></div>
+                                                     [style]="{ 'width': data['storyboardCountDoing']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-orange-500 ml-4 font-medium">%{{ data['storylineCountDoing'] * 100 / data['storyboardCountAll'] }}</span>
+                                                class="text-orange-500 ml-4 font-medium">{{ data['storyboardCountDoing'] * 100 / data['storyboardCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['storyboardCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -277,7 +412,8 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                      [style]="{ 'width': data['storyboardCountDone']/data['storyboardCountAll']*100+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storyboardCountDone'] * 100 / data['storyboardCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storyboardCountDone'] * 100 / data['storyboardCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['storyboardCountAll'] === 0">
@@ -286,7 +422,7 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -303,7 +439,8 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                      [style]="{ 'width': data['storyboardCountTrash']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['storyboardCountTrash'] * 100 / data['storyboardCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['storyboardCountTrash'] * 100 / data['storyboardCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['storyboardCountAll'] === 0">
@@ -312,7 +449,7 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -331,20 +468,21 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full"
+                                                <div class="bg-orange-500 h-full"
                                                      [style]="{ 'width': data['scriptCountDoing']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountDoing'] * 100 / data['scriptCountAll'] }}</span>
+                                                class="text-orange-500 ml-4 font-medium">{{ data['scriptCountDoing'] * 100 / data['scriptCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 flex items-center"
                                              *ngIf="data['scriptCountAll'] === 0">
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-orange-500 h-full" style="width: 0%"></div>
+                                                <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-orange-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 h-full ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -357,11 +495,12 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                             <div
                                                 class="bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden w-40 lg:w-24"
                                                 style="height: 8px">
-                                                <div class="bg-cyan-500 h-full"
+                                                <div class="bg-cyan-700 h-full"
                                                      [style]="{ 'width': data['scriptCountDone']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountDone'] * 100 / data['scriptCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['scriptCountDone'] * 100 / data['scriptCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['scriptCountAll'] === 0">
@@ -370,7 +509,7 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                     <li class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
@@ -387,7 +526,8 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                      [style]="{ 'width': data['scriptCountTrash']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">%{{ data['scriptCountTrash'] * 100 / data['scriptCountAll'] }}</span>
+                                                class="text-cyan-500 ml-4 font-medium">{{ data['scriptCountTrash'] * 100 / data['scriptCountAll'] }}
+                                                %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
                                              *ngIf="data['scriptCountAll'] === 0">
@@ -396,7 +536,7 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                 style="height: 8px">
                                                 <div class="bg-cyan-500 h-full" style="width: 0%"></div>
                                             </div>
-                                            <span class="text-cyan-500 ml-4 font-medium">%0</span>
+                                            <span class="text-cyan-500 ml-4 font-medium">0%</span>
                                         </div>
                                     </li>
                                 </ul>
@@ -405,17 +545,35 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                         <div class="rounded-border border border-surface p-6 w-full">
                             <span class="font-semibold text-lg">团队介绍</span>
                             <div style="padding-top: 1rem;"></div>
-                            <div [innerHTML]="data['teamIntroduce']" *ngIf="data['teamIntroduce']"></div>
-                            <div [innerHTML]="'<p>没有相关的团队介绍</p>'" *ngIf="!data['teamIntroduce']"></div>
+                            <div [innerHTML]="parseMarkdown(Base64.decodeBase64(data.teamIntroduce))"
+                                 *ngIf="data.teamIntroduce"></div>
                         </div>
                     </div>
 
                     <div *ngIf="selectedTab === 1" class="w-full">
+                        <p-menu #menu [popup]="true" [model]="overlayMenuItems"
+                                (click)="processOptionsMenu($event)"></p-menu>
+                        <p-dialog header="提示" [(visible)]="displayConfirmation" [style]="{ width: '350px' }"
+                                  [modal]="true">
+                            <div class="flex items-center justify-center">
+                                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                                <span>是否确定删除该用户</span>
+                            </div>
+                            <ng-template #footer>
+                                <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
+                                          severity="secondary" />
+                                <p-button label="Yes" icon="pi pi-check"
+                                          (click)="closeConfirmationIfYes(selectedUser)"
+                                          severity="danger"
+                                          outlined />
+                            </ng-template>
+                        </p-dialog>
                         <p-table
                             #dt1
-                            [value]="customers1"
+                            [value]="members"
                             dataKey="id"
                             [rows]="10"
+                            [rowsPerPageOptions]="[10, 20, 30]"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
@@ -426,8 +584,9 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                            (click)="clear(dt1)"></button>
+                                    <button pButton label="添加成员" class="p-button-outlined mb-2"
+                                            icon="pi pi-plus"
+                                            (click)="addMemberWindowDisplay = true"></button>
                                     <div style="padding-left: 0.5rem;"></div>
                                     <button pButton label="清空搜索框" class="p-button-outlined mb-2"
                                             icon="pi pi-filter-slash"
@@ -436,8 +595,8 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
-                                        <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
-                                               placeholder="请输入姓名或职务" />
+                                        <input pInputText type="text" (input)="onGlobalFilterUser($event)"
+                                               placeholder="请输入艺名或职务" />
                                     </p-iconfield>
                                 </div>
                             </ng-template>
@@ -455,15 +614,15 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                     </th>
                                     <th style="min-width: 8em">
                                         <div class="flex justify-between items-center">
-                                            姓名
+                                            艺名
                                         </div>
                                     </th>
-                                    <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
                                             电话号码
                                         </div>
                                     </th>
-                                    <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 8rem">
                                         <div class="flex justify-between items-center">
                                             微信号
                                         </div>
@@ -515,6 +674,10 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                       severity="info" [outlined]="true"
                                                       [routerLink]="['/details/UsrDetail']"
                                                       [queryParams]="{userId: customer.uid}"></p-button>
+                                            <button type="button" pButton icon="pi pi-chevron-down" label="更多"
+                                                    (click)="displayOverlayMenu(menu, $event, customer)"
+                                                    style="width:auto"
+                                                    *ngIf="isAdminInTeam"></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -535,7 +698,13 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                     <div *ngIf="selectedTab === 2" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
-                            <p-button label="创建故事线项目" icon="pi pi-plus"></p-button>
+                            <p-button label="创建故事线项目" icon="pi pi-plus"
+                                      (click)="addStorylineWindowDisplay = true"></p-button>
+                            <p-selectbutton [(ngModel)]="selectedOptionCreateStoryline"
+                                            [options]="TheOptions"
+                                            (onChange)="processSelectbuttonCreateStorylineChange($event)"
+                                            [allowEmpty]="false">
+                            </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -564,9 +733,10 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                     <div
                                                         class="flex flex-row md:flex-col justify-between items-start gap-2">
                                                         <div>
-                                            <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}
+                                                            </div>
+                                                            <span
+                                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.description }}</span>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -574,11 +744,11 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                                      [queryParams]="{storylineId: item.id, type: 'team'}"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                                      [queryParams]="{storylineId: item.id, type: 'team'}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                                       severity="warn"></p-button>
                                                         </div>
@@ -595,7 +765,13 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                     <div *ngIf="selectedTab === 3" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
-                            <p-button label="创建剧本" icon="pi pi-plus"></p-button>
+                            <p-button label="创建剧本" icon="pi pi-plus"
+                                      (click)="addScriptWindowDisplay = true"></p-button>
+                            <p-selectbutton [(ngModel)]="selectedOptionCreateScript"
+                                            [options]="TheOptions"
+                                            (onChange)="processSelectbuttonCreateScriptChange($event)"
+                                            [allowEmpty]="false">
+                            </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -624,9 +800,11 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                     <div
                                                         class="flex flex-row md:flex-col justify-between items-start gap-2">
                                                         <div>
-                                            <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}
+                                                            </div>
+                                                            <span
+                                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.description }}</span>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -656,7 +834,13 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                     <div *ngIf="selectedTab === 4" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
-                            <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
+                            <p-button label="创建分镜表" icon="pi pi-plus"
+                                      (click)="addStoryboardWindowDisplay = true"></p-button>
+                            <p-selectbutton [(ngModel)]="selectedOptionCreateStoryboard"
+                                            [options]="TheOptions"
+                                            (onChange)="processSelectbuttonCreateStoryboardChange($event)"
+                                            [allowEmpty]="false">
+                            </p-selectbutton>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -685,9 +869,10 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                     <div
                                                         class="flex flex-row md:flex-col justify-between items-start gap-2">
                                                         <div>
-                                                <span
-                                                    class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>
-                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                            <div class="text-lg font-medium mt-2">{{ item.name }}
+                                                            </div>
+                                                            <span
+                                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.description }}</span>
                                                         </div>
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
@@ -695,11 +880,11 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                             <!-- todo: 修改分镜表编辑页面的路由 -->
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
-                                                                      [routerLink]="['/functions/editStoryline']"
+                                                                      [routerLink]="['/functions/editStoryboard']"
                                                                       [queryParams]="{id: item.id}"></p-button>
                                                             <p-button icon=" pi pi-eye
                                                 " severity="info" styleClass="h-full"
-                                                                      [routerLink]="['/functions/ViewStoryline']"
+                                                                      [routerLink]="['/functions/ViewStoryboard']"
                                                                       [queryParams]="{id: item.id}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                                       severity="warn"></p-button>
@@ -807,11 +992,12 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                 <div *ngIf="selectedTab === 6" class="w-full">
                     <p-table
                         #dt1
-                        [value]="customers1"
+                        [value]="RequirementsForItems"
                         dataKey="id"
                         [rows]="10"
                         [loading]="loading"
                         [rowHover]="true"
+                        [rowsPerPageOptions]="[10, 20, 30]"
                         [showGridlines]="true"
                         [paginator]="true"
                         [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
@@ -820,9 +1006,6 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                         <ng-template #caption>
                             <div style="padding-top: 2px;"></div>
                             <div class="flex justify-between items-center flex-column sm:flex-row">
-                                <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                        (click)="clear(dt1)"></button>
-                                <div style="padding-left: 0.5rem;"></div>
                                 <button pButton label="清空搜索框" class="p-button-outlined mb-2"
                                         icon="pi pi-filter-slash"
                                         (click)="clear(dt1)"></button>
@@ -830,8 +1013,8 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                     <p-inputicon>
                                         <i class="pi pi-search"></i>
                                     </p-inputicon>
-                                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
-                                           placeholder="请输入姓名或职务" />
+                                    <input pInputText type="text" (input)="onGlobalFilterItems(dt1, $event)"
+                                           placeholder="请输入物品名" />
                                 </p-iconfield>
                             </div>
                         </ng-template>
@@ -839,17 +1022,17 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                             <tr>
                                 <th style="min-width: 6rem">
                                     <div class="flex justify-between items-center">
-                                        UID
+                                        物品名
                                     </div>
                                 </th>
                                 <th style="min-width: 6rem">
                                     <div class="flex justify-between items-center">
-                                        用户名
+                                        物品规格
                                     </div>
                                 </th>
                                 <th style="min-width: 8em">
                                     <div class="flex justify-between items-center">
-                                        姓名
+                                        需要的数量
                                     </div>
                                 </th>
                                 <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
@@ -859,64 +1042,37 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                 </th>
                                 <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
                                     <div class="flex justify-between items-center">
-                                        微信号
+                                        邮箱
                                     </div>
                                 </th>
                                 <th style="min-width: 8rem">
                                     <div class="flex justify-between items-center">
-                                        职务
-                                    </div>
-                                </th>
-                                <th style="min-width: 4rem">
-                                    <div class="flex justify-between items-center">
-                                        是否实名认证
-                                    </div>
-                                </th>
-                                <th style="min-width: 2rem">
-                                    <div class="flex justify-between items-center">
-                                        操作
+                                        微信号
                                     </div>
                                 </th>
                             </tr>
                         </ng-template>
-                        <ng-template #body let-customer>
+                        <ng-template #body let-item>
                             <tr>
                                 <td>
-                                    {{ customer.name }}
+                                    {{ item.name }}
                                 </td>
                                 <td>
                                     <div class="flex items-center gap-2">
-                                        <img
-                                            src="https://primefaces.org/cdn/primeng/images/demo/flag/flag_placeholder.png"
-                                            [class]="'flag flag-' + customer.country.code" width="30" />
-                                        <span>{{ customer.country.name }}</span>
+                                        <span>{{ item.requestItemSpecification }}</span>
                                     </div>
                                 </td>
                                 <td>
-                                    <div class="flex items-center gap-2">
-                                        <img [alt]="customer.representative.name"
-                                             src="https://primefaces.org/cdn/primeng/images/demo/avatar/{{ customer.representative.image }}"
-                                             width="32" style="vertical-align: middle" />
-                                        <span class="image-text">{{ customer.representative.name }}</span>
-                                    </div>
+                                    <span>{{ item.TheNumberOfRequestItem }}</span>
                                 </td>
                                 <td>
-                                    {{ customer.date | date: 'MM/dd/yyyy' }}
+                                    <span>{{ item.contactPhone }}</span>
                                 </td>
                                 <td>
-                                    {{ customer.balance | currency: 'USD' : 'symbol' }}
+                                    <span>{{ item.contactEmail }}</span>
                                 </td>
                                 <td>
-                                    <p-tag [value]="customer.status.toLowerCase()"
-                                           styleClass="dark:!bg-surface-900" />
-                                </td>
-                                <td>
-                                    <p-progressbar [value]="customer.activity" [showValue]="false"
-                                                   [style]="{ height: '0.5rem' }" />
-                                </td>
-                                <td class="text-center">
-                                    <p-tag [value]="customer.status.toLowerCase()"
-                                           styleClass="dark:!bg-surface-900" />
+                                    <span>{{ item.contactWechat }}</span>
                                 </td>
                             </tr>
                         </ng-template>
@@ -934,7 +1090,8 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class teamInfoDetail implements OnInit {
 
@@ -945,20 +1102,90 @@ export class teamInfoDetail implements OnInit {
 
     selectedTab = 0;
 
+    displayConfirmation: boolean = false;
+    addMemberWindowDisplay: boolean = false;
+    memberName = '人事管理员';
+    memberPermisssion: any;
+    roles = [
+        { label: '人事管理员', value: '人事管理员', description: '管理人事的人员' },
+        { label: '作曲', value: '作曲', description: '作曲的人员' },
+        { label: '作词', value: '作词', description: '作词的人员' },
+        { label: '编曲', value: '编曲', description: '编曲的人员' },
+        { label: '出品人', value: '出品人', description: '出品人' },
+        { label: '制片主任', value: '制片主任', description: '管理整个剧组' },
+        {
+            label: '制片人',
+            value: '制片人',
+            description: '一般指电影公司的老板或资方代理人。负责统筹指挥影片的筹备和投产，有权改动剧本情节，决定导演和主要演员的人选等。'
+        },
+        { label: '剧务', value: '剧务', description: '剧务' },
+        { label: '剧组管理员', value: '剧组管理员', description: '具有修改剧组设置权限的人' },
+        {
+            label: '副导演',
+            value: '副导演',
+            description: '代表导演组与制片主任合作编制切实可行的摄制计划，协助导演选演员并根据导演要求指导临时演员、群众演员和特技效果。'
+        }
+    ];
+    memberDescription: any;
+
     customers1: Customer[] = [];
     talentsdemand1: TalentsDemand[] = [];
     representatives: Representative[] = [];
+    RequirementsForItems: ItemsRequirement[] = [];
+    originalRequirementsForItems: ItemsRequirement[] = [];
     statuses: any[] = [];
-    activityValues: number[] = [0, 100];
+    selectedUser: any;
     loading: boolean = false;
-    isAMemberOfTeam: boolean = true;
+    isAMemberOfTeam: boolean = false;
+    isAdminInTeam: boolean = false;
     layout: 'list' | 'grid' = 'list';
-
+    protected readonly Base64 = Base64;
+    showUserWindow: boolean = false;
+    addStorylineWindowDisplay: boolean = false;
+    storylineTitle: string = '';
+    storylineDescription: string = '';
+    storylineCover: string = '';
+    addScriptWindowDisplay: boolean = false;
+    scriptTitle = '';
+    scriptDescription = '';
+    scriptCover = '';
+    addStoryboardWindowDisplay: boolean = false;
+    storyboardTitle = '';
+    storyboardDescription = '';
+    storyboardCover = '';
+    selectedOptionCreateScript = 'all';
+    selectedOptionCreateStoryboard = 'all';
+    selectedOptionCreateStoryline = 'all';
+    TheOptions = [
+        { label: '所有', value: 'all' },
+        { label: '正在做的', value: 'doing' },
+        { label: '已完成的', value: 'done' },
+        { label: '废弃的', value: 'trash' }
+    ];
+    user: User = {
+        username: '',
+        name: '',
+        phone: '',
+        wechat: '',
+        email: '',
+        avatar: '',
+        role: '',
+        QQ: '',
+        isVerified: false
+    };
+    mpMemberPermissionToDescription: Map<string, string> = new Map<string, string>();
+    members = [];
+    originalMembers = [];
     scripts = [];
+    originalScripts = [];
     storylines = [];
+    originalStorylines = [];
     storyboards = [];
+    originalStoryboards = [];
     data = {
+        'uid': '',
         'isInTeam': false,
+        'isAdminInTeam': false,
         'memberCount': 0,
         'permission': '游客',
         'scriptCountAll': 0,
@@ -980,8 +1207,48 @@ export class teamInfoDetail implements OnInit {
         'thePhoneOfTeam': '23',
         'location': null,
         'theWechatOfTeam': null,
-        'teamIntroduce': '<p>一个神奇的团队</p>'
+        'teamIntroduce': '<p>没有相关的团队介绍</p>'
     };
+
+    overlayMenuItems = [
+        {
+            label: '查看详细信息',
+            icon: 'pi pi-id-card',
+            command: (event: any) => {
+                this.showUserWindow = true;
+                fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    }
+                }).then(response => response.json()).then(data => {
+                    if (data.status === 'success') {
+                        this.user.avatar = data.avatar;
+                        this.user.email = data.email;
+                        this.user.name = data.name;
+                        this.user.phone = data.phone;
+                        this.user.QQ = data.QQ;
+                        this.user.role = data.role;
+                        this.user.username = data.username;
+                        this.user.wechat = data.wechat;
+                        this.user.isVerified = data.isVerified;
+                    } else {
+                        this.showWarnViaToast('警告', data.message);
+                    }
+                }).catch(error => {
+                    this.showErrorViaToast('失败', error);
+                });
+            }
+        },
+        {
+            label: '删除用户',
+            icon: 'pi pi-user-minus',
+            command: (event: any) => {
+                this.openConfirmation();
+            }
+        }
+    ];
 
     clear(table: Table) {
         table.clear();
@@ -992,22 +1259,207 @@ export class teamInfoDetail implements OnInit {
         table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
     }
 
+    loadTeamMembers() {
+        fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.members = data.data;
+                this.originalMembers = data.data;
+            }
+        });
+    }
+
+    loadScripts() {
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+                this.originalScripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadScriptsStatusDoing() {
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+                this.originalScripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadScriptsStatusDone() {
+        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+                this.originalScripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStoryboards() {
+        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storyboards = data.data;
+                this.originalStoryboards = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStoryboardsStatusDoing() {
+        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=doing', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+                this.originalScripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStoryboardsStatusDone() {
+        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=done', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+                this.originalScripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStorylines() {
+        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storylines = data.data;
+                this.originalStorylines = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStorylinesStatusDoing() {
+        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=doing', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storylines = data.data;
+                this.originalStorylines = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStorylinesStatusDone() {
+        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=done', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storylines = data.data;
+                this.originalStorylines = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
     onTabChange($event: MouseEvent) {
         if (this.selectedTab === 7) {
             // todo: 跳转到团队设置页面
             window.location.href = '/teams/teamManagement?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
-            fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.customers1 = data.data;
-                }
-            });
+            this.loadTeamMembers();
+        } else if (this.selectedTab === 2) {
+            this.selectedOptionCreateStoryline = 'all';
+            this.loadStorylines();
+        } else if (this.selectedTab === 3) {
+            this.selectedOptionCreateScript = 'all';
+            this.loadScripts();
+        } else if (this.selectedTab === 4) {
+            this.selectedOptionCreateStoryboard = 'all';
+            this.loadStoryboards();
         } else if (this.selectedTab === 0) {
             fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
                 method: 'GET',
@@ -1018,6 +1470,8 @@ export class teamInfoDetail implements OnInit {
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
                     this.data = data.data;
+                    this.isAMemberOfTeam = this.data['isInTeam'];
+                    this.isAdminInTeam = this.data['isAdminInTeam'];
                     console.log(this.data);
                 }
             });
@@ -1039,7 +1493,7 @@ export class teamInfoDetail implements OnInit {
 
     // todo: 最开始时候要加载概况数据
 
-    constructor(private route: ActivatedRoute) {
+    constructor(private route: ActivatedRoute, private service: MessageService) {
     }
 
     ngOnInit() {
@@ -1055,21 +1509,311 @@ export class teamInfoDetail implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.data = data.data;
-                console.log(this.data);
+                this.isAMemberOfTeam = this.data['isInTeam'];
+                this.isAdminInTeam = this.data['isAdminInTeam'];
             }
+        });
+        fetch('http://127.0.0.1:5000/api/team/getPermission', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.roles = data.data;
+                for (let role of this.roles) {
+                    this.mpMemberPermissionToDescription.set(role.value, role.description);
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
         });
     }
 
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
+    openConfirmation() {
+        this.displayConfirmation = true;
+    }
+
+    closeConfirmationIfYes(uid: any) {
+        fetch('http://127.0.0.1:5000/api/team/members/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                'teamId': this.teamId,
+                'uid': uid
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '删除用户成功');
+                this.loadTeamMembers();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        });
+        this.displayConfirmation = false;
+    }
+
+    closeConfirmationIfNo() {
+        this.displayConfirmation = false;
+    }
+
+    parseMarkdown(markdown: string): string | Promise<string> {
+        return marked(markdown);
+    }
+
     // todo: 以下四个方法需要实现
+
     onGlobalFilterStoryboards($event: Event) {
 
     }
 
     onGlobalFilterScripts($event: Event) {
-
+        this.scripts = this.originalScripts.filter((script: any) => {
+            return script.name.includes(($event.target as HTMLInputElement).value || script.description.includes(($event.target as HTMLInputElement).value));
+        });
     }
 
     onGlobalFilterStorylines($event: Event) {
+        this.storylines = this.originalStorylines.filter((storyline: any) => {
+            return storyline.name.includes(($event.target as HTMLInputElement).value || storyline.description.includes(($event.target as HTMLInputElement).value));
+        });
+    }
 
+    processOptionsMenu($event: MouseEvent) {
+
+    }
+
+    onGlobalFilterUser($event: Event) {
+        this.members = this.originalMembers.filter((member: any) => {
+            return member.name.includes(($event.target as HTMLInputElement).value) || member.permission.includes(($event.target as HTMLInputElement).value);
+        });
+    }
+
+    displayOverlayMenu(menu: Menu, $event: MouseEvent, user: any) {
+        this.selectedUser = user.uid;
+        menu.toggle($event);
+    }
+
+    addMemberProcess() {
+        fetch('http://127.0.0.1:5000/api/team/members/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                username: this.memberName,
+                permission: this.memberPermisssion
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '添加用户成功');
+                this.addMemberWindowDisplay = false;
+                timeout(50);
+                window.location.reload();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addMemberWindowDisplay = false;
+        });
+    }
+
+    onRoleChange($event: Event) {
+        this.memberDescription = this.mpMemberPermissionToDescription.get(($event.target as HTMLInputElement).value);
+    }
+
+    addStorylineProcess() {
+        if (this.storylineCover === '') {
+            this.storylineCover = undefined;
+        }
+        fetch('http://127.0.0.1:5000/api/storylines/team/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                StorylineName: this.storylineTitle,
+                StorylineDescription: this.storylineDescription,
+                Cover: this.storylineCover
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '创建故事线成功');
+                this.addStorylineWindowDisplay = false;
+                timeout(50);
+                if (this.selectedOptionCreateStoryline === 'all') {
+                    this.loadStorylines();
+                } else if (this.selectedOptionCreateStoryline === 'doing') {
+                    this.loadStorylinesStatusDoing();
+                } else if (this.selectedOptionCreateStoryline === 'done') {
+                    this.loadStorylinesStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addStorylineWindowDisplay = false;
+        });
+    }
+
+    addScriptProcess() {
+        if (this.scriptCover === '') {
+            this.scriptCover = undefined;
+        }
+        fetch('http://127.0.0.1:5000/api/scripts/team/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                ScriptName: this.scriptTitle,
+                ScriptDescription: this.scriptDescription,
+                Cover: this.scriptCover
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '创建剧本成功');
+                this.addScriptWindowDisplay = false;
+                timeout(50);
+                if (this.selectedOptionCreateScript === 'all') {
+                    this.loadScripts();
+                } else if (this.selectedOptionCreateScript === 'doing') {
+                    this.loadScriptsStatusDoing();
+                } else if (this.selectedOptionCreateScript === 'done') {
+                    this.loadScriptsStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addScriptWindowDisplay = false;
+        });
+    }
+
+    addStoryboardProcess() {
+        if (this.storyboardCover === '') {
+            this.storyboardCover = undefined;
+        }
+        fetch('http://127.0.0.1:5000/api/storyboard/team/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                StoryboardName: this.storyboardTitle,
+                StoryboardDescription: this.storyboardDescription,
+                Cover: this.storyboardCover
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '创建分镜表成功');
+                this.addStoryboardWindowDisplay = false;
+                timeout(50);
+                if (this.selectedOptionCreateStoryboard === 'all') {
+                    this.loadStoryboards();
+                } else if (this.selectedOptionCreateStoryboard === 'doing') {
+                    this.loadStoryboardsStatusDoing();
+                } else if (this.selectedOptionCreateStoryboard === 'done') {
+                    this.loadStoryboardsStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.addStoryboardWindowDisplay = false;
+        });
+    }
+
+    processSelectbuttonCreateScriptChange($event: SelectButtonChangeEvent) {
+        if ($event.value === 'all') {
+            this.loadScripts();
+        } else if ($event.value === 'doing') {
+            this.loadScriptsStatusDoing();
+        } else if ($event.value === 'done') {
+            this.loadScriptsStatusDone();
+        }
+    }
+
+    processSelectbuttonCreateStoryboardChange($event: SelectButtonChangeEvent) {
+        if ($event.value === 'all') {
+            this.loadStoryboards();
+        } else if ($event.value === 'doing') {
+            this.loadStoryboardsStatusDoing();
+        } else if ($event.value === 'done') {
+            this.loadStoryboardsStatusDone();
+        }
+    }
+
+    processSelectbuttonCreateStorylineChange($event: SelectButtonChangeEvent) {
+        if ($event.value === 'all') {
+            this.loadStorylines();
+        } else if ($event.value === 'doing') {
+            this.loadStorylinesStatusDoing();
+        } else if ($event.value === 'done') {
+            this.loadStorylinesStatusDone();
+        }
+    }
+
+    onGlobalFilterItems(dt1: Table, $event: Event) {
+
+    }
+
+    saveUser() {
+        fetch('http://127.0.0.1:5000/api/team/members/modify', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                role: this.user.role,
+                uid: this.selectedUser,
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '修改用户信息成功');
+                this.showUserWindow = false;
+                this.loadTeamMembers();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+            this.showUserWindow = false;
+        });
     }
 }

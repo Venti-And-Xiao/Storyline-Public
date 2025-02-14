@@ -1,4 +1,5 @@
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-portal',
@@ -9,7 +10,14 @@ import { AfterViewInit, Component } from '@angular/core';
             <p>Use this page to start from scratch and place your custom content.</p>
         </div>`
 })
-export class Portal implements AfterViewInit {
+export class Portal implements AfterViewInit, OnInit {
+
+    constructor(private titleService: Title) {
+    }
+
+    ngOnInit() {
+        this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
+    }
 
     ngAfterViewInit(): void {
         let cookies = document.cookie.split(';');

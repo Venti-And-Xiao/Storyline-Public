@@ -4,10 +4,14 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
+import { Dialog } from 'primeng/dialog';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { Title } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-teamlist',
@@ -22,9 +26,21 @@ import { InputText } from 'primeng/inputtext';
         RouterLink,
         IconField,
         InputIcon,
-        InputText
+        InputText,
+        Dialog,
+        ToastModule
     ],
     template: `
+        <p-toast />
+        <p-dialog header="创建剧组" [(visible)]="displayDialog" [modal]="true" class="h-fit" [style]="{width: '30vw'}">
+            <div class="flex flex-col gap-4">
+                <label for="teamName">剧组名称</label>
+                <input pInputText placeholder="剧组名称" class="w-3/5" [(ngModel)]="teamName" />
+                <label for="teamIntro">剧组简介</label>
+                <input pInputText placeholder="剧组简介" class="w-3/5" [(ngModel)]="teamDescription" />
+                <p-button label="创建" icon="pi pi-check" styleClass="w-1/5" (click)="createTeam()"></p-button>
+            </div>
+        </p-dialog>
         <div class="card">
             <div class="font-semibold text-xl mb-4">我参加的剧组</div>
             <div class="flex w-full gap-4 items-center">
@@ -32,7 +48,8 @@ import { InputText } from 'primeng/inputtext';
                                 [options]="scriptOptions"
                                 (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
-                <p-button label="创建剧组" icon="pi pi-plus"></p-button>
+                <p-button label="创建剧组" icon="pi pi-plus" (click)="displayDialog = true"
+                          severity="primary"></p-button>
                 <p-button label="加入剧组" icon="pi pi-plus" severity="info"></p-button>
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
@@ -63,15 +80,13 @@ import { InputText } from 'primeng/inputtext';
                                     </div>
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
-                                            <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
-                                                      [queryParams]="{id: item.teamId}"></p-button>
                                             <p-button icon=" pi pi-eye
-                                            " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{id: item.teamId}"></p-button>
+                                            " severity="primary" styleClass="h-full"
+                                                      [routerLink]="['/details/teamDetails']"
+                                                      [queryParams]="{teamid: item.teamId}"></p-button>
                                             <p-button icon="pi pi-cog" styleClass="h-full"
-                                                      severity="warn"></p-button>
+                                                      severity="info" [routerLink]="['/teams/teamManagement']"
+                                                      [queryParams]="{teamid: item.teamId}"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -81,7 +96,8 @@ import { InputText } from 'primeng/inputtext';
                 </ng-template>
             </p-dataview>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class TeamList implements OnInit {
 
@@ -93,6 +109,10 @@ export class TeamList implements OnInit {
     selectedOption = 'all';
     teamList = [];
     originalTeamList = [];
+    teamName: any;
+    teamDescription: any;
+
+    displayDialog: boolean = false;
 
     carouselResponsiveOptions: any[] = [
         {
@@ -112,6 +132,9 @@ export class TeamList implements OnInit {
         }
     ];
     layout: 'list' | 'grid' = 'list';
+
+    constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
+    }
 
     showCreatedTeams() {
         fetch('http://127.0.0.1:5000/api/teams/list?qt=created', {
@@ -156,6 +179,7 @@ export class TeamList implements OnInit {
     }
 
     ngOnInit(): void {
+        this.titleService.setTitle('剧组列表 - Storyline');
         fetch('http://127.0.0.1:5000/api/teams/list?qt=all', {
             method: 'GET',
             headers: {
@@ -196,5 +220,43 @@ export class TeamList implements OnInit {
                 break;
         }
         this.originalTeamList = [...this.teamList];
+    }
+
+    createTeam() {
+        this.displayDialog = false;
+        fetch('http://127.0.0.1:5000/api/teams/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamName: this.teamName,
+                teamDescription: this.teamDescription
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('创建成功', '剧组创建成功');
+                this.showAllTeams();
+            } else {
+                this.showErrorViaToast('创建失败', '剧组创建失败');
+            }
+        });
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 }

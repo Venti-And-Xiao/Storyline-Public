@@ -1,51 +1,79 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { MenuItem } from 'primeng/api';
+import { MenuItem, MessageService } from 'primeng/api';
 import { AppMenuitemEditStoryline } from './app.menuitem.for.EditStoryline';
 import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { Button } from 'primeng/button';
+import { MessageServiceForComponent } from '../../../pages/service/sendMessage';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Storyline } from '../../../pages/service/Storyline.service';
+import { ToastModule } from 'primeng/toast';
 
 @Component({
     selector: 'app-Storyline-menu',
     standalone: true,
-    imports: [CommonModule, AppMenuitemEditStoryline, RouterModule, Dialog, FormsModule, InputTextarea, Button],
+    imports: [CommonModule, AppMenuitemEditStoryline, RouterModule, Dialog, FormsModule, InputTextarea, Button, InputText, Select, ToastModule],
     template: `
-        <p-dialog header="故事线信息" [(visible)]="showStorylineWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '40%', height: '40%'}">
-            <div class="flex gap-4 flex-col">
-                <div class="flex flex-col gap-4">
-                    <textarea pInputTextarea type="text" [(ngModel)]="storylineInfo" placeholder=""
-                              style="height: 10rem; width: 35rem;"></textarea>
-                </div>
-                <div class="flex gap-4">
-                    <p-button label="保存" icon="pi pi-check" (click)="showStorylineWindow = false"></p-button>
-                </div>
-            </div>
-        </p-dialog>
+        <p-toast />
+
         <ul class="layout-menu">
             <ng-container *ngFor="let item of model; let i = index">
                 <li app-menuitem *ngIf="!item.separator" [item]="item" [index]="i" [root]="true"></li>
                 <li *ngIf="item.separator" class="menu-separator"></li>
             </ng-container>
         </ul>
-    `
+    `,
+    providers: [MessageService]
 })
 
 
 export class AppMenuForEditStoryline implements OnInit {
     model: MenuItem[] = [];
-    showStorylineWindow: boolean = false;
-    storylineInfo: string = '';
     storylineId: string | null = null;
+    showStorylineInfoWindow: boolean = false;
+    showDeleteWindow: boolean = false;
+    storyline: Storyline = {
+        StorylineName: '',
+        StorylineDescription: '',
+        coverUrl: '',
+        isStorylineFinished: '',
+        isStorylinePublic: '',
+        isStorylineInTrashBin: '',
+        StorylineType: '',
+        StorylineId: ''
+    };
 
-    constructor(private route: ActivatedRoute) {
+    constructor(private route: ActivatedRoute, private messageService: MessageServiceForComponent, private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
+    sendInfoMessage(content: string) {
+        this.messageService.sendMessage(content);
     }
 
     ngOnInit() {
-        this.storylineId = this.route.snapshot.queryParams['id'];
+        this.storylineId = this.route.snapshot.queryParams['storylineId'];
+        this.storyline.StorylineId = this.storylineId.toString();
+        this.storyline.StorylineType = this.route.snapshot.queryParams['type'];
         this.model = [
             {
                 label: '特别操作',
@@ -58,7 +86,7 @@ export class AppMenuForEditStoryline implements OnInit {
                     {
                         label: '返回到故事线列表',
                         icon: 'pi pi-fw pi-list',
-                        routerLink: ['/dashboard/StorylineList']
+                        command: () => this.sendInfoMessage('back to storyline list')
                     }
                 ]
             },
@@ -68,19 +96,35 @@ export class AppMenuForEditStoryline implements OnInit {
                     {
                         label: '故事线信息',
                         icon: 'pi pi-fw pi-align-right',
-                        command: (event) => this.showStorylineWindow = true
+                        command: (event) => this.sendMessage('Show Storyline Info')
                     },
-                    { label: '添加故事结点', icon: 'pi pi-fw pi-plus' },
                     {
                         label: '预览故事线',
                         icon: 'pi pi-fw pi-eye',
                         routerLink: ['/functions/ViewStoryline'],
-                        queryParams: { id: this.storylineId }
+                        queryParams: { storylineId: this.storylineId, type: this.storyline.StorylineType }
                     },
-                    { label: '保存故事线', icon: 'pi pi-fw pi-save' },
-                    { label: '删除故事线', icon: 'pi pi-fw pi-trash' }
+                    {
+                        label: '保存故事线',
+                        icon: 'pi pi-fw pi-save',
+                        command: (event) => this.sendMessage('Save Storyline')
+                    },
+                    {
+                        label: '导出故事线',
+                        icon: 'pi pi-fw pi-download',
+                        command: (event) => this.sendMessage('Export Storyline')
+                    },
+                    {
+                        label: '删除故事线',
+                        icon: 'pi pi-fw pi-trash',
+                        command: (event) => this.sendMessage('Delete Storyline')
+                    }
                 ]
             }
         ];
+    }
+
+    sendMessage(message: string) {
+        this.messageService.sendMessage(message);
     }
 }

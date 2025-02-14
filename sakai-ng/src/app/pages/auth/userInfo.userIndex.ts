@@ -1,4 +1,4 @@
-import { AfterViewInit, Component } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { Button, ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -6,6 +6,9 @@ import { InputTextarea } from 'primeng/inputtextarea';
 import { marked } from 'marked';
 // @ts-ignore
 import { Base64 } from '../../../base64';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { Title } from '@angular/platform-browser';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -19,15 +22,11 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         FormsModule,
         DialogModule,
         ButtonModule,
-        InputTextarea
+        InputTextarea,
+        ToastModule
     ],
     template: `
-        <p-dialog header="消息" [(visible)]="msgWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '30vw', height: '15vh'}">
-            <div class="flex flex-col gap-4">
-                <span>{{ message }}</span>
-            </div>
-        </p-dialog>
+        <p-toast />
 
         <div class="card flex gap-4 flex-col">
             <div class="font-semibold text-xl">个人介绍</div>
@@ -45,9 +44,10 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
-export class UserInfoUserIndex implements AfterViewInit {
+export class UserInfoUserIndex implements AfterViewInit, OnInit {
     username: string = '';
     name: string = '';
     email: string = '';
@@ -61,6 +61,13 @@ export class UserInfoUserIndex implements AfterViewInit {
     msgWindow: boolean = false;
     introduce: string = '';
     ViewIntroduce: any;
+
+    constructor(private service: MessageService, private titleService: Title) {
+    }
+
+    ngOnInit(): void {
+        this.titleService.setTitle('个人介绍设置 - Storyline');
+    }
 
     ngAfterViewInit(): void {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
@@ -90,6 +97,22 @@ export class UserInfoUserIndex implements AfterViewInit {
         });
     }
 
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     transformIntroduce() {
         this.ViewIntroduce = parseMarkdown(this.introduce);
     }
@@ -107,14 +130,12 @@ export class UserInfoUserIndex implements AfterViewInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.message = '保存成功';
-                this.msgWindow = true;
+                this.showSuccessViaToast('保存成功', '个人介绍已保存');
             } else {
-                this.message = '保存失败';
-                this.msgWindow = true;
+                this.showErrorViaToast('保存失败', '个人介绍保存失败');
             }
         }).catch(error => {
-            console.error('Error:', error);
+            this.showErrorViaToast('保存失败', error);
         });
     }
 }

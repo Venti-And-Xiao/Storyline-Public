@@ -11,3 +11,20 @@
     flex: 1 1 auto;
     padding-bottom: 2rem;
 }
+
+.info-dialog {
+    /* 滑动条 */
+    /* WebKit browsers */
+    &::-webkit-scrollbar {
+        width: 0.25rem;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: var(--primary-color);
+        border-radius: 0.25rem;
+    }
+
+    &::-webkit-scrollbar-track {
+        background-color: var(--surface-overlay);
+    }
+}

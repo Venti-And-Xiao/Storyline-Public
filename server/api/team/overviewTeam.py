@@ -1,16 +1,15 @@
 from datetime import datetime
 
 import pytz
-from flask import Blueprint, request
+from flask import Blueprint, request, jsonify
 from flask_cors import CORS
 
 from server.SQL import sql
+from server.config import timezone
 
-# Get the current time in UTC
 utc_now = datetime.now(pytz.utc)
 
-# Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 overviewTeam = Blueprint('overviewTeam', __name__, template_folder='templates')
 
@@ -23,23 +22,25 @@ def overview_team():
     Cookies = request.headers.get('Cookies')
     teamId = request.args.get('teamId')
     if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
+        uid = "-1"
     else:
-        return {'status': 'failed', 'message': 'Token无效'}
+        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        resultSet = sql.executeQuery(
+            "select uid from OnlineUser where token = '" + token + "'")
+        if len(resultSet) > 0:
+            uid = resultSet[0][0]
+        else:
+            return jsonify({'status': 'failed', 'message': 'Token无效'})
+    res['uid'] = uid
     if teamId is None:
-        return {'status': 'failed', 'message': '未指定团队'}
+        return jsonify({'status': 'failed', 'message': '未指定团队'})
     else:
         teamId = int(teamId)
     resultSet = sql.executeQuery(
         "select teams.teamName, teams.teamDescription, teams.teamAvatar, teams.theWechatOfTeam, teams.thePhoneOfTeam, teams.location, teams.theEmailOfTeam, teams.teamIntroduce from teams where teams.teamId = " + str(
             teamId))
     if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '团队不存在'}
+        return jsonify({'status': 'failed', 'message': '团队不存在'})
     for i in resultSet:
         res['teamName'] = i[0]
         res['teamDescription'] = i[1]
@@ -58,6 +59,10 @@ def overview_team():
     for i in resultSet:
         if i[1] == uid:
             res['permission'] = i[0]
+            if res['permission'] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+                res['isAdminInTeam'] = True
+            else:
+                res['isAdminInTeam'] = False
             res['isInTeam'] = True
             break
     if res['isInTeam']:
@@ -182,4 +187,4 @@ def overview_team():
                 res['scriptCountDone'] += 1
             elif i['isInTrashBin'] == 1:
                 res['scriptCountTrash'] += 1
-    return {'status': 'success', 'data': res}
+    return jsonify({'status': 'success', 'data': res})

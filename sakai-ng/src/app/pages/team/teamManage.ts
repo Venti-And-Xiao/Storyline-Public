@@ -14,6 +14,18 @@ import { Customer, Representative } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TalentsDemand} from '../service/talentsdemand.service'
+import { InputTextarea } from 'primeng/inputtextarea';
+import { marked } from 'marked';
+import { Base64 } from '../../../base64';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { Dialog } from 'primeng/dialog';
+import { timeout } from 'rxjs';
+import { Title } from '@angular/platform-browser';
+
+function parseMarkdown(markdown: string): string | Promise<string> {
+    return marked(markdown);
+}
 
 @Component({
     selector: 'app-team-management',
@@ -38,9 +50,40 @@ import { TalentsDemand} from '../service/talentsdemand.service'
         DataView,
         NgForOf,
         RouterLink,
-        NgClass
+        NgClass,
+        InputTextarea,
+        ToastModule,
+        Dialog
     ],
     template: `
+        <p-toast />
+        <p-dialog header="删除剧组" [(visible)]="displayDeleteTeamDialog" [modal]="true" [closable]="false"
+                  [responsive]="true" [style]="{ width: '350px' }" [class]="'h-fit'">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除该剧组</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="确定" icon="pi pi-check" (click)="deleteTeam()" class="p-button-text"
+                          severity="danger" outlined></p-button>
+                <p-button label="取消" icon="pi pi-times" (click)="displayDeleteTeamDialog = false"
+                          class="p-button-text" text></p-button>
+            </ng-template>
+        </p-dialog>
+
+        <p-dialog header="退出剧组" [(visible)]="displayExitTeamDialog" [modal]="true" [closable]="false"
+                  [responsive]="true" [style]="{ width: '350px' }" [class]="'h-fit'">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定退出该剧组</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="确定" icon="pi pi-check" (click)="exitTeam()" class="p-button-text"
+                          severity="danger" outlined></p-button>
+                <p-button label="取消" icon="pi pi-times" (click)="displayExitTeamDialog = false"
+                          class="p-button-text" text></p-button>
+            </ng-template>
+        </p-dialog>
         <div class="flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
@@ -51,20 +94,25 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                         <span class="text-sx">{{ data['teamDescription'] }}</span>
                         <div style="padding-top: 0.6rem;"></div>
                         <div class="flex gap-2">
-                            <div class="flex gap-1 items-center" *ngIf="data['location']">
+                            <div class="flex gap-1 items-center"
+                                 *ngIf="data['location'] && data['location'] !== 'None'">
                                 <svg viewBox="0 0 16 16" version="1.1" aria-hidden="true" class="pi-fw">
                                     <path
                                         d="m12.596 11.596-3.535 3.536a1.5 1.5 0 0 1-2.122 0l-3.535-3.536a6.5 6.5 0 1 1 9.192-9.193 6.5 6.5 0 0 1 0 9.193Zm-1.06-8.132v-.001a5 5 0 1 0-7.072 7.072L8 14.07l3.536-3.534a5 5 0 0 0 0-7.072ZM8 9a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 9Z"></path>
                                 </svg>
                                 <span class="text-sm">{{ data['location'] }}</span>
                             </div>
-                            <div style="padding-left: 0.5rem;" *ngIf="data['location']"></div>
-                            <div class="flex items-center gap-1" *ngIf="data['theEmailOfTeam']">
+                            <div style="padding-left: 0.5rem;"
+                                 *ngIf="data['location'] && data['location'] !== 'None'"></div>
+                            <div class="flex items-center gap-1"
+                                 *ngIf="data['theEmailOfTeam'] && data['theEmailOfTeam'] !== 'None'">
                                 <i class="pi pi-fw pi-envelope" title="邮箱"></i>
                                 <span class="text-base text-gray-400">{{ data['theEmailOfTeam'] }}</span>
                             </div>
-                            <div style="padding-left: 0.5rem;" *ngIf="data['theEmailOfTeam']"></div>
-                            <div class="flex gap-1 items-center" *ngIf="data['theWechatOfTeam']">
+                            <div style="padding-left: 0.5rem;"
+                                 *ngIf="data['theEmailOfTeam'] && data['theEmailOfTeam'] !== 'None'"></div>
+                            <div class="flex gap-1 items-center"
+                                 *ngIf="data['theWechatOfTeam'] && data['theWechatOfTeam'] !== 'None'">
                                 <svg t="1738759745007" class="icon" viewBox="0 0 1194 1024" version="1.1"
                                      xmlns="http://www.w3.org/2000/svg" p-id="1459" width="16" height="16">
                                     <path
@@ -79,41 +127,56 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                 </svg>
                                 <span class="text-base text-gray-400">{{ data['theWechatOfTeam'] }}</span>
                             </div>
+                            <div style="padding-left: 0.5rem;"
+                                 *ngIf="data['theWechatOfTeam'] && data['theWechatOfTeam'] !== 'None'"></div>
+                            <div class="flex gap-1 items-center"
+                                 *ngIf="data['thePhoneOfTeam'] && data['thePhoneOfTeam'] !== 'None'">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
+                                    <path fill="currentColor"
+                                          d="M17 19h2V5h-2zM7 14q.425 0 .713-.288T8 13t-.288-.712T7 12t-.712.288T6 13t.288.713T7 14m0 3q.425 0 .713-.288T8 16t-.288-.712T7 15t-.712.288T6 16t.288.713T7 17m0-6h6q.425 0 .713-.288T14 10V8q0-.425-.288-.712T13 7H7q-.425 0-.712.288T6 8v2q0 .425.288.713T7 11m3 3q.425 0 .713-.288T11 13t-.288-.712T10 12t-.712.288T9 13t.288.713T10 14m0 3q.425 0 .713-.288T11 16t-.288-.712T10 15t-.712.288T9 16t.288.713T10 17m3-3q.425 0 .713-.288T14 13t-.288-.712T13 12t-.712.288T12 13t.288.713T13 14m0 3q.425 0 .713-.288T14 16t-.288-.712T13 15t-.712.288T12 16t.288.713T13 17m2 1V6H5v12zm2 3q-.575 0-1.012-.275T15.275 20H5q-.825 0-1.412-.587T3 18V6q0-.825.588-1.412T5 4h10.275q.275-.45.713-.725T17 3h2q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zM5 18V6z" />
+                                </svg>
+                                <span class="text-base text-gray-400">{{ data['thePhoneOfTeam'] }}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div style="padding-top: 2rem;"></div>
                 <p-tabs [(value)]="selectedTab" (click)="onTabChange($event)">
                     <p-tablist [class]="['flex', 'gap-2', 'items-center']">
-                        <p-tab [value]="1" class="flex items-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
-                                <path fill="currentColor"
-                                      d="M17 15q-1.05 0-1.775-.725T14.5 12.5t.725-1.775T17 10t1.775.725t.725 1.775t-.725 1.775T17 15m-5 5v-1.4q0-.6.313-1.112t.887-.738q.9-.375 1.863-.562T17 16t1.938.188t1.862.562q.575.225.888.738T22 18.6V20zm-2-8q-1.65 0-2.825-1.175T6 8t1.175-2.825T10 4t2.825 1.175T14 8t-1.175 2.825T10 12m-8 8v-2.8q0-.85.425-1.562T3.6 14.55q1.5-.75 3.113-1.15T10 13q.875 0 1.75.15t1.75.35l-.85.85l-.85.85q-.45-.125-.9-.162T10 15q-1.45 0-2.838.35t-2.662 1q-.25.125-.375.35T4 17.2v.8h6v2zm8-10q.825 0 1.413-.587T12 8t-.587-1.412T10 6t-1.412.588T8 8t.588 1.413T10 10" />
-                            </svg>
-                            成员
-                            <p-badge value="{{ data['memberCount'] }}"
-                                     [style]="{ 'background-color': 'var(--surface-ground)', 'color': 'var(--primary-color)' }" />
-                        </p-tab>
-                        <p-tab [value]="2">
+                        <p-tab [value]="1">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M4 21q-.825 0-1.412-.587T2 19V8q0-.825.588-1.412T4 6h4V4q0-.825.588-1.412T10 2h4q.825 0 1.413.588T16 4v2h4q.825 0 1.413.588T22 8v11q0 .825-.587 1.413T20 21zm0-2h16V8H4zm6-13h4V4h-4zM4 19V8z" />
                             </svg>
-                            人才需求
+                            人才需求管理
                         </p-tab>
-                        <p-tab [value]="3">
+                        <p-tab [value]="2">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />
                             </svg>
-                            物品需求
+                            物品需求管理
+                        </p-tab>
+                        <p-tab [value]="3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
+                            </svg>
+                            团队信息设置
                         </p-tab>
                         <p-tab [value]="4">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
                             </svg>
-                            设置
+                            与我相关的设置
+                        </p-tab>
+                        <p-tab [value]="5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M8 19q-.425 0-.712-.288T7 18t.288-.712T8 17h6.1q1.575 0 2.738-1T18 13.5T16.838 11T14.1 10H7.8l1.9 1.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L4.7 9.7q-.15-.15-.213-.325T4.426 9t.063-.375T4.7 8.3l3.6-3.6q.275-.275.7-.275t.7.275t.275.7t-.275.7L7.8 8h6.3q2.425 0 4.163 1.575T20 13.5t-1.737 3.925T14.1 19z" />
+                            </svg>
+                            回到前台
                         </p-tab>
                     </p-tablist>
                 </p-tabs>
@@ -351,22 +414,22 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                         </p-table>
                     </div>
 
-                    <div *ngIf="selectedTab === 3" class="w-full">
+                    <div *ngIf="selectedTab === 2" class="w-full">
                         <div class="flex w-full gap-4 items-center">
                             <div></div>
-                            <p-button label="创建剧本" icon="pi pi-plus"></p-button>
+                            <p-button label="创建物品需求" icon="pi pi-plus"></p-button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
                                 </p-inputicon>
-                                <input pInputText type="text" (input)="onGlobalFilterScripts($event)"
+                                <input pInputText type="text" (input)="onGlobalFilterStorylines($event)"
                                        placeholder="Search keyword" />
                             </p-iconfield>
                         </div>
                         <div style="height: 10px"></div>
                         <div class="flex w-full gap-4 items-center">
-                            <div *ngIf="scripts.length === 0"></div>
-                            <p-dataview [value]="scripts" [layout]="layout" [rows]="9" [paginator]="true"
+                            <div *ngIf="storylines.length === 0"></div>
+                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true"
                                         [class]="'w-full h-full'">
                                 <ng-template #list let-items>
                                     <div class="flex flex-col">
@@ -390,7 +453,6 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                                                     </div>
                                                     <div class="flex flex-col md:items-end gap-8">
                                                         <div class="flex flex-row-reverse md:flex-row gap-2">
-                                                            <!-- todo: 修改剧本编辑页面的路由 -->
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
@@ -412,17 +474,34 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                         </div>
                     </div>
 
-                    <div *ngIf="selectedTab === 4" class="w-full">
-                        <div class="flex w-full gap-4 items-center">
-                            <div></div>
-                            <p-button label="创建分镜表" icon="pi pi-plus"></p-button>
-                            <p-iconfield iconPosition="left" class="ml-auto">
-                                <p-inputicon>
-                                    <i class="pi pi-search"></i>
-                                </p-inputicon>
-                                <input pInputText type="text" (input)="onGlobalFilterStoryboards($event)"
-                                       placeholder="Search keyword" />
-                            </p-iconfield>
+                    <div *ngIf="selectedTab === 3" class="w-full flex flex-col gap-4">
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">团队信息</span>
+                            <div class="flex gap-4 flex-col w-full">
+                                <div class="flex gap-4 w-full items-center">
+                                    <span>团队名称</span>
+                                    <input pInputText [(ngModel)]="data['teamName']" />
+                                    <span>团队描述</span>
+                                    <input pInputText [(ngModel)]="data['teamDescription']" />
+                                    <span>团队邮箱</span>
+                                    <input pInputText [(ngModel)]="data['theEmailOfTeam']" />
+                                </div>
+                                <div class="flex gap-4 w-full items-center">
+                                    <span>团队电话</span>
+                                    <input pInputText [(ngModel)]="data['thePhoneOfTeam']" />
+                                    <span>团队微信</span>
+                                    <input pInputText [(ngModel)]="data['theWechatOfTeam']" />
+                                    <span>团队位置</span>
+                                    <input pInputText [(ngModel)]="data['location']" />
+                                </div>
+                                <div class="flex gap-4 w-full items-center">
+                                    <span>团队Logo</span>
+                                    <input pInputText [(ngModel)]="data['teamAvatar']" [class]="['w-1/2']" />
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
                         </div>
                         <div style="height: 10px"></div>
                         <div class="flex w-full gap-4 items-center">
@@ -471,151 +550,35 @@ import { TalentsDemand} from '../service/talentsdemand.service'
                             </p-dataview>
                         </div>
                     </div>
-                </div>
 
-                <div *ngIf="selectedTab === 7" class="w-full">
-                    <p-table
-                        #dt1
-                        [value]="customers1"
-                        dataKey="id"
-                        [rows]="10"
-                        [loading]="loading"
-                        [rowHover]="true"
-                        [showGridlines]="true"
-                        [paginator]="true"
-                        [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
-                        responsiveLayout="scroll"
-                    >
-                        <ng-template #caption>
-                            <div style="padding-top: 2px;"></div>
-                            <div class="flex justify-between items-center flex-column sm:flex-row">
-                                <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                        (click)="clear(dt1)"></button>
-                                <div style="padding-left: 0.5rem;"></div>
-                                <button pButton label="清空搜索框" class="p-button-outlined mb-2"
-                                        icon="pi pi-filter-slash"
-                                        (click)="clear(dt1)"></button>
-                                <p-iconfield iconPosition="left" class="ml-auto">
-                                    <p-inputicon>
-                                        <i class="pi pi-search"></i>
-                                    </p-inputicon>
-                                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
-                                           placeholder="请输入姓名或职务" />
-                                </p-iconfield>
-                            </div>
-                        </ng-template>
-                        <ng-template #header>
-                            <tr>
-                                <th style="min-width: 6rem">
-                                    <div class="flex justify-between items-center">
-                                        UID
-                                    </div>
-                                </th>
-                                <th style="min-width: 6rem">
-                                    <div class="flex justify-between items-center">
-                                        用户名
-                                    </div>
-                                </th>
-                                <th style="min-width: 8em">
-                                    <div class="flex justify-between items-center">
-                                        姓名
-                                    </div>
-                                </th>
-                                <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
-                                    <div class="flex justify-between items-center">
-                                        电话号码
-                                    </div>
-                                </th>
-                                <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
-                                    <div class="flex justify-between items-center">
-                                        微信号
-                                    </div>
-                                </th>
-                                <th style="min-width: 8rem">
-                                    <div class="flex justify-between items-center">
-                                        职务
-                                    </div>
-                                </th>
-                                <th style="min-width: 4rem">
-                                    <div class="flex justify-between items-center">
-                                        是否实名认证
-                                    </div>
-                                </th>
-                                <th style="min-width: 2rem">
-                                    <div class="flex justify-between items-center">
-                                        操作
-                                    </div>
-                                </th>
-                            </tr>
-                        </ng-template>
-                        <ng-template #body let-customer>
-                            <tr>
-                                <td>
-                                    {{ customer.name }}
-                                </td>
-                                <td>
-                                    <div class="flex items-center gap-2">
-                                        <img
-                                            src="https://primefaces.org/cdn/primeng/images/demo/flag/flag_placeholder.png"
-                                            [class]="'flag flag-' + customer.country.code" width="30" />
-                                        <span>{{ customer.country.name }}</span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="flex items-center gap-2">
-                                        <img [alt]="customer.representative.name"
-                                             src="https://primefaces.org/cdn/primeng/images/demo/avatar/{{ customer.representative.image }}"
-                                             width="32" style="vertical-align: middle" />
-                                        <span class="image-text">{{ customer.representative.name }}</span>
-                                    </div>
-                                </td>
-                                <td>
-                                    {{ customer.date | date: 'MM/dd/yyyy' }}
-                                </td>
-                                <td>
-                                    {{ customer.balance | currency: 'USD' : 'symbol' }}
-                                </td>
-                                <td>
-                                    <p-tag [value]="customer.status.toLowerCase()"
-                                           styleClass="dark:!bg-surface-900" />
-                                </td>
-                                <td>
-                                    <p-progressbar [value]="customer.activity" [showValue]="false"
-                                                   [style]="{ height: '0.5rem' }" />
-                                </td>
-                                <td class="text-center">
-                                    <p-tag [value]="customer.status.toLowerCase()"
-                                           styleClass="dark:!bg-surface-900" />
-                                </td>
-                            </tr>
-                        </ng-template>
-                        <ng-template #emptymessage>
-                            <tr>
-                                <td colspan="8">No customers found.</td>
-                            </tr>
-                        </ng-template>
-                        <ng-template #loadingbody>
-                            <tr>
-                                <td colspan="8">Loading customers data. Please wait.</td>
-                            </tr>
-                        </ng-template>
-                    </p-table>
+                    <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">危险区</span>
+                            <p-button label="退出团队" icon="pi pi-trash" (click)="displayDeleteTeamDialog = true"
+                                      severity="danger"></p-button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class teamManagement implements OnInit {
 
     @ViewChild('filter') filter!: ElementRef;
 
-    teamIntro: string = '';
     teamId: string = '';
+    teamIntro: string = '请写上团队介绍';
+
+    ViewTeamIntroduce: any;
 
     selectedTab = 1;
 
     customers1: Customer[] = [];
     talentsdemand1: TalentsDemand[] = [];
+    displayDeleteTeamDialog = false;
+    displayExitTeamDialog: boolean = false;
     representatives: Representative[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
@@ -661,22 +624,28 @@ export class teamManagement implements OnInit {
         table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
     }
 
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     onTabChange($event: MouseEvent) {
-        if (this.selectedTab === 7) {
+        if (this.selectedTab === 5) {
             // todo: 跳转到团队设置页面
-            window.location.href = '/functions/teamSetting';
+            window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
-            fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.customers1 = data.data;
-                }
-            });
+
         }
         else if (this.selectedTab === 2) {
             fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
@@ -695,14 +664,17 @@ export class teamManagement implements OnInit {
 
     // todo: 最开始时候要加载概况数据
 
-    constructor(private route: ActivatedRoute) {
+    constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
     }
 
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
             this.teamId = params['teamid'];
+            if (this.teamId === '' || this.teamId === undefined) {
+                window.location.href = '/teams/list';
+            }
         });
-        fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+        fetch('http://127.0.0.1:5000/api/team/teamInfo?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -710,9 +682,45 @@ export class teamManagement implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.customers1 = data.data;
-                this.data['memberCount'] = this.customers1.length;
+                this.data = data.teamInfo;
+                this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
+            } else {
+                this.showWarnViaToast('获取剧组信息失败', data.message);
             }
+        });
+        this.transformIntroduce();
+    }
+
+    transformIntroduce() {
+        this.ViewTeamIntroduce = parseMarkdown(this.teamIntro);
+    }
+
+    saveIntroduce() {
+        let base64Introduce = Base64.encodeBase64(this.teamIntro);
+        fetch('http://127.0.0.1:5000/api/team/saveTeamInfo?teamId=' + this.teamId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamName: this.data['teamName'],
+                teamDescription: this.data['teamDescription'],
+                theEmailOfTeam: this.data['theEmailOfTeam'],
+                thePhoneOfTeam: this.data['thePhoneOfTeam'],
+                theWechatOfTeam: this.data['theWechatOfTeam'],
+                location: this.data['location'],
+                teamAvatar: this.data['teamAvatar'],
+                teamIntroduce: base64Introduce
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('保存成功', '现在您的剧组介绍已经更新');
+            } else {
+                this.showErrorViaToast('保存失败', data.message);
+            }
+        }).catch(error => {
+            console.error('Error:', error);
         });
     }
 
@@ -727,5 +735,51 @@ export class teamManagement implements OnInit {
 
     onGlobalFilterStorylines($event: Event) {
 
+    }
+
+    deleteTeam() {
+        fetch('http://127.0.0.1:5000/api/teams/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('解散成功', '您的剧组已经解散');
+                timeout(1000);
+                window.location.href = '/teams/list';
+            } else {
+                this.showErrorViaToast('解散失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('解散失败', '请检查网络连接');
+        });
+    }
+
+    exitTeam() {
+        fetch('http://127.0.0.1:5000/api/teams/exit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('退出成功', '您已经退出了剧组');
+                timeout(1000);
+                window.location.href = '/teams/list';
+            } else {
+                this.showErrorViaToast('退出失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('退出失败', '请检查网络连接');
+        });
     }
 }
