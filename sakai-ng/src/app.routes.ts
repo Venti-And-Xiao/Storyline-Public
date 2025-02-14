@@ -32,6 +32,7 @@ import { StoryboardListTrash } from './app/pages/dashboard/storyboardListTrash';
 import { StorylineListTrash } from './app/pages/dashboard/storylineListTrash';
 import { ScriptListTrash } from './app/pages/dashboard/scriptListTrash';
 import { ForgetPassword } from './app/pages/auth/forgetPassword';
+import { ViewStoryline } from './app/pages/functions/Storyline/ViewStoryline';
 
 export const appRoutes: Routes = [
     {
@@ -127,7 +128,7 @@ export const appRoutes: Routes = [
         path: 'functions',
         component: AppLayoutForViewStoryline,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
         children: [
-            { path: 'ViewStoryline', component: EditStoryline }
+            { path: 'ViewStoryline', component: ViewStoryline }
         ]
     },
     {

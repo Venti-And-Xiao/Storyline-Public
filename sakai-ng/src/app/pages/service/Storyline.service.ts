@@ -2,9 +2,9 @@ export interface Storyline {
     StorylineName: string;
     StorylineDescription: string;
     coverUrl: string;
-    isStorylineFinished: boolean;
-    isStorylinePublic: boolean;
+    isStorylineFinished: any;
+    isStorylinePublic: any;
     StorylineType: string;
     StorylineId: string;
-    isStorylineInTrashBin: boolean;
+    isStorylineInTrashBin: any;
 }

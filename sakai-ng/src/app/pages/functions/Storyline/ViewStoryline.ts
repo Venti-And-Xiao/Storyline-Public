@@ -20,6 +20,7 @@ import { FormsModule } from '@angular/forms';
 import { Export } from '@antv/x6-plugin-export';
 import { InputText } from 'primeng/inputtext';
 import { InputTextarea } from 'primeng/inputtextarea';
+import { Storyline } from '../../service/Storyline.service';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -36,6 +37,47 @@ import { InputTextarea } from 'primeng/inputtextarea';
     ],
     template: `
         <p-toast />
+        <p-dialog header="确定" [(visible)]="showDeleteWindow" [responsive]="true"
+                  [style]="{ width: '350px' }" [modal]="true">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除故事线？</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check" (click)="deleteStoryline()" severity="danger" outlined
+                          autofocus />
+            </ng-template>
+        </p-dialog>
+
+        <p-dialog header="故事线信息" [(visible)]="showStorylineInfoWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '50%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>故事线名称</span>
+                    <input pInputText type="text" [(ngModel)]="storyline.StorylineName" placeholder="故事线名称"
+                           style="width: 32rem;">
+                    <span>故事线描述</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="storyline.StorylineDescription" placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>封面图片url</span>
+                    <input pInputText type="text" [(ngModel)]="storyline.coverUrl" placeholder="封面图片url"
+                           style="width: 32rem;">
+                    <span>是否完成</span>
+                    <p-select [(ngModel)]="tempIsStorylineFinished" [options]="finishedOptions"
+                              optionLabel="status"
+                              placeholder="{{ storyline.isStorylineFinished? '是': '否' }}"
+                              [style]="{width: '32rem'}" />
+                    <span>是否公开</span>
+                    <p-select [(ngModel)]="tempIsStorylinePublic" [options]="publicOptions"
+                              optionLabel="status"
+                              placeholder="{{ storyline.isStorylinePublic? '是': '否' }}" [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="saveStorylineInfo()"></p-button>
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
         <p-dialog header="导出故事线" [(visible)]="showExportWindow" modal="modal" [responsive]="true"
                   [style]="{width: '25em', height: '16em'}">
             <div class="flex gap-4">
@@ -55,19 +97,106 @@ import { InputTextarea } from 'primeng/inputtextarea';
     `,
     providers: [MessageService]
 })
-export class EditStoryline implements OnInit, AfterViewInit {
+export class ViewStoryline implements OnInit, AfterViewInit {
     private message: string;
-
+    showDeleteWindow: boolean = false;
+    showStorylineInfoWindow: boolean = false;
     dataNeedSave: { cells: Cell.Properties[] } = { cells: [] };
     private storylineId: any;
     private type: any;
     showExportWindow = false;
     exportOptions = ['SVG', 'PNG', 'JPEG'];
     selectedExportOption = 'SVG';
-    private storylineName: string;
-    showDeleteWindow: boolean = false;
+    private storylineName: string = '';
+    tempIsStorylinePublic: { status: string; value: number; } = { status: '', value: 0 };
+    tempIsStorylineFinished: { status: string; value: number; } = { status: '', value: 0 };
+
+    storyline: Storyline = {
+        StorylineName: '',
+        StorylineDescription: '',
+        coverUrl: '',
+        isStorylineFinished: '',
+        isStorylinePublic: '',
+        isStorylineInTrashBin: '',
+        StorylineType: '',
+        StorylineId: ''
+    };
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
+    }
+
+    loadStorylineInfo() {
+        fetch('http://localhost:5000/api/storyline/get/info?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storyline = data.data;
+            } else {
+                this.showErrorViaToast('获取故事线信息失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('获取故事线信息失败', error);
+        });
+    }
+
+    saveStorylineInfo() {
+        let isStorylineFinished = this.tempIsStorylineFinished.value,
+            isStorylinePublic = this.tempIsStorylinePublic.value;
+        if (isStorylineFinished === 1) {
+            this.storyline.isStorylineFinished = 1;
+        } else {
+            this.storyline.isStorylineFinished = 0;
+        }
+        if (isStorylinePublic === 1) {
+            this.storyline.isStorylinePublic = 1;
+        } else {
+            this.storyline.isStorylinePublic = 0;
+        }
+        fetch('http://localhost:5000/api/storyline/save/info', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify(this.storyline)
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showStorylineInfoWindow = false;
+                this.showSuccessViaToast('保存成功', '故事线信息保存成功');
+            } else {
+                this.showErrorViaToast('保存失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('保存失败', error);
+        });
+    }
+
+    closeConfirmation() {
+        this.showDeleteWindow = false;
+    }
+
+    deleteStoryline() {
+        fetch('http://localhost:5000/api/storyline/delete?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify(this.storyline)
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('删除成功', '故事线删除成功');
+                window.location.href = '/dashboard/StorylineList';
+            } else {
+                this.showErrorViaToast('删除失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('删除失败', error);
+        });
     }
 
     showInfoViaToast(summary: string, detail: string) {
@@ -87,19 +216,22 @@ export class EditStoryline implements OnInit, AfterViewInit {
     }
 
     graph: Graph;
+    finishedOptions: any[] | undefined = [{ status: '是', value: 1 }, { status: '否', value: 0 }];
+    publicOptions: any[] | undefined = [{ status: '是', value: 1 }, { status: '否', value: 0 }];
 
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
             this.storylineId = params['storylineId'];
             this.type = params['type'];         // 个人故事线或者团队故事线
         });
+        this.loadStorylineInfo();
         this.messageService.currentMessage.subscribe(message => {
             this.message = message;
-            if (this.message === 'Export Storyline') {
-                this.showExportWindow = true;
+            if (this.message === 'open storyline info dialog') {
+                this.showStorylineInfoWindow = true;
             } else if (this.message === 'Save Storyline') {
                 this.showWarnViaToast('提示', '当前在浏览模式下，无法保存');
-            } else if (this.message === 'Delete Storyline') {
+            } else if (this.message === 'delete storyline') {
                 this.showDeleteWindow = true;
             }
         });
@@ -523,15 +655,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
         // graphContainerElement!.style.height = document.getElementById('container')!.offsetHeight + 'px';
     }
 
-    closeConfirmation() {
-        this.showDeleteWindow = false;
-    }
-
     deleteTheStoryboard() {
-
-    }
-
-    saveStorylineInfo() {
 
     }
 }
