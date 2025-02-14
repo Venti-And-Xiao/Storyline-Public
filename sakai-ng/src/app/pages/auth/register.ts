@@ -1417,7 +1417,11 @@ export class Register implements AfterViewInit, OnInit {
                     if (data.status === 'success') {
                         // 登录成功
                         document.cookie = 'token=' + data.token + '; path=/';
-                        window.location.href = '/portal';
+                        if (this.referer.includes('auth')) {
+                            window.location.href = '/portal';
+                        } else {
+                            window.location.href = this.referer;
+                        }
                     } else {
                         // 登录失败
                         this.showWarnViaToast('登录失败', data.message);
