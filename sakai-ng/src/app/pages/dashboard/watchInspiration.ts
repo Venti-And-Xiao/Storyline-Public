@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Button } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
-import { NgClass, NgForOf } from '@angular/common';
+import { NgClass, NgForOf, CurrencyPipe, DatePipe, NgIf} from '@angular/common';
 import { DataView } from 'primeng/dataview';
 import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
@@ -26,7 +26,8 @@ import { Tag } from 'primeng/tag';
         InputIcon,
         InputText,
         TableModule,
-        Tag
+        Tag,
+        NgClass,
     ],
     template: `
         <div class="card">
@@ -36,14 +37,17 @@ import { Tag } from 'primeng/tag';
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)" placeholder="请输入标题或标签" />
+                    <input pInputText type="text" #filterInput (input)="onFilterInputChange(filterInput.value)" placeholder="请输入标题或标签" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
-            <p-dataview [value]="inspiration1" [layout]="layout" [rows]="9" [paginator]="true">
+            <p-dataview [value]="inspiration1" 
+                    [layout]="layout" 
+                    [rows]="9" 
+                    [paginator]="true">
                 <ng-template #list let-items>
                     <div class="flex flex-col">
-                        <div *ngFor="let item of items; let i = index">
+                        <div *ngFor="let item of items; let i = index; let inspiration of filteredInspirations">
                             <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"
                                  [ngClass]="{ 'border-t border-surface': i !== 0 }">
                                 <div class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
@@ -93,14 +97,13 @@ export class WatchInspiration implements OnInit{
         scripts = [];
         storylines = [];
         storyboards = [];
+        filteredInspirations: any[] = [];
     
-        clear(table: Table) {
-            table.clear();
-            this.filter.nativeElement.value = '';
-        }
-    
-        onGlobalFilter(dt1: any, $event: Event) {
-
+        onFilterInputChange(filterValue: string) {
+            this.filteredInspirations = this.inspiration1.filter(item => {
+                return (item.topic?.toString().toLowerCase().includes(filterValue.toLowerCase()) ||
+                        item.tag?.toString().toLowerCase().includes(filterValue.toLowerCase()));
+            });
         }
     
         ngOnInit(): void { {
@@ -117,5 +120,6 @@ export class WatchInspiration implements OnInit{
                     }
                 });
             }
+            this.filteredInspirations = [...this.inspiration1];
         }
 }
