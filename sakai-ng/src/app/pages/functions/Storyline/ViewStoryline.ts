@@ -322,58 +322,58 @@ export class ViewStoryline implements OnInit, AfterViewInit {
 
         document.getElementById('stencil')?.appendChild(stencil.container);
         // #region 快捷键与事件
-        graph.bindKey(['meta+c', 'ctrl+c'], () => {
-            const cells = graph.getSelectedCells();
-            if (cells.length) {
-                graph.copy(cells);
-            }
-            return false;
-        });
-        graph.bindKey(['meta+x', 'ctrl+x'], () => {
-            const cells = graph.getSelectedCells();
-            if (cells.length) {
-                graph.cut(cells);
-            }
-            return false;
-        });
-        graph.bindKey(['meta+v', 'ctrl+v'], () => {
-            if (!graph.isClipboardEmpty()) {
-                const cells = graph.paste({ offset: 32 });
-                graph.cleanSelection();
-                graph.select(cells);
-            }
-            return false;
-        });
+        // graph.bindKey(['meta+c', 'ctrl+c'], () => {
+        //     const cells = graph.getSelectedCells();
+        //     if (cells.length) {
+        //         graph.copy(cells);
+        //     }
+        //     return false;
+        // });
+        // graph.bindKey(['meta+x', 'ctrl+x'], () => {
+        //     const cells = graph.getSelectedCells();
+        //     if (cells.length) {
+        //         graph.cut(cells);
+        //     }
+        //     return false;
+        // });
+        // graph.bindKey(['meta+v', 'ctrl+v'], () => {
+        //     if (!graph.isClipboardEmpty()) {
+        //         const cells = graph.paste({ offset: 32 });
+        //         graph.cleanSelection();
+        //         graph.select(cells);
+        //     }
+        //     return false;
+        // });
 
         // 撤销和重做
-        graph.bindKey(['meta+z', 'ctrl+z'], () => {
-            if (graph.canUndo()) {
-                graph.undo();
-            }
-            return false;
-        });
-        graph.bindKey(['meta+shift+z', 'ctrl+shift+z', 'ctrl+y'], () => {
-            if (graph.canRedo()) {
-                graph.redo();
-            }
-            return false;
-        });
+        // graph.bindKey(['meta+z', 'ctrl+z'], () => {
+        //     if (graph.canUndo()) {
+        //         graph.undo();
+        //     }
+        //     return false;
+        // });
+        // graph.bindKey(['meta+shift+z', 'ctrl+shift+z', 'ctrl+y'], () => {
+        //     if (graph.canRedo()) {
+        //         graph.redo();
+        //     }
+        //     return false;
+        // });
 
         // 全选
-        graph.bindKey(['meta+a', 'ctrl+a'], () => {
-            const nodes = graph.getNodes();
-            if (nodes) {
-                graph.select(nodes);
-            }
-        });
+        // graph.bindKey(['meta+a', 'ctrl+a'], () => {
+        //     const nodes = graph.getNodes();
+        //     if (nodes) {
+        //         graph.select(nodes);
+        //     }
+        // });
 
         // 删除
-        graph.bindKey(['delete', 'backspace'], () => {
-            const cells = graph.getSelectedCells();
-            if (cells.length) {
-                graph.removeCells(cells);
-            }
-        });
+        // graph.bindKey(['delete', 'backspace'], () => {
+        //     const cells = graph.getSelectedCells();
+        //     if (cells.length) {
+        //         graph.removeCells(cells);
+        //     }
+        // });
 
         // 放大和缩小
         graph.bindKey(['ctrl+1', 'meta+1'], () => {
@@ -395,25 +395,25 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         });
 
         // 控制连接桩显示/隐藏
-        const showPorts = (ports: NodeListOf<SVGElement>, show: boolean) => {
-            for (let i = 0, len = ports.length; i < len; i += 1) {
-                ports[i].style.visibility = show ? 'visible' : 'hidden';
-            }
-        };
-        graph.on('cell:mouseenter', ({ cell }) => {
-            if (cell.isNode()) {
-                const container = document.getElementById('graph-container')!;
-                const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
-                showPorts(ports, true);
-            } else {
-                cell.addTools(['vertices', 'segments', 'button-remove']);
-            }
-        });
-        graph.on('node:mouseleave', () => {
-            const container = document.getElementById('graph-container')!;
-            const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
-            showPorts(ports, false);
-        });
+        // const showPorts = (ports: NodeListOf<SVGElement>, show: boolean) => {
+        //     for (let i = 0, len = ports.length; i < len; i += 1) {
+        //         ports[i].style.visibility = show ? 'visible' : 'hidden';
+        //     }
+        // };
+        // graph.on('cell:mouseenter', ({ cell }) => {
+        //     if (cell.isNode()) {
+        //         const container = document.getElementById('graph-container')!;
+        //         const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
+        //         showPorts(ports, true);
+        //     } else {
+        //         cell.addTools(['vertices', 'segments', 'button-remove']);
+        //     }
+        // });
+        // graph.on('node:mouseleave', () => {
+        //     const container = document.getElementById('graph-container')!;
+        //     const ports = container.querySelectorAll('.x6-port-body') as NodeListOf<SVGElement>;
+        //     showPorts(ports, false);
+        // });
         // 注册自定义节点
         //- 通过 `Graph.registerNode` 注册了不同形状（矩形、圆形、多边形等）的自定义节点，并且定义了连接桩的位置和样式。
         const ports = {
@@ -563,7 +563,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
             attrs: { body: { rx: 20, ry: 25 } }
         });
 
-        stencil.load([r1, r2, r3, r4], 'group1');
+        // stencil.load([r1, r2, r3, r4], 'group1');
         // 添加 CSS 样式
         //- 使用 `insertCss()` 动态添加了样式，使得画布、工具栏以及选择框等元素的样式更加统一。
         insertCss(`
