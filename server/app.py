@@ -23,7 +23,6 @@ from server.api.judging.user.viewApi import judgingUserViewApi
 from server.api.team.overviewTeam import overviewTeam
 from server.api.team.teamInfo import teamInfo
 from server.api.team.teamList import teamList
-from server.api.team.teamMember.OpApi import teamMemberOpApi
 from server.api.team.teamTalentsDemand.talentsdemandTeam import talentsdemand
 from server.api.team.teamTalentsDemand.talentsdemand import talentsdemand2
 from server.api.team.teamMember import teamMember

@@ -13,7 +13,7 @@ import { Tag } from 'primeng/tag';
 import { Customer } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { TalentsDemand} from '../service/talentsdemand.service'
+import { TalentsDemand } from '../service/talentsdemand.service';
 import { Menu } from 'primeng/menu';
 import { Dialog } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
@@ -1130,7 +1130,7 @@ export class teamInfoDetail implements OnInit {
 
     customers1: Customer[] = [];
     talentsdemand1: TalentsDemand[] = [];
-    representatives: Representative[] = [];
+    // representatives: Representative[] = [];
     RequirementsForItems: ItemsRequirement[] = [];
     originalRequirementsForItems: ItemsRequirement[] = [];
     statuses: any[] = [];
@@ -1475,8 +1475,7 @@ export class teamInfoDetail implements OnInit {
                     console.log(this.data);
                 }
             });
-        }
-        else if (this.selectedTab === 5) {
+        } else if (this.selectedTab === 5) {
             fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
