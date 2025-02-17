@@ -1286,7 +1286,7 @@ import { AppFloatingConfigurator } from '../../layout/component/app.floatingconf
                                     class="text-surface-600 dark:text-surface-200 lg:text-xl">看一下帮助中心<br />是否存在你遇到的问题的解决方式</span>
                             </span>
                         </a>
-                        <p-button label="Go to Dashboard" routerLink="/" />
+                        <p-button label="前往门户" routerLink="/portal" />
                     </div>
                 </div>
             </div>
