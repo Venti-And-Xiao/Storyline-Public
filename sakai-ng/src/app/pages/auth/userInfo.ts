@@ -2,14 +2,11 @@ import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { Button, ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
-import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
 import { InputText } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { md5 } from 'js-md5';
-import { FileUpload } from 'primeng/fileupload';
-import { NgForOf, NgIf } from '@angular/common';
 import { HttpHeaders } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 
@@ -20,16 +17,14 @@ import { Title } from '@angular/platform-browser';
         Button,
         InputText,
         FormsModule,
-        RouterLink,
         DialogModule,
         ButtonModule,
         Select,
-        ToastModule,
-        FileUpload,
-        NgForOf,
-        NgIf
+        ToastModule
     ],
     template: `
+        <p-toast />
+
         <p-dialog header="删除账号" [(visible)]="deleteUserWindowDisplay" modal="modal" [responsive]="true"
                   [style]="{width: '30vw', height: '40vh'}">
             <div class="flex flex-col gap-4">
@@ -38,16 +33,80 @@ import { Title } from '@angular/platform-browser';
                     <label for="password">密码</label>
                     <input pInputText type="password" [(ngModel)]="password" autocomplete="off" />
                     <label for="password">确认密码</label>
-                    <input pInputText type="password" autocomplete="off" />
+                    <input pInputText type="password" autocomplete="off" [ngModel]="passwordAgain" />
                 </div>
-                <div class="flex gap-4">
+                <div class="flex flex-row-reverse md:flex-row gap-2">
                     <p-button label="确定" icon="pi pi-check" (onClick)="runDeleteUser()" class="p-button-text" />
                     <p-button label="取消" icon="pi pi-times" (onClick)="deleteUserWindowDisplay = false"
                               class="p-button-text" />
                 </div>
             </div>
         </p-dialog>
-        <p-toast />
+
+        <p-dialog header="修改邮箱" [(visible)]="ChangeEamilWindowDisplay" modal="modal" [responsive]="true"
+                  [style]="{width: '32vw'}" [class]="{'h-full': true, 'flex': true, 'flex-col': true}">
+            <div class="flex flex-col gap-4">
+                <span>{{ message }}</span>
+                <div id="inputPasswordPlace" class="flex flex-col gap-2 w-full">
+                    <div class="flex gap-2 w-full">
+                        <input pInputText type="text" [(ngModel)]="newEmail" autocomplete="off" class="w-3/4" />
+                        <button pButton type="button" label="发送" class="p-button-text w-1/4"
+                                (click)="sendVerifyCode()"></button>
+                    </div>
+                    <label for="verifyCode">验证码</label>
+                    <input pInputText type="text" autocomplete="off" [(ngModel)]="verifyCode" />
+                </div>
+                <div class="flex flex-col md:items-end gap-8">
+                    <div class="flex flex-row-reverse md:flex-row gap-2">
+                        <p-button label="确定" icon="pi pi-check" (onClick)="runChangeEmail()" class="p-button-text" />
+                        <p-button label="取消" icon="pi pi-times" (onClick)="ChangeEamilWindowDisplay = false"
+                                  class="p-button-text" />
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="修改用户名" [(visible)]="ChangeUsernameWindowDisplay" modal="modal" [responsive]="true"
+                  [style]="{width: '30vw'}" [class]="{'h-full': true, 'flex': true, 'flex-col': true}">
+            <div class="flex flex-col gap-4">
+                <span>{{ message }}</span>
+                <div id="inputPasswordPlace" class="flex flex-col gap-2">
+                    <label for="newUsername">新用户名</label>
+                    <input pInputText type="text" [(ngModel)]="newUsername" autocomplete="off" />
+                </div>
+                <div class="flex flex-col md:items-end gap-8">
+                    <div class="flex flex-row-reverse md:flex-row gap-2">
+                        <p-button label="确定" icon="pi pi-check" (onClick)="runChangeUsername()"
+                                  class="p-button-text" />
+                        <p-button label="取消" icon="pi pi-times" (onClick)="ChangeUsernameWindowDisplay = false"
+                                  class="p-button-text" />
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="修改密码" [(visible)]="ChangePasswordWindowDisplay" modal="modal" [responsive]="true"
+                  [style]="{width: '30vw'}" [class]="{'h-full': true, 'flex': true, 'flex-col': true}">
+            <div class="flex flex-col gap-4">
+                <span>{{ message }}</span>
+                <div id="inputPasswordPlace" class="flex flex-col gap-2">
+                    <label for="oldPassword">旧密码</label>
+                    <input pInputText type="text" [(ngModel)]="oldPassword" autocomplete="off" />
+                    <label for="newPassword">新密码</label>
+                    <input pInputText type="text" [(ngModel)]="newPassword" autocomplete="off" />
+                    <label for="newPasswordAgain">确认密码</label>
+                    <input pInputText type="text" [(ngModel)]="newPasswordAgain" autocomplete="off" />
+                </div>
+                <div class="flex flex-col md:items-end gap-8">
+                    <div class="flex flex-row-reverse md:flex-row gap-2">
+                        <p-button label="确定" icon="pi pi-check" (onClick)="runChangePassword()"
+                                  class="p-button-text" />
+                        <p-button label="取消" icon="pi pi-times" (onClick)="ChangePasswordWindowDisplay = false"
+                                  class="p-button-text" />
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
 
         <div class="card flex gap-4">
             <div>
@@ -64,7 +123,7 @@ import { Title } from '@angular/platform-browser';
             <div class="flex gap-4 w-full">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="username1">用户名</label>
-                    <input pInputText id="username1" type="text" [(ngModel)]=username/>
+                    <input pInputText id="username1" type="text" [(ngModel)]=username disabled />
                 </div>
                 <div class="flex flex-col gap-2 w-full">
                     <label for="name1">艺名</label>
@@ -173,8 +232,9 @@ import { Title } from '@angular/platform-browser';
         <div class="card flex flex-col gap-4">
             <div class="font-semibold text-xl">用户安全</div>
             <div class="flex gap-4 w-full">
-                <p-button label="修改密码" severity="success" />
-                <p-button label="登出" severity="warn" (onClick)="logout()" />
+                <p-button label="修改用户名" severity="primary" (onClick)="initChangeUsernameWindow()" />
+                <p-button label="修改邮箱" severity="info" (onClick)="initChangeEmailWindow()" />
+                <p-button label="修改密码" severity="warn" (onClick)="initChangePasswordWindow()" />
             </div>
         </div>
 
@@ -204,8 +264,18 @@ export class UserInfo implements AfterViewInit, OnInit {
     displayWeChat = '否';
     displayQQ = '否';
     password: string = '';
+    passwordAgain: string = '';
     uploadedFiles: any[] = [];
     httpHeaders: HttpHeaders = new HttpHeaders();
+    ChangeEamilWindowDisplay: boolean = false;
+    ChangeUsernameWindowDisplay: boolean = false;
+    oldPassword: any;
+    newPassword: any;
+    newPasswordAgain: any;
+    ChangePasswordWindowDisplay: boolean = false;
+    newUsername: any;
+    verifyCode: any;
+    newEmail: any;
 
     constructor(private service: MessageService, private titleService: Title) {
     }
@@ -283,7 +353,6 @@ export class UserInfo implements AfterViewInit, OnInit {
                 'Cookies': document.cookie
             },
             body: JSON.stringify({
-                username: this.username,
                 name: this.name,
                 email: this.email,
                 phone: this.phone,
@@ -355,6 +424,111 @@ export class UserInfo implements AfterViewInit, OnInit {
             }
         }).catch(error => {
             this.showErrorViaToast('删除失败', '网络错误');
+        });
+    }
+
+    initChangeEmailWindow() {
+        this.ChangeEamilWindowDisplay = true;
+        this.message = '请输入新邮箱';
+    }
+
+    initChangeUsernameWindow() {
+        this.ChangeUsernameWindowDisplay = true;
+        this.message = '请输入新用户名';
+    }
+
+    initChangePasswordWindow() {
+        this.ChangePasswordWindowDisplay = true;
+        this.message = '请输入旧密码和新密码';
+    }
+
+    runChangeEmail() {
+        fetch('http://127.0.0.1:5000/api/user/updateEmail', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                email: this.newEmail,
+                code: this.verifyCode
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('发送成功', '邮箱修改成功');
+                this.ChangeEamilWindowDisplay = false;
+            } else {
+                this.showErrorViaToast('发送失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('发送失败', '网络错误');
+        });
+    }
+
+    runChangeUsername() {
+        fetch('http://127.0.0.1:5000/api/user/changeUsername', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                newUsername: this.newUsername
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('修改成功', '用户名已修改');
+                this.ChangeUsernameWindowDisplay = false;
+            } else {
+                this.showErrorViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '网络错误');
+        });
+    }
+
+    runChangePassword() {
+        fetch('http://127.0.0.1:5000/api/user/changePassword', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                oldPassword: md5(this.oldPassword),
+                newPassword: md5(this.newPassword),
+                newPasswordAgain: md5(this.newPasswordAgain)
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('修改成功', '密码已修改');
+                this.ChangePasswordWindowDisplay = false;
+            } else {
+                this.showWarnViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '网络错误');
+        });
+    }
+
+    sendVerifyCode() {
+        fetch('http://127.0.0.1:5000/api/user/sendVerifyCode', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                email: this.newEmail
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('发送成功', '验证码已发送');
+            } else {
+                this.showErrorViaToast('发送失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('发送失败', '网络错误');
         });
     }
 }

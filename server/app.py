@@ -68,9 +68,12 @@ def removeExpiringToken():
             "delete from permissionGiven where expireTime < '" + curentTime.strftime('%Y-%m-%d') + "'")
         sql.executeUpdate(
             "delete from recoverCode where expireDate < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
+        sql.executeUpdate(
+            "delete from verifyCode where expireDate < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
         print('delete from OnlineUser where expireTime < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         print('delete from permissionGiven where expireTime < ' + curentTime.strftime('%Y-%m-%d'))
         print('delete from recoverCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
+        print('delete from verifyCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         time.sleep(60)
 
 
