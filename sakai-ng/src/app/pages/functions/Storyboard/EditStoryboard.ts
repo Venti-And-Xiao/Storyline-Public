@@ -192,7 +192,8 @@ import { Menu } from 'primeng/menu';
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
                               [routerLink]="['/functions/ViewStoryboard']" [queryParams]="{ id: storyboardId }" />
-                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" />
+                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
+                              (click)="showInfoViaToast('小提示', '从你插入分镜的那一刻起，系统已经自动保存了你的分镜表')" />
                 </ng-template>
             </p-toolbar>
 
