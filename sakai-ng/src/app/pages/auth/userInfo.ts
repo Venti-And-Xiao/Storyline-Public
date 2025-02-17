@@ -91,11 +91,11 @@ import { Title } from '@angular/platform-browser';
                 <span>{{ message }}</span>
                 <div id="inputPasswordPlace" class="flex flex-col gap-2">
                     <label for="oldPassword">旧密码</label>
-                    <input pInputText type="text" [(ngModel)]="oldPassword" autocomplete="off" />
+                    <input pInputText type="password" [(ngModel)]="oldPassword" autocomplete="off" />
                     <label for="newPassword">新密码</label>
-                    <input pInputText type="text" [(ngModel)]="newPassword" autocomplete="off" />
+                    <input pInputText type="password" [(ngModel)]="newPassword" autocomplete="off" />
                     <label for="newPasswordAgain">确认密码</label>
-                    <input pInputText type="text" [(ngModel)]="newPasswordAgain" autocomplete="off" />
+                    <input pInputText type="password" [(ngModel)]="newPasswordAgain" autocomplete="off" />
                 </div>
                 <div class="flex flex-col md:items-end gap-8">
                     <div class="flex flex-row-reverse md:flex-row gap-2">
@@ -479,6 +479,7 @@ export class UserInfo implements AfterViewInit, OnInit {
             if (data.status === 'success') {
                 this.showSuccessViaToast('修改成功', '用户名已修改');
                 this.ChangeUsernameWindowDisplay = false;
+                this.username = this.newUsername;
             } else {
                 this.showErrorViaToast('修改失败', data.message);
             }
