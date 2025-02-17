@@ -191,6 +191,8 @@ def storyboard_user_create():
     data = request.get_json()
     cookies = request.headers.get('Cookies')
     StoryboardName = data.get('StoryboardName')
+    if StoryboardName is None:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
     StoryboardDescription = data.get('StoryboardDescription', '')
     Cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
     isLogin, uid = verifyUserLogin(cookies)
@@ -447,7 +449,7 @@ def insert_storyboard_node():
     return jsonify({'status': 'success', 'data': res})
 
 
-@storyboardView.route('/api/storyboard/user/getStoryboardNode', methods=['GET'])
+@storyboardView.route('/api/storyboard/user/getStoryboardNodes', methods=['GET'])
 def get_storyboard_node():
     cookies = request.headers.get('Cookies')
     storyboard_id = request.args.get('storyboardId')
@@ -559,4 +561,35 @@ def delete_storyboard_node():
             'precursor': i[9],
             'successor': i[10]
         })
+    return jsonify({'status': 'success', 'data': res})
+
+
+@storyboardView.route('/api/storyboard/user/getStoryboardNodeInfo', methods=['GET'])
+def get_storyboard_node_info():
+    cookies = request.headers.get('Cookies')
+    storyboard_id = request.args.get('storyboardId')
+    storyboard_node_id = request.args.get('storyboardNodeId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
+        "from storyboardNodes "
+        "where StoryboardId = " + str(storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+    resultSet = resultSet[0]
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
+    res = {
+        'StoryboardNodeId': resultSet[0],
+        'ShotNumber': resultSet[1],
+        'CameraMotion': resultSet[2],
+        'Shots': resultSet[3],
+        'LengthOfTime': resultSet[4],
+        'Music': resultSet[5],
+        'DescriptionOfTheShots': resultSet[6],
+        'HumanAudio': resultSet[7],
+        'VideoUrl': resultSet[8],
+        'precursor': resultSet[9],
+        'successor': resultSet[10]
+    }
     return jsonify({'status': 'success', 'data': res})

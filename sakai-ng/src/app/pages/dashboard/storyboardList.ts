@@ -259,8 +259,8 @@ export class StoryboardList implements OnInit {
                 'Cookies': document.cookie
             },
             body: JSON.stringify({
-                StorylineName: this.StoryboardName,
-                StorylineDescription: this.StoryboardDescription,
+                StoryboardName: this.StoryboardName,
+                StoryboardDescription: this.StoryboardDescription,
                 cover: this.Cover
             })
         }).then(response => response.json()).then(data => {
