@@ -38,6 +38,9 @@ import { ForgetPassword } from './app/pages/auth/forgetPassword';
 import { ViewStoryline } from './app/pages/functions/Storyline/ViewStoryline';
 import { EditScript } from './app/pages/functions/Script/EditScript';
 import { AppLayoutForScript } from './app/layout/component/Script/app.layout.for.Script';
+import { AppLayoutForHelp } from './app/layout/component/portal/help/app.layout.for.help';
+import { HelpIndex } from './app/pages/help/helpIndex';
+import { CopyrightPageInHelp } from './app/pages/help/copyrightPageInHelp';
 
 export const appRoutes: Routes = [
     {
@@ -49,7 +52,7 @@ export const appRoutes: Routes = [
             { path: 'StorylineList', component: StorylineList },
             { path: 'StorylineListTrash', component: StorylineListTrash },
             { path: 'ScriptList', component: ScriptList },
-            { path: 'WatchInspiration', component: WatchInspiration},
+            { path: 'WatchInspiration', component: WatchInspiration },
             { path: 'ScriptListTrash', component: ScriptListTrash },
             { path: 'StoryboardList', component: StoryboardList },
             { path: 'CopyrightPage', component: CopyrightPage },
@@ -84,13 +87,23 @@ export const appRoutes: Routes = [
         children: [
             { path: '', component: Portal },
             { path: 'search', component: Search },
-            { path: 'staffacquisition',
+            {
+                path: 'staffacquisition',
                 component: Staffacquisition,
-                children:[
-                    {path: 'recruit', component: AppRecruit},
-                    {path: '', component: AppRecruit},
+                children: [
+                    { path: 'recruit', component: AppRecruit },
+                    { path: '', component: AppRecruit }
                     //{path: 'accept', component: }
-                ]}
+                ]
+            }
+        ]
+    },
+    {
+        path: 'help',
+        component: AppLayoutForHelp,
+        children: [
+            { path: '', component: HelpIndex },
+            { path: 'CopyrightPage', component: CopyrightPageInHelp }
         ]
     },
     {
