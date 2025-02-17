@@ -1223,7 +1223,7 @@ import { LayoutService } from '../../service/layout.service';
                     <div class="layout-topbar-menu-content">
                         <button type="button" class="layout-topbar-action" (click)="openSearch()">
                             <i class="pi pi-search"></i>
-                            <span>search</span>
+                            <span>搜索</span>
                         </button>
                         <!--                        <button type="button" class="layout-topbar-action">-->
                         <!--                            <i class="pi pi-calendar"></i>-->
@@ -1235,12 +1235,12 @@ import { LayoutService } from '../../service/layout.service';
                         <!--                        </button>-->
                         <button type="button" class="layout-topbar-action" (click)="Logout()" *ngIf="isLogged">
                             <i class="pi pi-sign-out"></i>
-                            <span>Logout</span>
+                            <span>登出</span>
                         </button>
                         <button type="button" class="layout-topbar-action" (click)="layoutService.onProfileClick()">
                             <img alt="avatar"
                                  style="width: 2.3rem; height: 2.3rem; border-radius: 50%;" #avatarImg>
-                            <span>Profile</span>
+                            <span>个人面板</span>
                         </button>
                     </div>
                 </div>
