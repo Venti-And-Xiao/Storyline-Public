@@ -489,6 +489,10 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     runChangePassword() {
+        if (!/^(?=.*[a-zA-Z])(?=.*\d)[a-zA-Z\d]{6,}$/.test(this.newPassword)) {
+            this.showWarnViaToast('密码格式错误', '密码必须包含字母和数字，且长度不得小于6位');
+            return;
+        }
         fetch('http://127.0.0.1:5000/api/user/changePassword', {
             method: 'POST',
             headers: {
