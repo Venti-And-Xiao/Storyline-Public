@@ -27,6 +27,23 @@ export class AppMenu implements AfterViewInit, OnInit {
     ngOnInit(): void {
         this.model = [
             {
+                label: '开始',
+                items: [
+                    {
+                        label: '欢迎页',
+                        icon: 'pi pi-fw pi-home',
+                        routerLink: ['/help']
+                    },
+                    {
+                        label: '返回之前的页面',
+                        icon: 'pi pi-fw pi-arrow-left',
+                        command: () => {
+                            window.history.back();
+                        }
+                    }
+                ]
+            },
+            {
                 label: '登录与注册',
                 items: []
             },

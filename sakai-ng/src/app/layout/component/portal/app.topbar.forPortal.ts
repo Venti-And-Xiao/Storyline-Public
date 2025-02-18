@@ -1196,10 +1196,10 @@ import { LayoutService } from '../../service/layout.service';
                 <a routerLink="/portal">
                     <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
                 </a>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                <span class="underline-animation bettweenText-baseAndText-lg">人员招募</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                <span class="underline-animation bettweenText-baseAndText-lg">帮助</span>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <a routerLink="/help">
+                    <span class="underline-animation bettweenText-baseAndText-lg">文档</span>
+                </a>
             </div>
 
             <div class="layout-topbar-actions">
