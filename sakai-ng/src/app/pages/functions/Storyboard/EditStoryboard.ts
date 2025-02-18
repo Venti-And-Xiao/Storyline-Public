@@ -344,6 +344,7 @@ export class EditStoryboard implements OnInit {
     };
     storyboardNodeList1: any[] = [];
     downStoryboardNodeWindowDisplay: boolean = false;
+    type: any;
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -370,6 +371,7 @@ export class EditStoryboard implements OnInit {
 
     ngOnInit(): void {
         this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
+        this.type = this.route.snapshot.queryParams['type'];
         fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
             method: 'GET',
             headers: {
@@ -395,41 +397,44 @@ export class EditStoryboard implements OnInit {
     }
 
     loadStoryboardNodes() {
-        fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status == 'success') {
-                if (data.data.length !== 0) {
-                    let tmp = data.data;
-                    this.storyboardNodes = [];
-                    let theBeginStoryboardNode = tmp[0];
-                    for (let i = 0; i < tmp.length; i++) {
-                        if (tmp[i].precursor == -1) {
-                            theBeginStoryboardNode = tmp[i];
-                            break;
-                        }
-                    }
-                    this.mpStoryboardNode = new Map();
-                    for (let i = 0; i < tmp.length; i++) {
-                        this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
-                    }
-                    let tmpStoryboardNode = theBeginStoryboardNode;
-                    for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
-                        this.storyboardNodes.push(tmpStoryboardNode);
-                    }
-                    this.storyboardNodes.push(tmpStoryboardNode);
-                    this.originalStoryboardNodes = this.storyboardNodes;
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
                 }
-            } else {
-                this.showErrorViaToast('好像出了点问题', data.message);
-            }
-        }).catch(error => {
-            this.showErrorViaToast('好像出了点问题', '请稍后再试');
-        });
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    if (data.data.length !== 0) {
+                        let tmp = data.data;
+                        this.storyboardNodes = [];
+                        let theBeginStoryboardNode = tmp[0];
+                        for (let i = 0; i < tmp.length; i++) {
+                            if (tmp[i].precursor == -1) {
+                                theBeginStoryboardNode = tmp[i];
+                                break;
+                            }
+                        }
+                        this.mpStoryboardNode = new Map();
+                        for (let i = 0; i < tmp.length; i++) {
+                            this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                        }
+                        let tmpStoryboardNode = theBeginStoryboardNode;
+                        for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                            this.storyboardNodes.push(tmpStoryboardNode);
+                        }
+                        this.storyboardNodes.push(tmpStoryboardNode);
+                        this.originalStoryboardNodes = this.storyboardNodes;
+                    }
+                } else {
+                    this.showErrorViaToast('好像出了点问题', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        } else if (this.type === 'team') {
+        }
     }
 
     protected initAddStoryboardNodeWindow() {
@@ -446,63 +451,69 @@ export class EditStoryboard implements OnInit {
             VideoUrl: '',
             precursor: ''
         };
-        fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            let tmp = data.data;
-            this.storyboardNodeList = [];
-            if (tmp.length == 0) {
-                this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
-                this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
-            } else {
-                this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
-                this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
-                let theBeginStoryboardNode = tmp[0];
-                for (let i = 0; i < tmp.length; i++) {
-                    if (tmp[i].precursor == '-1') {
-                        theBeginStoryboardNode = tmp[i];
-                        break;
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                let tmp = data.data;
+                this.storyboardNodeList = [];
+                if (tmp.length == 0) {
+                    this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                    this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                } else {
+                    this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                    this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                    let theBeginStoryboardNode = tmp[0];
+                    for (let i = 0; i < tmp.length; i++) {
+                        if (tmp[i].precursor == '-1') {
+                            theBeginStoryboardNode = tmp[i];
+                            break;
+                        }
                     }
-                }
-                this.mpStoryboardNode = new Map();
-                for (let i = 0; i < tmp.length; i++) {
-                    this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
-                }
-                let tmpStoryboardNode = theBeginStoryboardNode;
-                for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                    this.mpStoryboardNode = new Map();
+                    for (let i = 0; i < tmp.length; i++) {
+                        this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                    }
+                    let tmpStoryboardNode = theBeginStoryboardNode;
+                    for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                        this.storyboardNodeList.push({
+                            precursor: tmpStoryboardNode.StoryboardNodeId,
+                            ShotNumber: tmpStoryboardNode.ShotNumber.toString()
+                        });
+                    }
                     this.storyboardNodeList.push({
                         precursor: tmpStoryboardNode.StoryboardNodeId,
                         ShotNumber: tmpStoryboardNode.ShotNumber.toString()
                     });
                 }
-                this.storyboardNodeList.push({
-                    precursor: tmpStoryboardNode.StoryboardNodeId,
-                    ShotNumber: tmpStoryboardNode.ShotNumber.toString()
-                });
-            }
-        });
+            });
+        } else if (this.type === 'team') {
+        }
     }
 
     protected initEditStoryboardInfoWindow() {
-        fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status == 'success') {
-                this.storyboard = data.data;
-            } else {
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.storyboard = data.data;
+                } else {
+                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            }
-        }).catch(error => {
-            this.showErrorViaToast('好像出了点问题', '请稍后再试');
-        });
+            });
+        } else if (this.type === 'team') {
+        }
     }
 
     initInsertStoryboardNodeFront() {
@@ -558,76 +569,82 @@ export class EditStoryboard implements OnInit {
             this.showWarnViaToast('警告', '请填写前一个镜头');
             return;
         }
-        fetch('http://127.0.0.1:5000/api/storyboard/user/insertStoryboardNode', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                StoryboardId: this.storyboardId.toString(),
-                ShotNumber: this.NewStoryboardNode.ShotNumber?.toString(),
-                CameraMotion: this.NewStoryboardNode.CameraMotion,
-                Shots: this.NewStoryboardNode.Shots,
-                LengthOfTime: this.NewStoryboardNode.LengthOfTime,
-                Music: this.NewStoryboardNode.Music,
-                DescriptionOfTheShots: this.NewStoryboardNode.DescriptionOfTheShots,
-                HumanAudio: this.NewStoryboardNode.HumanAudio,
-                VideoUrl: this.NewStoryboardNode.VideoUrl,
-                precursor: this.ThePrecursorOfNewStoryboardNode.precursor.toString()
-            })
-        }).then(response => response.json()).then(data => {
-            if (data.status == 'success') {
-                this.showSuccessViaToast('添加成功', '已成功添加分镜结点');
-                let tmp = data.data;
-                this.storyboardNodes = [];
-                let theBeginStoryboardNode = tmp[0];
-                for (let i = 0; i < tmp.length; i++) {
-                    if (tmp[i].precursor == -1) {
-                        theBeginStoryboardNode = tmp[i];
-                        break;
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/insertStoryboardNode', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    StoryboardId: this.storyboardId.toString(),
+                    ShotNumber: this.NewStoryboardNode.ShotNumber?.toString(),
+                    CameraMotion: this.NewStoryboardNode.CameraMotion,
+                    Shots: this.NewStoryboardNode.Shots,
+                    LengthOfTime: this.NewStoryboardNode.LengthOfTime,
+                    Music: this.NewStoryboardNode.Music,
+                    DescriptionOfTheShots: this.NewStoryboardNode.DescriptionOfTheShots,
+                    HumanAudio: this.NewStoryboardNode.HumanAudio,
+                    VideoUrl: this.NewStoryboardNode.VideoUrl,
+                    precursor: this.ThePrecursorOfNewStoryboardNode.precursor.toString()
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.showSuccessViaToast('添加成功', '已成功添加分镜结点');
+                    let tmp = data.data;
+                    this.storyboardNodes = [];
+                    let theBeginStoryboardNode = tmp[0];
+                    for (let i = 0; i < tmp.length; i++) {
+                        if (tmp[i].precursor == -1) {
+                            theBeginStoryboardNode = tmp[i];
+                            break;
+                        }
                     }
-                }
-                this.mpStoryboardNode = new Map();
-                for (let i = 0; i < tmp.length; i++) {
-                    this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
-                }
-                let tmpStoryboardNode = theBeginStoryboardNode;
-                for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                    this.mpStoryboardNode = new Map();
+                    for (let i = 0; i < tmp.length; i++) {
+                        this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                    }
+                    let tmpStoryboardNode = theBeginStoryboardNode;
+                    for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                        this.storyboardNodes.push(tmpStoryboardNode);
+                    }
                     this.storyboardNodes.push(tmpStoryboardNode);
+                    this.originalStoryboardNodes = this.storyboardNodes;
+                } else {
+                    this.showErrorViaToast('好像出了点问题', data.message);
+                    this.addStoryboardNodeWindowDisplay = true;
                 }
-                this.storyboardNodes.push(tmpStoryboardNode);
-                this.originalStoryboardNodes = this.storyboardNodes;
-            } else {
-                this.showErrorViaToast('好像出了点问题', data.message);
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
                 this.addStoryboardNodeWindowDisplay = true;
-            }
-        }).catch(error => {
-            this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            this.addStoryboardNodeWindowDisplay = true;
-        });
+            });
+        } else if (this.type === 'team') {
+        }
     }
 
     saveStoryboardInfo() {
         this.showStoryboardWindow = false;
-        fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify(this.storyboard)
-        }).then(response => response.json()).then(data => {
-            if (data.status == 'success') {
-                this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
-            } else {
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify(this.storyboard)
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
+                } else {
+                    this.showStoryboardWindow = true;
+                    this.showWarnViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
                 this.showStoryboardWindow = true;
-                this.showWarnViaToast('好像出了点问题', '请稍后再试');
-            }
-        }).catch(error => {
-            this.showStoryboardWindow = true;
-            this.showErrorViaToast('好像出了点问题', '请稍后再试');
-        });
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        } else if (this.type === 'team') {
+        }
     }
 
     filterStoryboards(event: any) {
@@ -649,25 +666,47 @@ export class EditStoryboard implements OnInit {
 
     deleteTheStoryboard() {
         this.displayRemoveStoryboardConfirmationWindow = false;
-        fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({ StoryboardId: this.storyboardId.toString() })
-        }).then(response => response.json()).then(data => {
-            if (data.status == 'success') {
-                this.showSuccessViaToast('删除成功', '已成功删除分镜表');
-                window.location.href = '/dashboard/StoryboardList';
-            } else {
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StoryboardId: this.storyboardId.toString() })
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.showSuccessViaToast('删除成功', '已成功删除分镜表');
+                    window.location.href = '/dashboard/StoryboardList';
+                } else {
+                    this.displayRemoveStoryboardConfirmationWindow = true;
+                    this.showErrorViaToast('好像出了点问题', data.message);
+                }
+            }).catch(error => {
                 this.displayRemoveStoryboardConfirmationWindow = true;
-                this.showErrorViaToast('好像出了点问题', data.message);
-            }
-        }).catch(error => {
-            this.displayRemoveStoryboardConfirmationWindow = true;
-            this.showErrorViaToast('好像出了点问题', '请稍后再试');
-        });
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        } else if (this.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StoryboardId: this.storyboardId.toString() })
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.showSuccessViaToast('删除成功', '已成功删除分镜表');
+                    window.location.href = '/dashboard/StoryboardList';
+                } else {
+                    this.displayRemoveStoryboardConfirmationWindow = true;
+                    this.showErrorViaToast('好像出了点问题', data.message);
+                }
+            }).catch(error => {
+                this.displayRemoveStoryboardConfirmationWindow = true;
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        }
     }
 
     deleteTheStoryboardNode() {

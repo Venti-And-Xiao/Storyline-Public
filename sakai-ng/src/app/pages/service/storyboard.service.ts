@@ -34,6 +34,7 @@ export interface storyboardNodes {
  * @isInTrashBin bool    是否在回收站
  * @isFinished bool    是否完成
  * @isPublic bool    是否公开
+ * @type string    类型
  */
 export interface Storyboard {
     StoryboardId?: bigint;       // Storyboard的Id
@@ -43,6 +44,7 @@ export interface Storyboard {
     isInTrashBin?: boolean;      // 是否在回收站
     isFinished?: boolean;        // 是否完成
     isPublic?: boolean;          // 是否公开
+    type?: string;               // 类型
 }
 
 /**

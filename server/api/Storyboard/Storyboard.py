@@ -141,13 +141,13 @@ def list_storyboard_trash():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if type == 'all':
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal' "
             "from storyboard_personal, storyboard, users "
             "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
             "and storyboard_personal.uid = users.uid "
             "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 1 "
                                                           "union "
-                                                          "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+                                                          "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
                                                           "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
                                                           "where storyboard_team.StoryboardId = storyboard.StoryboardId "
                                                           "and storyboard_team.teamId = teams.teamId "
@@ -157,7 +157,7 @@ def list_storyboard_trash():
         )
     elif type == 'personal':
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal' "
             "from storyboard_personal, storyboard, users "
             "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
             "and storyboard_personal.uid = users.uid "
@@ -165,7 +165,7 @@ def list_storyboard_trash():
         )
     elif type == 'team':
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
             "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
             "where storyboard_team.storyboardId = storyboard.storyboardId "
             "and storyboard_team.teamId = teams.teamId "
@@ -174,7 +174,7 @@ def list_storyboard_trash():
         )
     elif type == 'team' and teamId is not None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
             "from storyboard_team, storyboard, teams "
             "where storyboard_team.storyboardId = storyboard.storyboardId "
             "and storyboard_team.teamId = teams.teamId "
@@ -271,7 +271,27 @@ def storyboard_user_delete():
 
 @storyboardView.route('/api/storyboard/team/delete', methods=['POST'])
 def storyboard_team_delete():
-
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyboard_id = data.get('StoryboardId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select teamId from storyboard_team where storyboardId = " + str(storyboard_id))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '该剧本不存在'})
+    teamId = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
+            teamId))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
+    sql.executeUpdate(
+        "update storyboard set isInTrashBin = 1 where StoryboardId = " + str(storyboard_id))
+    return jsonify({'status': 'success'})
 
 
 @storyboardView.route('/api/storyboard/user/restore', methods=['POST'])

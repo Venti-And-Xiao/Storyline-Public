@@ -8,7 +8,6 @@ import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
@@ -27,7 +26,6 @@ import { Title } from '@angular/platform-browser';
         IconField,
         InputIcon,
         InputText,
-        Dialog,
         ToastModule
     ],
     template: `
@@ -71,7 +69,7 @@ import { Title } from '@angular/platform-browser';
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStoryboard']"
-                                                      [queryParams]="{id: item.id}"></p-button>
+                                                      [queryParams]="{id: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item.id)"></p-button>
                                         </div>

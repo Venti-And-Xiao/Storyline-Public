@@ -16,6 +16,7 @@ import { Title } from '@angular/platform-browser';
             <div class="font-semibold text-xl mb-4">特别声明</div>
             <p>Storyline，又名“基于flask的影视故事线设计系统”、“基于flask影视故事线设计系统”，由“基于flask的影视故事线设计系统”团队独立开发。
                 <br />
+                
                 Storyline 产品的所有权和运营权归“基于flask的影视故事线设计系统”团队所有。
             </p>
         </div>
