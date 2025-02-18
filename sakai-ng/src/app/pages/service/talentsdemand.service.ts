@@ -6,4 +6,6 @@ export interface TalentsDemand {
     MeansOfPayments?: string;
     RequirementDescription?: string;
     teamid?: number;
+    contact?: string;
+    condition?: string;
 }

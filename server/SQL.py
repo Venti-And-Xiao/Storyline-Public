@@ -12,8 +12,13 @@ class DatabasePool:
         self.pool = None
 
     def createPool(self):
-        self.pool = PooledDB(creator=pymysql, mincached=2, maxcached=50, maxshared=0, maxconnections=100, blocking=True,
-                             setsession=[], **self.config)
+        try:
+            self.pool = PooledDB(creator=pymysql, mincached=2, maxcached=50, maxshared=0, maxconnections=100,
+                                 blocking=True,
+                                 setsession=[], **self.config)
+        except Exception as e:
+            print(e)
+            self.pool = None
         return self.pool
 
     def getConnection(self):

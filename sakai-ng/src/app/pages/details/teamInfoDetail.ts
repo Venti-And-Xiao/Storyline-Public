@@ -1,16 +1,14 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Tab, TabList, Tabs } from 'primeng/tabs';
 import { Badge } from 'primeng/badge';
-import { CurrencyPipe, DatePipe, NgClass, NgForOf, NgIf } from '@angular/common';
+import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Button, ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { ProgressBar } from 'primeng/progressbar';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { Customer } from '../service/customer.service';
 import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TalentsDemand } from '../service/talentsdemand.service';
@@ -36,12 +34,9 @@ import { User } from '../service/user.service';
         NgIf,
         FormsModule,
         ButtonDirective,
-        CurrencyPipe,
-        DatePipe,
         IconField,
         InputIcon,
         InputText,
-        ProgressBar,
         TableModule,
         Tag,
         Button,
@@ -908,14 +903,12 @@ import { User } from '../service/user.service';
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                            (click)="clear(dt1)"></button>
                                     <div style="padding-left: 0.5rem;"></div>
                                     <p-iconfield iconPosition="left" class="ml-auto">
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
-                                        <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
+                                        <input pInputText type="text" (input)="onGlobalFilter($event)"
                                                placeholder="请输入职位" />
                                     </p-iconfield>
                                 </div>
@@ -937,14 +930,24 @@ import { User } from '../service/user.service';
                                             薪资
                                         </div>
                                     </th>
-                                    <th style="min-width: 6rem">
+                                    <th style="min-width: 6em">
                                         <div class="flex justify-between items-center">
-                                            薪资计算方式
+                                            结算方式
                                         </div>
                                     </th>
                                     <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
-                                            需求
+                                            需求描述
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10rem">
+                                        <div class="flex justify-between items-center">
+                                            联系方式
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            状态
                                         </div>
                                     </th>
                                 </tr>
@@ -966,11 +969,17 @@ import { User } from '../service/user.service';
                                     <td>
                                         {{ talentsdemand1.RequirementDescription }}
                                     </td>
+                                    <td>
+                                        {{ talentsdemand1.contact }}
+                                    </td>
+                                    <td>
+                                        {{ talentsdemand1.condition }}
+                                    </td>
                                 </tr>
                             </ng-template>
                             <ng-template #emptymessage>
                                 <tr>
-                                    <td colspan="8">No demand found.</td>
+                                    <td colspan="8">暂时没有发布相关的人才需求</td>
                                 </tr>
                             </ng-template>
                             <ng-template #loadingbody>
@@ -1121,9 +1130,8 @@ export class teamInfoDetail implements OnInit {
     ];
     memberDescription: any;
 
-    customers1: Customer[] = [];
     talentsdemand1: TalentsDemand[] = [];
-    // representatives: Representative[] = [];
+    originaltalentsdemand1: TalentsDemand[] = [];
     RequirementsForItems: ItemsRequirement[] = [];
     originalRequirementsForItems: ItemsRequirement[] = [];
     statuses: any[] = [];
@@ -1248,8 +1256,10 @@ export class teamInfoDetail implements OnInit {
         this.filter.nativeElement.value = '';
     }
 
-    onGlobalFilter(table: Table, event: Event) {
-        table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
+    onGlobalFilter(event: Event) {
+        this.talentsdemand1 = this.originaltalentsdemand1.filter((talentsdemand1) => {
+            return talentsdemand1.position.toLowerCase().includes((event.target as HTMLInputElement).value.toLowerCase());
+        });
     }
 
     loadTeamMembers() {
@@ -1478,6 +1488,7 @@ export class teamInfoDetail implements OnInit {
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
                     this.talentsdemand1 = data.data;
+                    this.originaltalentsdemand1 = data.data;
                 }
             });
         }

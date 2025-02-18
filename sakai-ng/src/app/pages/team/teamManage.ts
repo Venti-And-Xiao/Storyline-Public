@@ -1,17 +1,13 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Tab, TabList, Tabs } from 'primeng/tabs';
-import { Badge } from 'primeng/badge';
-import { CurrencyPipe, DatePipe, NgClass, NgForOf, NgIf } from '@angular/common';
+import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Button, ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { ProgressBar } from 'primeng/progressbar';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { Customer, Representative } from '../service/customer.service';
-import { DataView } from 'primeng/dataview';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TalentsDemand } from '../service/talentsdemand.service';
 import { InputTextarea } from 'primeng/inputtextarea';
@@ -22,6 +18,7 @@ import { ToastModule } from 'primeng/toast';
 import { Dialog } from 'primeng/dialog';
 import { timeout } from 'rxjs';
 import { Title } from '@angular/platform-browser';
+import { Select } from 'primeng/select';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -34,31 +31,26 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         TabList,
         Tabs,
         Tab,
-        Badge,
         NgIf,
         FormsModule,
         ButtonDirective,
-        CurrencyPipe,
-        DatePipe,
         IconField,
         InputIcon,
         InputText,
-        ProgressBar,
         TableModule,
         Tag,
         Button,
-        DataView,
-        NgForOf,
         RouterLink,
-        NgClass,
         InputTextarea,
         ToastModule,
-        Dialog
+        Dialog,
+        Select
     ],
     template: `
         <p-toast />
-        <p-dialog header="删除剧组" [(visible)]="displayDeleteTeamDialog" [modal]="true" [closable]="false"
-                  [responsive]="true" [style]="{ width: '350px' }" [class]="'h-fit'">
+
+        <p-dialog header="确认" [(visible)]="displayDeleteTeamDialog" [style]="{ width: '350px' }"
+                  [modal]="true">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
                 <span>是否确定删除该剧组</span>
@@ -67,6 +59,20 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <p-button label="确定" icon="pi pi-check" (click)="deleteTeam()" class="p-button-text"
                           severity="danger" outlined></p-button>
                 <p-button label="取消" icon="pi pi-times" (click)="displayDeleteTeamDialog = false"
+                          class="p-button-text" text></p-button>
+            </ng-template>
+        </p-dialog>
+
+        <p-dialog header="删除人才需求" [(visible)]="displayDeleteTalentsdemandDialog" [modal]="true"
+                  [style]="{ width: '350px' }">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除该人才需求</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="确定" icon="pi pi-check" (click)="deleteTalentsdemand()" class="p-button-text"
+                          severity="danger" outlined></p-button>
+                <p-button label="取消" icon="pi pi-times" (click)="displayDeleteTalentsdemandDialog = false"
                           class="p-button-text" text></p-button>
             </ng-template>
         </p-dialog>
@@ -84,6 +90,79 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           class="p-button-text" text></p-button>
             </ng-template>
         </p-dialog>
+
+        <p-dialog header="添加人才需求" [(visible)]="showTalentsdemand1Window" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>招募职位</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="招募职位"
+                           style="width: 32rem;">
+                    <span>职位描述</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
+                              placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>需要人数</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.SurplusNumber"
+                           placeholder="需要人数" />
+                    <span>薪资</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.salary" placeholder="薪资" />
+                    <span>结算方式</span>
+                    <p-select [(ngModel)]="selectedMeanOfPayments" [options]="meanOfPayments"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <span>联系方式</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.contact" placeholder="联系方式" />
+                    <span>状态</span>
+                    <p-select [(ngModel)]="selectedCondition" [options]="conditions"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <div style="padding-top: 2rem;"></div>
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="submitTalentsdemand()"></p-button>
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="修改人才需求" [(visible)]="showUpdateTalentsdemand1Window" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>招募职位</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="招募职位"
+                           style="width: 32rem;">
+                    <span>职位描述</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
+                              placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>需要人数</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.SurplusNumber"
+                           placeholder="需要人数" style="width: 32rem;" />
+                    <span>薪资</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.salary" placeholder="薪资"
+                           style="width: 32rem;" />
+                    <span>结算方式</span>
+                    <p-select [(ngModel)]="selectedMeanOfPayments" [options]="meanOfPayments"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <span>联系方式</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.contact" placeholder="联系方式"
+                           style="width: 32rem;" />
+                    <span>状态</span>
+                    <p-select [(ngModel)]="selectedCondition" [options]="conditions"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <div style="padding-top: 2rem;"></div>
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="updateTalentsdemand()"></p-button>
+                        <p-button label="取消" icon="pi pi-times" severity="warn"
+                                  (click)="showUpdateTalentsdemand1Window = false"></p-button>
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+
         <div class="flex flex-col items-center h-full w-full">
             <div class="card w-full flex flex-col">
                 <div class="flex gap-4">
@@ -198,17 +277,15 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                            (click)="clear(dt1)"></button>
-                                    <div style="padding-left: 0.5rem;"></div>
-                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                            (click)="clear(dt1)"></button>
+                                    <button pButton label="添加人才需求" class="p-button-outlined mb-2"
+                                            icon="pi pi-plus"
+                                            (click)="initAddTalentsdemand1()"></button>
                                     <div style="padding-left: 0.5rem;"></div>
                                     <p-iconfield iconPosition="left" class="ml-auto">
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
-                                        <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
+                                        <input pInputText type="text" (input)="onGlobalFilter($event)"
                                                placeholder="请输入职位" />
                                     </p-iconfield>
                                 </div>
@@ -230,14 +307,24 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                             薪资
                                         </div>
                                     </th>
-                                    <th style="min-width: 6rem">
+                                    <th style="min-width: 6em">
                                         <div class="flex justify-between items-center">
-                                            薪资计算方式
+                                            结算方式
                                         </div>
                                     </th>
                                     <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
-                                            需求
+                                            需求描述
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10rem">
+                                        <div class="flex justify-between items-center">
+                                            联系方式
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            状态
                                         </div>
                                     </th>
                                     <th style="min-width: 2rem">
@@ -265,19 +352,27 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                         {{ talentsdemand1.RequirementDescription }}
                                     </td>
                                     <td>
+                                        {{ talentsdemand1.contact }}
+                                    </td>
+                                    <td>
+                                        {{ talentsdemand1.condition }}
+                                    </td>
+                                    <td>
                                         <div class="flex gap-2">
                                             <!-- -->
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                       severity="primary" [outlined]="true"
-                                                      [routerLink]="['/teams/editUser']"
-                                                      [queryParams]="{userId: talentsdemand1.id}"></p-button>
+                                                      (click)="initEditTalentsdemand1Window(talentsdemand1.id)"></p-button>
+                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                      severity="danger" [outlined]="true"
+                                                      (click)="initDeleteTalentsdemand1Window(talentsdemand1.id)"></p-button>
                                         </div>
                                     </td>
                                 </tr>
                             </ng-template>
                             <ng-template #emptymessage>
                                 <tr>
-                                    <td colspan="8">No demand found.</td>
+                                    <td colspan="8">暂时没有发布相关的人才需求</td>
                                 </tr>
                             </ng-template>
                             <ng-template #loadingbody>
@@ -314,7 +409,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
-                                        <input pInputText type="text" (input)="onGlobalFilter(dt1, $event)"
+                                        <input pInputText type="text" (input)="onGlobalFilter($event)"
                                                placeholder="请输入姓名或职务" />
                                     </p-iconfield>
                                 </div>
@@ -552,16 +647,30 @@ export class teamManagement implements OnInit {
 
     selectedTab = 1;
 
-    customers1: Customer[] = [];
+    customers1: any[] = [];
     talentsdemand1: TalentsDemand[] = [];
+    originalTalentsdemand1: TalentsDemand[] = [];
     displayDeleteTeamDialog = false;
+    newTalentsdemand1: TalentsDemand = {};
     displayExitTeamDialog: boolean = false;
-    representatives: Representative[] = [];
+    representatives: any[] = [];
     statuses: any[] = [];
     activityValues: number[] = [0, 100];
     loading: boolean = false;
     isAMemberOfTeam: boolean = false;
+    showTalentsdemand1Window: boolean = false;
     layout: 'list' | 'grid' = 'list';
+    meanOfPayments: { label: string, value: number }[] = [{ label: '元/天', value: 1 }, { label: '元/部', value: 2 }];
+    selectedMeanOfPayments: { label: string, value: number } = { label: '元/天', value: 1 };
+    displayDeleteTalentsdemandDialog: boolean = false;
+    selectedToDeleteTalentsdemandId: any;
+    selectToUpdatetalentsdemandId: any;
+    selectedCondition: { label: string, value: number } = { label: '未开始', value: 1 };
+    // 1为未开始，2为进行中，3为已结束
+    conditions: { label: string, value: number }[] = [{ label: '未开始', value: 1 }, {
+        label: '进行中',
+        value: 2
+    }, { label: '已结束', value: 3 }];
 
     scripts = [];
     storylines = [];
@@ -592,14 +701,17 @@ export class teamManagement implements OnInit {
         'teamIntroduce': '<p>一个神奇的团队</p>',
         'isAMemberOfTeam': false
     };
+    showUpdateTalentsdemand1Window: boolean;
 
     clear(table: Table) {
         table.clear();
         this.filter.nativeElement.value = '';
     }
 
-    onGlobalFilter(table: Table, event: Event) {
-        table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
+    onGlobalFilter(event: Event) {
+        this.talentsdemand1 = this.originalTalentsdemand1.filter((talentsdemand1) => {
+            return talentsdemand1.position.toLowerCase().includes((event.target as HTMLInputElement).value.toLowerCase());
+        });
     }
 
     showInfoViaToast(summary: string, detail: string) {
@@ -623,19 +735,9 @@ export class teamManagement implements OnInit {
             // todo: 跳转到团队设置页面
             window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
-
+            this.loadTalentsdemand1();
         } else if (this.selectedTab === 2) {
-            fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.talentsdemand1 = data.data;
-                }
-            });
+
         }
     }
 
@@ -651,17 +753,7 @@ export class teamManagement implements OnInit {
                 window.location.href = '/teams/list';
             }
         });
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.talentsdemand1 = data.data;
-            }
-        });
+        this.loadTalentsdemand1();
         fetch('http://127.0.0.1:5000/api/team/teamInfo?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
@@ -677,6 +769,21 @@ export class teamManagement implements OnInit {
             }
         });
         this.transformIntroduce();
+    }
+
+    loadTalentsdemand1() {
+        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.talentsdemand1 = data.data;
+                this.originalTalentsdemand1 = data.data;
+            }
+        });
     }
 
     transformIntroduce() {
@@ -713,6 +820,7 @@ export class teamManagement implements OnInit {
     }
 
     // todo: 以下四个方法需要实现
+
     onGlobalFilterStoryboards($event: Event) {
 
     }
@@ -769,5 +877,124 @@ export class teamManagement implements OnInit {
         }).catch(error => {
             this.showErrorViaToast('退出失败', '请检查网络连接');
         });
+    }
+
+    initAddTalentsdemand1() {
+        this.newTalentsdemand1 = {};
+        this.showTalentsdemand1Window = true;
+    }
+
+    submitTalentsdemand() {
+        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/add?teamId=' + this.teamId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                position: this.newTalentsdemand1.position,
+                SurplusNumber: this.newTalentsdemand1.SurplusNumber,
+                condition: this.selectedCondition?.value,
+                salary: this.newTalentsdemand1.salary,
+                MeansOfPayments: this.selectedMeanOfPayments?.value,
+                RequirementDescription: this.newTalentsdemand1.RequirementDescription,
+                contact: this.newTalentsdemand1.contact
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('添加成功', '您的需求已经添加');
+                this.showTalentsdemand1Window = false;
+                this.loadTalentsdemand1();
+            } else {
+                this.showErrorViaToast('添加失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('添加失败', '请检查网络连接');
+        });
+    }
+
+    getTalentsdemand1(id) {
+        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/getTalentsdemand?teamId=' + this.teamId + '&id=' + id, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.newTalentsdemand1 = data.data;
+                this.selectedCondition = { 'label': data.data.condition, 'value': data.data.conditionValue };
+                this.selectedMeanOfPayments = {
+                    'label': data.data.MeansOfPayments,
+                    'value': data.data.MeansOfPaymentsValue
+                };
+            } else {
+                this.showErrorViaToast('获取失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('获取失败', '请检查网络连接');
+        });
+    }
+
+    initEditTalentsdemand1Window(id) {
+        this.getTalentsdemand1(id);
+        this.showUpdateTalentsdemand1Window = true;
+        this.selectToUpdatetalentsdemandId = id;
+    }
+
+    updateTalentsdemand() {
+        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                position: this.newTalentsdemand1.position,
+                SurplusNumber: this.newTalentsdemand1.SurplusNumber,
+                condition: this.selectedCondition?.value,
+                salary: this.newTalentsdemand1.salary,
+                MeansOfPayments: this.selectedMeanOfPayments?.value,
+                RequirementDescription: this.newTalentsdemand1.RequirementDescription,
+                contact: this.newTalentsdemand1.contact
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('修改成功', '您的需求已经修改');
+                this.showUpdateTalentsdemand1Window = false;
+                this.loadTalentsdemand1();
+            } else {
+                this.showErrorViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '请检查网络连接');
+        });
+    }
+
+    deleteTalentsdemand() {
+        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/delete?teamId=' + this.teamId + '&id=' + this.selectedToDeleteTalentsdemandId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('删除成功', '您的需求已经删除');
+                this.displayDeleteTalentsdemandDialog = false;
+                this.loadTalentsdemand1();
+            } else {
+                this.showErrorViaToast('删除失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('删除失败', '请检查网络连接');
+        });
+    }
+
+    initDeleteTalentsdemand1Window(id) {
+        this.selectedToDeleteTalentsdemandId = id;
+        this.displayDeleteTalentsdemandDialog = true;
     }
 }
