@@ -82,6 +82,7 @@ interface expandedRows {
                         </td>
                     </tr>
                 </ng-template>
+
             </p-table>
         </div>
     `,
@@ -93,12 +94,7 @@ export class Search implements OnInit {
     searchUser1: any;
     message: string = '';
     userOptions = [
-        { label: '用户', value: 'user' },
-        { label: '剧组', value: 'crew' },
-        { label: '我的灵感集', value: 'myIdea' },
-        { label: '我的故事线', value: 'myStoryline' },
-        { label: '我的剧本', value: 'myScript' },
-        { label: '我的分镜', value: 'myStoryboard' }
+        { label: '用户', value: 'user' }
     ];
     selectedItem: any = 'user';
     msgWindow: boolean | WritableSignal<boolean> = false;
@@ -179,6 +175,7 @@ export class Search implements OnInit {
                 { header: '剧组名' },
                 { header: '操作' }
             ];
+
             // @ts-ignore
             document.getElementById('resTable').style.display = 'block';
         }
