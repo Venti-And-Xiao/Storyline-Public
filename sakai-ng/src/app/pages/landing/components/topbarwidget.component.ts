@@ -1205,9 +1205,15 @@ import { ButtonModule } from 'primeng/button';
                 </a>
             </li>
             <li>
-                <a (click)="router.navigate(['/landing'], { fragment: 'highlights' })" pRipple
+                <a (click)="router.navigate(['/landing'], { fragment: 'features' })" pRipple
                    class="px-0 py-4 text-surface-900 dark:text-surface-0 font-medium text-xl">
                     <span>特性</span>
+                </a>
+            </li>
+            <li>
+                <a (click)="router.navigate(['/landing'], { fragment: 'pricing' })" pRipple
+                   class="px-0 py-4 text-surface-900 dark:text-surface-0 font-medium text-xl">
+                    <span>定价</span>
                 </a>
             </li>
             <li>
