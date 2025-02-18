@@ -65,7 +65,11 @@ export class AppMenu {
                     {
                         label: '灵感',
                         items: [
-                            { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
+                            {
+                                label: '添加一个新的灵感',
+                                icon: 'pi pi-fw pi-pen-to-square',
+                                routerLink: ['/dashboard/AddInspiration']
+                            },
                             {
                                 label: '查看灵感',
                                 icon: 'pi pi-fw pi-book',
@@ -76,7 +80,6 @@ export class AppMenu {
                     {
                         label: '故事线',
                         icon: 'pi pi-fw pi-briefcase',
-                        routerLink: ['/pages'],
                         items: [
                             {
                                 label: '查看故事线',
@@ -123,7 +126,6 @@ export class AppMenu {
                     {
                         label: '用户',
                         icon: 'pi pi-fw pi-user',
-                        routerLink: ['/dashboard'],
                         items: [
                             { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
@@ -136,7 +138,6 @@ export class AppMenu {
                     {
                         label: '后台',
                         icon: 'pi pi-fw pi-user-plus',
-                        routerLink: ['/dashboard'],
                         items: [
                             {
                                 label: '给予用户权限',
@@ -172,7 +173,11 @@ export class AppMenu {
                     {
                         label: '灵感',
                         items: [
-                            { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
+                            {
+                                label: '添加一个新的灵感',
+                                icon: 'pi pi-fw pi-pen-to-square',
+                                routerLink: ['/dashboard/AddInspiration']
+                            },
                             {
                                 label: '查看灵感',
                                 icon: 'pi pi-fw pi-book',
@@ -183,14 +188,17 @@ export class AppMenu {
                     {
                         label: '故事线',
                         icon: 'pi pi-fw pi-briefcase',
-                        routerLink: ['/pages'],
                         items: [
                             {
                                 label: '查看故事线',
                                 icon: 'pi pi-fw pi-align-right',
                                 routerLink: ['/dashboard/StorylineList']
                             },
-                            { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                            {
+                                label: '回收站',
+                                icon: 'pi pi-fw pi-trash',
+                                routerLink: ['/dashboard/StorylineListTrash']
+                            }
                         ]
                     },
                     {
@@ -204,7 +212,7 @@ export class AppMenu {
                             {
                                 label: '回收站',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/ScriptListTrash']
                             }
                         ]
                     },
@@ -219,7 +227,7 @@ export class AppMenu {
                             {
                                 label: '回收站',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/StoryboardListTrash']
                             }
                         ]
                     },
@@ -273,7 +281,11 @@ export class AppMenu {
                     {
                         label: '灵感',
                         items: [
-                            { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
+                            {
+                                label: '添加一个新的灵感',
+                                icon: 'pi pi-fw pi-pen-to-square',
+                                routerLink: ['/dashboard/AddInspiration']
+                            },
                             {
                                 label: '查看灵感',
                                 icon: 'pi pi-fw pi-book',
@@ -291,7 +303,11 @@ export class AppMenu {
                                 icon: 'pi pi-fw pi-align-right',
                                 routerLink: ['/dashboard/StorylineList']
                             },
-                            { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                            {
+                                label: '回收站',
+                                icon: 'pi pi-fw pi-trash',
+                                routerLink: ['/dashboard/StorylineListTrash']
+                            }
                         ]
                     },
                     {
@@ -305,7 +321,7 @@ export class AppMenu {
                             {
                                 label: '回收站',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/ScriptListTrash']
                             }
                         ]
                     },
@@ -320,7 +336,7 @@ export class AppMenu {
                             {
                                 label: '回收站',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/StoryboardListTrash']
                             }
                         ]
                     },
@@ -376,7 +392,11 @@ export class AppMenu {
                     {
                         label: '灵感',
                         items: [
-                            { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
+                            {
+                                label: '添加一个新的灵感',
+                                icon: 'pi pi-fw pi-pen-to-square',
+                                routerLink: ['/dashboard/AddInspiration']
+                            },
                             {
                                 label: '查看灵感',
                                 icon: 'pi pi-fw pi-book',
@@ -394,7 +414,11 @@ export class AppMenu {
                                 icon: 'pi pi-fw pi-align-right',
                                 routerLink: ['/dashboard/StorylineList']
                             },
-                            { label: '回收站', icon: 'pi pi-fw pi-trash', routerLink: ['/documentation'] }
+                            {
+                                label: '回收站',
+                                icon: 'pi pi-fw pi-trash',
+                                routerLink: ['/dashboard/StorylineListTrash']
+                            }
                         ]
                     },
                     {
@@ -408,7 +432,7 @@ export class AppMenu {
                             {
                                 label: '回收站',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/ScriptListTrash']
                             }
                         ]
                     },
@@ -423,13 +447,12 @@ export class AppMenu {
                             {
                                 label: '回收站',
                                 icon: 'pi pi-fw pi-trash',
-                                routerLink: ['/documentation']
+                                routerLink: ['/dashboard/StoryboardListTrash']
                             }
                         ]
                     },
                     {
                         label: '剧组',
-                        routerLink: ['/pages'],
                         items: [
                             { label: '参加的剧组', icon: 'pi pi-fw pi-users', routerLink: ['/teams/list'] },
                             { label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/teams/teamManagement'] }
