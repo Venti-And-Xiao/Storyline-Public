@@ -36,11 +36,11 @@ import { Title } from '@angular/platform-browser';
                   [modal]="true">
             <div class="flex gap-2 flex-col">
                 <div class="flex gap-2 flex-col">
-                    <label for="StoryboardName" class="p-d-block text-lg">分镜表名称</label>
+                    <label for="StoryboardName" class="p-d-block text-lg">分镜表名称（必填）</label>
                     <input pInputText type="text" class="w-3/5" [(ngModel)]="StoryboardName">
                 </div>
                 <div class="flex gap-2 flex-col">
-                    <label for="StoryboardDescription" class="p-d-block text-lg">分镜表描述</label>
+                    <label for="StoryboardDescription" class="p-d-block text-lg">分镜表描述（必填）</label>
                     <input pInputText type="text" class="w-3/5" [(ngModel)]="StoryboardDescription">
                 </div>
                 <div class="flex gap-2 flex-col">

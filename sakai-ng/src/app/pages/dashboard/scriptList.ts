@@ -36,11 +36,11 @@ import { Title } from '@angular/platform-browser';
                   [modal]="true">
             <div class="flex gap-2 flex-col">
                 <div class="flex gap-2 flex-col">
-                    <label for="ScriptsName" class="p-d-block text-lg">剧本名称</label>
+                    <label for="ScriptsName" class="p-d-block text-lg">剧本名称（必填）</label>
                     <input pInputText type="text" class="w-3/5" [(ngModel)]="ScriptsName">
                 </div>
                 <div class="flex gap-2 flex-col">
-                    <label for="ScriptsDescription" class="p-d-block text-lg">剧本描述</label>
+                    <label for="ScriptsDescription" class="p-d-block text-lg">剧本描述（必填）</label>
                     <input pInputText type="text" class="w-3/5" [(ngModel)]="ScriptsDescription">
                 </div>
                 <div class="flex gap-2 flex-col">
