@@ -42,6 +42,7 @@ import { AppLayoutForHelp } from './app/layout/component/portal/help/app.layout.
 import { HelpIndex } from './app/pages/help/helpIndex';
 import { CopyrightPageInHelp } from './app/pages/help/copyrightPageInHelp';
 import { AddInspiration } from './app/pages/dashboard/addInspiration';
+import { ViewScript } from './app/pages/functions/Script/ViewScript';
 
 export const appRoutes: Routes = [
     {
@@ -184,7 +185,7 @@ export const appRoutes: Routes = [
         path: 'functions',
         component: AppLayoutForScript,
         children: [
-            { path: 'viewScript', component: EditScript }
+            { path: 'viewScript', component: ViewScript }
         ]
     },
     { path: '**', redirectTo: '/notfound' }

@@ -292,15 +292,10 @@ def script_team_delete():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
             script_id) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    else:
-        teamId = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
-            teamId) + " and uid = " + str(uid))
     if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
         sql.executeUpdate(
             "update Script set isInTrashBin = 1 where ScriptId = " + str(script_id))
@@ -401,89 +396,275 @@ def add_script_node():
         return jsonify({'status': 'failed', 'message': '您没有权限'})
 
 
-@scriptView.route('/api/scripts/updateScriptContent', methods=['POST'])
+# @scriptView.route('/api/scripts/updateScriptContent', methods=['POST'])
+# def update_Script_Content():
+#     cookies = request.headers.get('Cookies')
+#     data = request.get_json()
+#     scriptId = data.get('scriptId')
+#     ScriptNodeId = data.get('ScriptNodeId')
+#     type = data.get('type')
+#     Content = data.get('Content')
+#     if scriptId is None:
+#         return jsonify({'status': 'failed', 'message': '未指定剧本'})
+#     if ScriptNodeId is None:
+#         return jsonify({'status': 'failed', 'message': '未指定节点'})
+#     if Content is None:
+#         return jsonify({'status': 'failed', 'message': '未指定内容'})
+#     isLogin, uid = verifyUserLogin(cookies)
+#     if not isLogin:
+#         return jsonify({'status': 'failed', 'message': '未登录'})
+#     if type == 'team':
+#         resultSet = sql.executeQuery(
+#             "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+#                 scriptId) + " and uid = " + str(
+#                 uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+#         if len(resultSet) == 0:
+#             return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+#         else:
+#             teamId = resultSet[0][0]
+#         resultSet = sql.executeQuery(
+#             "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
+#                 teamId) + " and uid = " + str(uid))
+#         if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+#             sql.executeUpdate(
+#                 "update Script set ScriptContent = '" + Content + "' where ScriptId = " + str(scriptId))
+#             return jsonify({'status': 'success', 'message': '修改成功'})
+#         else:
+#             return jsonify({'status': 'failed', 'message': '您没有权限'})
+#     elif type == 'personal':
+#         resultSet = sql.executeQuery(
+#             "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
+#         if len(resultSet) == 0:
+#             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+#         sql.executeUpdate(
+#             "update Script set ScriptContent = '" + Content + "' where ScriptId = " + str(
+#                 ScriptNodeId) + " and ScriptId = " + str(scriptId))
+#         return jsonify({'status': 'success', 'message': '修改成功'})
+#     else:
+#         return jsonify({'status': 'failed', 'message': '参数错误'})
+
+
+# @scriptView.route('/api/scripts/getScriptContent', methods=['GET'])
+# def get_Script_Content():
+#     cookies = request.headers.get('Cookies')
+#     scriptId = request.args.get('scriptId')
+#     type = request.args.get('type')
+#     if scriptId is None:
+#         return jsonify({'status': 'failed', 'message': '未指定剧本'})
+#     isLogin, uid = verifyUserLogin(cookies)
+#     if not isLogin:
+#         return jsonify({'status': 'failed', 'message': '未登录'})
+#     if type == 'team':
+#         resultSet = sql.executeQuery(
+#             "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+#                 scriptId) + " and uid = " + str(
+#                 uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+#         if len(resultSet) == 0:
+#             return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+#         else:
+#             teamId = resultSet[0][0]
+#         resultSet = sql.executeQuery(
+#             "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
+#                 teamId) + " and uid = " + str(uid))
+#         if len(resultSet) != 0:
+#             resultSet = sql.executeQuery(
+#                 "select ScriptContent from Script where ScriptId = " + str(scriptId))
+#             return jsonify({'status': 'success', 'data': resultSet[0][0]})
+#         else:
+#             return jsonify({'status': 'failed', 'message': '您没有权限'})
+#     elif type == 'personal':
+#         resultSet = sql.executeQuery(
+#             "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
+#         if len(resultSet) == 0:
+#             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+#         resultSet = sql.executeQuery(
+#             "select ScriptContent from Script where ScriptId = " + str(scriptId))
+#         return jsonify({'status': 'success', 'data': resultSet[0][0]})
+#     else:
+#         return jsonify({'status': 'failed', 'message': '参数错误'})
+
+
+@scriptView.route('/api/script/personal/updateScriptContent', methods=['POST'])
 def update_Script_Content():
     cookies = request.headers.get('Cookies')
     data = request.get_json()
     scriptId = data.get('scriptId')
-    ScriptNodeId = data.get('ScriptNodeId')
-    type = data.get('type')
     Content = data.get('Content')
     if scriptId is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    if ScriptNodeId is None:
-        return jsonify({'status': 'failed', 'message': '未指定节点'})
     if Content is None:
         return jsonify({'status': 'failed', 'message': '未指定内容'})
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    if type == 'team':
-        resultSet = sql.executeQuery(
-            "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
-                scriptId) + " and uid = " + str(
-                uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-        else:
-            teamId = resultSet[0][0]
-        resultSet = sql.executeQuery(
-            "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
-                teamId) + " and uid = " + str(uid))
-        if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
-            sql.executeUpdate(
-                "update Script set ScriptContent = '" + Content + "' where ScriptId = " + str(scriptId))
-            return jsonify({'status': 'success', 'message': '修改成功'})
-        else:
-            return jsonify({'status': 'failed', 'message': '您没有权限'})
-    elif type == 'personal':
-        resultSet = sql.executeQuery(
-            "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    resultSet = sql.executeQuery(
+        "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    sql.executeUpdate(
+        "update Script set ScriptContent = '" + Content + "' where ScriptId = " + str(scriptId))
+    return jsonify({'status': 'success', 'message': '修改成功'})
+
+
+@scriptView.route('/api/script/team/updateScriptContent', methods=['POST'])
+def update_team_Script_Content():
+    cookies = request.headers.get('Cookies')
+    data = request.get_json()
+    scriptId = data.get('scriptId')
+    Content = data.get('Content')
+    if scriptId is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    if Content is None:
+        return jsonify({'status': 'failed', 'message': '未指定内容'})
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+            scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
         sql.executeUpdate(
-            "update Script set ScriptContent = '" + Content + "' where ScriptId = " + str(
-                ScriptNodeId) + " and ScriptId = " + str(scriptId))
+            "update Script set ScriptContent = '" + Content + "' where ScriptId = " + str(scriptId))
         return jsonify({'status': 'success', 'message': '修改成功'})
     else:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
 
 
-@scriptView.route('/api/scripts/getScriptContent', methods=['GET'])
+@scriptView.route('/api/script/personal/getScriptContent', methods=['GET'])
 def get_Script_Content():
     cookies = request.headers.get('Cookies')
     scriptId = request.args.get('scriptId')
-    type = request.args.get('type')
     if scriptId is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    if type == 'team':
-        resultSet = sql.executeQuery(
-            "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
-                scriptId) + " and uid = " + str(
-                uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-        else:
-            teamId = resultSet[0][0]
-        resultSet = sql.executeQuery(
-            "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
-                teamId) + " and uid = " + str(uid))
-        if len(resultSet) != 0:
-            resultSet = sql.executeQuery(
-                "select ScriptContent from Script where ScriptId = " + str(scriptId))
-            return jsonify({'status': 'success', 'data': resultSet[0][0]})
-        else:
-            return jsonify({'status': 'failed', 'message': '您没有权限'})
-    elif type == 'personal':
-        resultSet = sql.executeQuery(
-            "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-        resultSet = sql.executeQuery(
-            "select ScriptContent from Script where ScriptId = " + str(scriptId))
-        return jsonify({'status': 'success', 'data': resultSet[0][0]})
-    else:
+    resultSet = sql.executeQuery(
+        "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    resultSet = sql.executeQuery(
+        "select ScriptContent from Script where ScriptId = " + str(scriptId))
+    return jsonify({'status': 'success', 'data': resultSet[0][0]})
+
+
+@scriptView.route('/api/script/team/getScriptContent', methods=['GET'])
+def get_team_Script_Content():
+    cookies = request.headers.get('Cookies')
+    scriptId = request.args.get('scriptId')
+    if scriptId is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+            scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    resultSet = sql.executeQuery(
+        "select ScriptContent from Script where ScriptId = " + str(scriptId))
+    return jsonify({'status': 'success', 'data': resultSet[0][0]})
+
+
+@scriptView.route('/api/script/personal/getScriptInfo', methods=['GET'])
+def get_Script_Info():
+    cookies = request.headers.get('Cookies')
+    scriptId = request.args.get('scriptId')
+    if scriptId is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    resultSet = sql.executeQuery(
+        "select ScriptName, ScriptDescription, cover, isFinished, isPublic, isInTrashBin from Script where ScriptId = " + str(
+            scriptId))
+    return jsonify({'status': 'success', 'data': {'ScriptName': resultSet[0][0], 'ScriptDescription': resultSet[0][1],
+                                                  'coverUrl': resultSet[0][2], 'isFinished': resultSet[0][3],
+                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5]}})
+
+
+@scriptView.route('/api/script/team/getScriptInfo', methods=['GET'])
+def get_team_Script_Info():
+    cookies = request.headers.get('Cookies')
+    scriptId = request.args.get('scriptId')
+    if scriptId is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+            scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    resultSet = sql.executeQuery(
+        "select ScriptName, ScriptDescription, cover, isFinished, isPublic, isInTrashBin from Script where ScriptId = " + str(
+            scriptId))
+    return jsonify({'status': 'success', 'data': {'ScriptName': resultSet[0][0], 'ScriptDescription': resultSet[0][1],
+                                                  'coverUrl': resultSet[0][2], 'isFinished': resultSet[0][3],
+                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5]}})
+
+
+@scriptView.route('/api/script/personal/updateScriptInfo', methods=['POST'])
+def update_Script_Info():
+    cookies = request.headers.get('Cookies')
+    data = request.get_json()
+    scriptId = data.get('scriptId')
+    ScriptName = data.get('ScriptName')
+    ScriptDescription = data.get('ScriptDescription')
+    cover = data.get('cover')
+    isFinished = data.get('isFinished')
+    isPublic = data.get('isPublic')
+    if scriptId is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    if ScriptName is None or ScriptDescription is None or cover is None or isFinished is None or isPublic is None:
         return jsonify({'status': 'failed', 'message': '参数错误'})
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from script_personal where ScriptId = " + str(scriptId) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    sql.executeUpdate(
+        "update Script set ScriptName = '" + ScriptName + "', ScriptDescription = '" + ScriptDescription + "', cover = '" + cover + "', isFinished = " + str(
+            isFinished) + ", isPublic = " + str(isPublic) + " where ScriptId = " + str(scriptId))
+    return jsonify({'status': 'success', 'message': '修改成功'})
+
+
+@scriptView.route('/api/script/team/updateScriptInfo', methods=['POST'])
+def update_team_Script_Info():
+    cookies = request.headers.get('Cookies')
+    data = request.get_json()
+    scriptId = data.get('scriptId')
+    ScriptName = data.get('ScriptName')
+    ScriptDescription = data.get('ScriptDescription')
+    cover = data.get('cover')
+    isFinished = data.get('isFinished')
+    isPublic = data.get('isPublic')
+    if scriptId is None:
+        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    if ScriptName is None or ScriptDescription is None or cover is None or isFinished is None or isPublic is None:
+        return jsonify({'status': 'failed', 'message': '参数错误'})
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+            scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        sql.executeUpdate(
+            "update Script set ScriptName = '" + ScriptName + "', ScriptDescription = '" + ScriptDescription + "', cover = '" + cover + "', isFinished = " + str(
+                isFinished) + ", isPublic = " + str(isPublic) + " where ScriptId = " + str(scriptId))
+        return jsonify({'status': 'success', 'message': '修改成功'})
+    else:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})

@@ -6,17 +6,14 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
 import { Toolbar } from 'primeng/toolbar';
 import { Dialog } from 'primeng/dialog';
-import { InputIcon } from 'primeng/inputicon';
-import { IconField } from 'primeng/iconfield';
 import { Script } from '../../service/script.service';
-import { NgClass, NgForOf, NgIf } from '@angular/common';
-import { InputText } from 'primeng/inputtext';
+import { NgIf } from '@angular/common';
 import { DataViewModule } from 'primeng/dataview';
-import { SelectButton } from 'primeng/selectbutton';
-import { Tag } from 'primeng/tag';
 import { FormsModule } from '@angular/forms';
-import { Step, StepList, Stepper } from 'primeng/stepper';
 import { Textarea } from 'primeng/textarea';
+import { InputText } from 'primeng/inputtext';
+import { InputTextarea } from 'primeng/inputtextarea';
+import { Select } from 'primeng/select';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -27,20 +24,13 @@ import { Textarea } from 'primeng/textarea';
         Button,
         Toolbar,
         Dialog,
-        InputIcon,
-        IconField,
         NgIf,
-        InputText,
-        NgForOf,
-        SelectButton,
-        Tag,
         FormsModule,
-        NgClass,
         DataViewModule,
-        Step,
-        StepList,
-        Stepper,
-        Textarea
+        Textarea,
+        InputText,
+        InputTextarea,
+        Select
     ],
     template: `
         <p-toast />
@@ -49,45 +39,71 @@ import { Textarea } from 'primeng/textarea';
                   [modal]="true">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
-                <span>是否确定删除分镜表？</span>
+                <span>是否确定删除剧本？</span>
             </div>
             <ng-template #footer>
-                <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
-                <p-button label="Yes" icon="pi pi-check" (click)="deleteTheScript()" severity="danger" outlined
+                <p-button label="不！" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
+                <p-button label="没错！" icon="pi pi-check" (click)="deleteTheScript()" severity="danger" outlined
                           autofocus />
             </ng-template>
+        </p-dialog>
+
+        <p-dialog header="剧本信息" [(visible)]="showScriptInfoWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '50%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>剧本名称</span>
+                    <input pInputText type="text" [(ngModel)]="Script.ScriptName" placeholder="剧本名称"
+                           style="width: 32rem;">
+                    <span>剧本描述</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="Script.ScriptDescription" placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>封面图片url</span>
+                    <input pInputText type="text" [(ngModel)]="Script.coverUrl" placeholder="封面图片url"
+                           style="width: 32rem;">
+                    <span>是否完成</span>
+                    <p-select [(ngModel)]="tempIsScriptFinished" [options]="finishedOptions"
+                              optionLabel="status"
+                              placeholder="{{ Script.isFinished? '是': '否' }}"
+                              [style]="{width: '32rem'}" />
+                    <span>是否公开</span>
+                    <p-select [(ngModel)]="tempIsScriptPublic" [options]="publicOptions"
+                              optionLabel="status"
+                              placeholder="{{ Script.isPublic? '是': '否' }}" [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="saveScriptInfo()"></p-button>
+                    </div>
+                </div>
+            </div>
         </p-dialog>
 
         <div class="card flex flex-col gap-4">
             <p-toolbar>
                 <ng-template #start>
-                    <p-button icon="pi pi-fw pi-list" class="mr-2" severity="secondary" text
+                    <p-button icon="pi pi-fw pi-arrow-left" class="mr-2" severity="secondary" text
                               (click)="goBack()"
-                              title="返回到剧本列表" />
+                              title="返回上一个页面" />
                     <p-button icon="pi pi-fw pi-home" class="mr-2" severity="secondary" text
-                              [routerLink]="['/dashboard']"
+                              (click)="gotoUserPanel()"
                               title="返回到用户面板" />
                 </ng-template>
 
                 <ng-template #center>
-                    <p-iconfield>
-                        <p-inputicon>
-                            <i class="pi pi-search"></i>
-                        </p-inputicon>
-                        <input pInputText placeholder="Search" (input)="filterScripts($event)" />
-                    </p-iconfield>
+                    <span class="text-base mr-2">编辑剧本：{{ Script.ScriptName }}</span>
                 </ng-template>
 
                 <ng-template #end>
                     <p-button icon="pi pi-info" class="mr-2" severity="secondary" text
-                              (click)="showScriptWindow = true; initEditScriptInfoWindow();"
+                              (click)="initEditScriptInfoWindow();"
                               title="剧本表信息" />
                     <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
                               (click)="displayRemoveScriptConfirmationWindow = true"
                               *ngIf="!Script.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
-                              [routerLink]="['/functions/ViewScript']" [queryParams]="{ id: ScriptId }" />
-                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" />
+                              [routerLink]="['/functions/viewScript']"
+                              [queryParams]="{ ScriptId: ScriptId, type: ScriptType }" />
+                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
+                              (click)="saveScript()" />
                 </ng-template>
             </p-toolbar>
             <div style="height: 0.1em"></div>
@@ -98,8 +114,8 @@ import { Textarea } from 'primeng/textarea';
     providers: [MessageService]
 })
 export class EditScript implements OnInit {
-    protected ScriptId: any;
-    private type: any;
+    ScriptId: any;
+    ScriptType: any;
     displayRemoveScriptConfirmationWindow: boolean = false;
     showScriptWindow: boolean;
     Script: Script = {
@@ -112,6 +128,11 @@ export class EditScript implements OnInit {
         isPublic: false,
         ScriptContent: ''
     };
+    showScriptInfoWindow: boolean = false;
+    tempIsScriptFinished: { status: string; value: number; } = { status: '', value: 0 };
+    tempIsScriptPublic: { status: string; value: number; } = { status: '', value: 0 };
+    finishedOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
+    publicOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -135,31 +156,268 @@ export class EditScript implements OnInit {
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
             this.ScriptId = params['ScriptId'];
-            this.type = params['type'];         // 个人故事线或者团队故事线
+            this.ScriptType = params['type'];         // 个人剧本或者团队剧本
         });
+
+        this.loadScript();
+        this.loadScriptInfo();
+
+        // 定时保存（三十秒一次）
+        setInterval(() => {
+            this.saveScript(false);
+            console.log('自动保存');
+        }, 30000);
     }
 
     closeConfirmation() {
-
-    }
-
-    initAddScriptNodeWindow() {
-
+        this.displayRemoveScriptConfirmationWindow = false;
     }
 
     deleteTheScript() {
-
-    }
-
-    filterScripts($event: Event) {
-
+        if (this.ScriptType === 'personal') {
+            fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('删除成功', '剧本已成功删除');
+                    this.displayRemoveScriptConfirmationWindow = false;
+                    window.location.href = '/dashboard/ScriptList';
+                } else {
+                    this.showErrorViaToast('删除失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('删除失败', '剧本删除失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    ScriptId: this.ScriptId
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('删除成功', '剧本已成功删除');
+                    this.displayRemoveScriptConfirmationWindow = false;
+                    window.location.href = '/dashboard/ScriptList';
+                } else {
+                    this.showErrorViaToast('删除失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('删除失败', '剧本删除失败');
+            });
+        }
     }
 
     initEditScriptInfoWindow() {
-
+        this.showScriptInfoWindow = true;
+        this.loadScriptInfo();
     }
 
     goBack() {
+        this.saveScript();
         window.history.back();
+    }
+
+    saveScript(isShowToast: boolean = true) {
+        if (this.ScriptType === 'personal') {
+            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptContent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    Content: this.Script.ScriptContent
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    if (isShowToast) {
+                        this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
+                    }
+                } else {
+                    this.showErrorViaToast('保存失败', '剧本内容保存失败');
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本内容保存失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch('http://127.0.0.1:5000/api/script/team/updateScriptContent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    Content: this.Script.ScriptContent
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
+                } else {
+                    this.showErrorViaToast('保存失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本内容保存失败');
+            });
+        }
+    }
+
+    loadScript() {
+        if (this.ScriptType === 'personal') {
+            fetch('http://127.0.0.1:5000/api/script/personal/getScriptContent?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.Script.ScriptContent = data.data;
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本内容加载失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch('http://127.0.0.1:5000/api/script/team/getScriptContent?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.Script.ScriptContent = data.data;
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本内容加载失败');
+            });
+        }
+    }
+
+    gotoUserPanel() {
+        this.saveScript();
+        window.location.href = '/dashboard';
+    }
+
+    saveScriptInfo() {
+        if (this.ScriptType === 'personal') {
+            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptInfo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    ScriptName: this.Script.ScriptName,
+                    ScriptDescription: this.Script.ScriptDescription,
+                    cover: this.Script.coverUrl,
+                    isFinished: this.tempIsScriptFinished.value,
+                    isPublic: this.tempIsScriptPublic.value
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('保存成功', '剧本信息已成功保存');
+                    this.showScriptInfoWindow = false;
+                } else {
+                    this.showErrorViaToast('保存失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本信息保存失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch('http://127.0.0.1:5000/api/script/team/updateScriptInfo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    ScriptName: this.Script.ScriptName,
+                    ScriptDescription: this.Script.ScriptDescription,
+                    cover: this.Script.coverUrl,
+                    isFinished: this.tempIsScriptFinished.value,
+                    isPublic: this.tempIsScriptPublic.value
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('保存成功', '剧本信息已成功保存');
+                    this.showScriptInfoWindow = false;
+                } else {
+                    this.showErrorViaToast('保存失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本信息保存失败');
+            });
+        }
+    }
+
+    loadScriptInfo() {
+        if (this.ScriptType === 'personal') {
+            fetch('http://127.0.0.1:5000/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.Script.ScriptName = data.data.ScriptName;
+                    this.Script.ScriptDescription = data.data.ScriptDescription;
+                    this.Script.coverUrl = data.data.coverUrl;
+                    this.Script.isFinished = data.data.isFinished;
+                    this.Script.isPublic = data.data.isPublic;
+                    this.Script.isInTrashBin = data.data.isInTrashBin;
+                    console.log(this.Script);
+                    this.tempIsScriptFinished = this.finishedOptions[Number(this.Script.isFinished)];
+                    this.tempIsScriptPublic = this.publicOptions[Number(this.Script.isPublic)];
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本信息加载失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch('http://127.0.0.1:5000/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.Script.ScriptName = data.data.ScriptName;
+                    this.Script.ScriptDescription = data.data.ScriptDescription;
+                    this.Script.coverUrl = data.data.coverUrl;
+                    this.Script.isFinished = data.data.isFinished;
+                    this.Script.isPublic = data.data.isPublic;
+                    this.Script.isInTrashBin = data.data.isInTrashBin;
+                    this.tempIsScriptFinished = this.finishedOptions[Number(this.Script.isFinished)];
+                    this.tempIsScriptPublic = this.publicOptions[Number(this.Script.isPublic)];
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本信息加载失败');
+            });
+        }
     }
 }

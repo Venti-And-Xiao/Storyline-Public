@@ -79,6 +79,7 @@ import { Storyline } from '../../service/Storyline.service';
                 </div>
             </div>
         </p-dialog>
+
         <p-dialog header="导出故事线" [(visible)]="showExportWindow" modal="modal" [responsive]="true"
                   [style]="{width: '25em', height: '16em'}">
             <div class="flex gap-4">

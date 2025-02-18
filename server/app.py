@@ -49,6 +49,13 @@ app.register_blueprint(scriptView)
 
 CORS(app, supports_credentials=True)
 
+config = {
+    "CACHE_TYPE": "SimpleCache",
+    "CACHE_DEFAULT_TIMEOUT": 300
+}
+
+app.config.from_mapping(config)
+
 cache = Cache(app)
 
 
