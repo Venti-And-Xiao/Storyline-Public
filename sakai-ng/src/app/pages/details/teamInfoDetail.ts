@@ -1771,6 +1771,8 @@ export class teamInfoDetail implements OnInit {
             this.loadScriptsStatusDoing();
         } else if ($event.value === 'done') {
             this.loadScriptsStatusDone();
+        } else if ($event.value === 'trash') {
+            this.loadScriptsStatusTrash();
         }
     }
 
@@ -1781,6 +1783,8 @@ export class teamInfoDetail implements OnInit {
             this.loadStoryboardsStatusDoing();
         } else if ($event.value === 'done') {
             this.loadStoryboardsStatusDone();
+        } else if ($event.value === 'trash') {
+            this.loadStoryboardsStatusTrash();
         }
     }
 
@@ -1791,6 +1795,8 @@ export class teamInfoDetail implements OnInit {
             this.loadStorylinesStatusDoing();
         } else if ($event.value === 'done') {
             this.loadStorylinesStatusDone();
+        } else if ($event.value === 'trash') {
+            this.loadStorylinesStatusTrash();
         }
     }
 
@@ -1821,6 +1827,63 @@ export class teamInfoDetail implements OnInit {
         }).catch(error => {
             this.showErrorViaToast('失败', error);
             this.showUserWindow = false;
+        });
+    }
+
+    loadScriptsStatusTrash() {
+        fetch('http://127.0.0.1:5000/api/scripts/list/team/trash?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.scripts = data.data;
+                this.originalScripts = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    loadStorylinesStatusTrash() {
+        fetch('http://127.0.0.1:5000/api/storyline/list/trash?teamId=' + this.teamId + '&type=team', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storylines = data.data;
+                this.originalStorylines = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
+        });
+    }
+
+    private loadStoryboardsStatusTrash() {
+        fetch('http://127.0.0.1:5000/api/storyboard/list/trash?teamId=' + this.teamId + '&type=team', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storyboards = data.data;
+                this.originalStoryboards = data.data;
+            } else {
+                this.showWarnViaToast('警告', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('失败', error);
         });
     }
 }

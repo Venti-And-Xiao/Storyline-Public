@@ -198,6 +198,37 @@ def list_script_trash():
     return jsonify({'status': 'success', 'data': res})
 
 
+@scriptView.route('/api/scripts/list/team/trash', methods=['GET'])
+def list_team_script_trash():
+    cookies = request.headers.get('Cookies')
+    teamId = request.args.get('teamId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+    resultSet = sql.executeQuery(
+        "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team' "
+        "from script_team, Script, teams "
+        "where script_team.ScriptId   = Script.ScriptId "
+        "and script_team.teamId = teams.teamId "
+        "and script_team.teamId = " + str(teamId) + " and isInTrashBin = 1"
+    )
+    res = []
+    for i in resultSet:
+        res.append({
+            'id': i[0],
+            'name': i[1],
+            'description': i[2],
+            'image': i[3],
+            'owner': i[4],
+            'type': i[5]
+        })
+    return jsonify({'status': 'success', 'data': res})
+
+
 @scriptView.route('/api/scripts/user/create', methods=['POST'])
 def create_personal_script():
     cookies = request.headers.get('Cookies')

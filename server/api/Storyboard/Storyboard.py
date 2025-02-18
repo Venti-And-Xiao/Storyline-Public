@@ -172,6 +172,14 @@ def list_storyboard_trash():
             "and storyboard_team.teamId in ("
             "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 1"
         )
+    elif type == 'team' and teamId is not None:
+        resultSet = sql.executeQuery(
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName "
+            "from storyboard_team, storyboard, teams "
+            "where storyboard_team.storyboardId = storyboard.storyboardId "
+            "and storyboard_team.teamId = teams.teamId "
+            "and storyboard_team.teamId = " + str(teamId) + " and isInTrashBin = 1"
+        )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
     res = []
@@ -259,6 +267,11 @@ def storyboard_user_delete():
     sql.executeUpdate(
         "update storyboard set isInTrashBin = 1 where StoryboardId = " + str(storyboard_id))
     return jsonify({'status': 'success'})
+
+
+@storyboardView.route('/api/storyboard/team/delete', methods=['POST'])
+def storyboard_team_delete():
+
 
 
 @storyboardView.route('/api/storyboard/user/restore', methods=['POST'])
