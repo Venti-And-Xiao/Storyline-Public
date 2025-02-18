@@ -286,7 +286,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storylineCountDoing'] * 100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-orange-500 ml-4 font-medium">{{ data['storylineCountDoing'] * 100 / data['storylineCountAll'] }}
+                                                class="text-orange-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['storylineCountDoing'] * 100 / data['storylineCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -313,7 +313,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storylineCountDone']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">{{ data['storylineCountDone'] * 100 / data['storylineCountAll'] }}
+                                                class="text-cyan-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['storylineCountDone'] * 100 / data['storylineCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -340,7 +340,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storylineCountTrash']*100/data['storylineCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">{{ data['storylineCountTrash'] * 100 / data['storylineCountAll'] }}
+                                                class="text-cyan-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['storylineCountTrash'] * 100 / data['storylineCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -373,7 +373,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storyboardCountDoing']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-orange-500 ml-4 font-medium">{{ data['storyboardCountDoing'] * 100 / data['storyboardCountAll'] }}
+                                                class="text-orange-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['storyboardCountDoing'] * 100 / data['storyboardCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -400,7 +400,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storyboardCountDone']/data['storyboardCountAll']*100+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">{{ data['storyboardCountDone'] * 100 / data['storyboardCountAll'] }}
+                                                class="text-cyan-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['storyboardCountDone'] * 100 / data['storyboardCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -427,7 +427,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['storyboardCountTrash']*100/data['storyboardCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">{{ data['storyboardCountTrash'] * 100 / data['storyboardCountAll'] }}
+                                                class="text-cyan-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['storyboardCountTrash'] * 100 / data['storyboardCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -460,7 +460,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['scriptCountDoing']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-orange-500 ml-4 font-medium">{{ data['scriptCountDoing'] * 100 / data['scriptCountAll'] }}
+                                                class="text-orange-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['scriptCountDoing'] * 100 / data['scriptCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 flex items-center"
@@ -487,7 +487,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['scriptCountDone']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">{{ data['scriptCountDone'] * 100 / data['scriptCountAll'] }}
+                                                class="text-cyan-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['scriptCountDone'] * 100 / data['scriptCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -514,7 +514,7 @@ import { User } from '../service/user.service';
                                                      [style]="{ 'width': data['scriptCountTrash']*100/data['scriptCountAll']+'%' }"></div>
                                             </div>
                                             <span
-                                                class="text-cyan-500 ml-4 font-medium">{{ data['scriptCountTrash'] * 100 / data['scriptCountAll'] }}
+                                                class="text-cyan-500 ml-4 font-medium">{{ roundToOneDecimalPlace(data['scriptCountTrash'] * 100 / data['scriptCountAll']) }}
                                                 %</span>
                                         </div>
                                         <div class="mt-2 md:mt-0 ml-0 md:ml-20 flex items-center"
@@ -800,12 +800,12 @@ import { User } from '../service/user.service';
                                                             <!-- todo: 修改剧本编辑页面的路由 -->
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
-                                                                      [routerLink]="['/functions/editStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                                      [routerLink]="['/functions/editScript']"
+                                                                      [queryParams]="{ScriptId: item.id, type: 'team'}"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                                      [queryParams]="{id: item.id}"></p-button>
+                                                                      [routerLink]="['/functions/viewScript']"
+                                                                      [queryParams]="{ScriptId: item.id, type: 'team'}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                                       severity="warn"></p-button>
                                                         </div>
@@ -1647,6 +1647,10 @@ export class teamInfoDetail implements OnInit {
 
     onRoleChange($event: Event) {
         this.memberDescription = this.mpMemberPermissionToDescription.get(($event.target as HTMLInputElement).value);
+    }
+
+    roundToOneDecimalPlace(value: number): string {
+        return value.toFixed(1);
     }
 
     addStorylineProcess() {

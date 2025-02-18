@@ -892,50 +892,48 @@ def countAllThings():
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
         "select count(storyboard.storyboardId) from storyboard, storyboard_personal where storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = " + str(
-            uid))
+            uid) + " and storyboard.isInTrashBin = 0")
     storyboardCountAll = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(storyboard.storyboardId) from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid))
+            uid) + " and storyboard.isInTrashBin = 0")
     storyboardCountAll += resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(storyboard.storyboardId) from storyboard, storyboard_personal where storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = " + str(
-            uid) + " and storyboard.isFinished = 0")
+            uid) + " and storyboard.isFinished = 0 and storyboard.isInTrashBin = 0")
     storyboardCountUnfinished = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = Script.ScriptId and script_personal.uid = " + str(
-            uid))
+            uid) + " and Script.isInTrashBin = 0")
     scriptCountAll = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid))
+            uid) + " and Script.isInTrashBin = 0")
     scriptCountAll += resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = Script.ScriptId and script_personal.uid = " + str(
-            uid) + " and Script.isFinished = 0")
+            uid) + " and Script.isFinished = 0 and Script.isInTrashBin = 0")
     scriptCountUnfinished = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and Script.isFinished = 0")
+            uid) + " and Script.isFinished = 0 and Script.isInTrashBin = 0")
     scriptCountUnfinished += resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Storyline.storylineId) from Storyline, Storyline_personal where Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = " + str(
-            uid))
+            uid) + " and Storyline.isInTrashBin = 0")
     storylineCountAll = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid))
+            uid) + " and Storyline.isInTrashBin = 0")
     storylineCountAll += resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Storyline.storylineId) from Storyline, Storyline_personal where Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = " + str(
-            uid) + " and Storyline.isFinished = 0")
+            uid) + " and Storyline.isFinished = 0 and Storyline.isInTrashBin = 0")
     storylineCountUnfinished = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and Storyline.isFinished = 0")
+            uid) + " and Storyline.isFinished = 0 and Storyline.isInTrashBin = 0")
     storylineCountUnfinished += resultSet[0][0]
-    print(storyboardCountAll, storyboardCountUnfinished, scriptCountAll, scriptCountUnfinished, storylineCountAll,
-          storylineCountUnfinished)
     if storyboardCountUnfinished is None:
         storyboardCountUnfinished = 0
     if scriptCountUnfinished is None:
