@@ -51,7 +51,7 @@ export class AppMenu {
                     {
                         label: '首页',
                         items: [
-                            { label: '面板', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
+                            { label: '留白', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
                             { label: '搜索', icon: 'pi pi-fw pi-search', routerLink: ['/dashboard/search'] },
                             { label: '门户', icon: 'pi pi-fw pi-arrow-left', routerLink: ['/portal'] },
                             {
@@ -66,7 +66,11 @@ export class AppMenu {
                         label: '灵感',
                         items: [
                             { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
-                            { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/dashboard/WatchInspiration'] },
+                            {
+                                label: '查看灵感',
+                                icon: 'pi pi-fw pi-book',
+                                routerLink: ['/dashboard/WatchInspiration']
+                            }
                         ]
                     },
                     {
@@ -154,7 +158,7 @@ export class AppMenu {
                     {
                         label: '首页',
                         items: [
-                            { label: '面板', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
+                            { label: '留白', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
                             { label: '搜索', icon: 'pi pi-fw pi-search', routerLink: ['/dashboard/search'] },
                             { label: '门户', icon: 'pi pi-fw pi-arrow-left', routerLink: ['/portal'] },
                             {
@@ -169,7 +173,11 @@ export class AppMenu {
                         label: '灵感',
                         items: [
                             { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
-                            { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/dashboard/WatchInspiration'] },
+                            {
+                                label: '查看灵感',
+                                icon: 'pi pi-fw pi-book',
+                                routerLink: ['/dashboard/WatchInspiration']
+                            }
                         ]
                     },
                     {
@@ -251,7 +259,7 @@ export class AppMenu {
                     {
                         label: '首页',
                         items: [
-                            { label: '面板', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
+                            { label: '留白', icon: 'pi pi-fw pi-home', routerLink: ['/dashboard'] },
                             { label: '搜索', icon: 'pi pi-fw pi-search', routerLink: ['/dashboard/search'] },
                             { label: '门户', icon: 'pi pi-fw pi-arrow-left', routerLink: ['/portal'] },
                             {
@@ -266,7 +274,11 @@ export class AppMenu {
                         label: '灵感',
                         items: [
                             { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
-                            { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/dashboard/WatchInspiration'] },
+                            {
+                                label: '查看灵感',
+                                icon: 'pi pi-fw pi-book',
+                                routerLink: ['/dashboard/WatchInspiration']
+                            }
                         ]
                     },
                     {
@@ -365,7 +377,11 @@ export class AppMenu {
                         label: '灵感',
                         items: [
                             { label: '添加一个新的灵感', icon: 'pi pi-fw pi-pen-to-square' },
-                            { label: '查看灵感', icon: 'pi pi-fw pi-book', routerLink: ['/dashboard/WatchInspiration'] },
+                            {
+                                label: '查看灵感',
+                                icon: 'pi pi-fw pi-book',
+                                routerLink: ['/dashboard/WatchInspiration']
+                            }
                         ]
                     },
                     {

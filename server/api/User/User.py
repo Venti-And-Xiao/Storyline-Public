@@ -27,6 +27,18 @@ if mail_host and mail_user and mail_pass:
     smtpObj.login(mail_user, mail_pass)
 
 
+def verifyUserLogin(cookies):
+    if cookies is None or len(cookies) == 0:
+        return False, None
+    token = dict([i.split('=') for i in cookies.split('; ')])['token']
+    resultSet = sql.executeQuery(
+        "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) > 0:
+        return True, resultSet[0][0]
+    else:
+        return False, None
+
+
 def calculate_md5(input_string):
     # Create a md5 hash object
     md5_hash = hashlib.md5()
@@ -870,3 +882,67 @@ def user_change_username():
                 else:
                     return jsonify({'status': 'failed', 'message': '用户名未改变'})
     return jsonify({'status': 'failed', 'message': '未登录'})
+
+
+@user.route('/api/user/countAllThings', methods=['GET'])
+def countAllThings():
+    Cookies = request.headers.get('Cookies')
+    isLogin, uid = verifyUserLogin(Cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = " + str(
+            uid))
+    storyboardCountAll = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(storyboard.storyboardId) from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+            uid))
+    storyboardCountAll += resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = " + str(
+            uid) + " and storyboard.isFinished = 0")
+    storyboardCountUnfinished = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = Script.ScriptId and script_personal.uid = " + str(
+            uid))
+    scriptCountAll = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+            uid))
+    scriptCountAll += resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = Script.ScriptId and script_personal.uid = " + str(
+            uid) + " and Script.isFinished = 0")
+    scriptCountUnfinished = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+            uid) + " and Script.isFinished = 0")
+    scriptCountUnfinished += resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Storyline.storylineId) from Storyline, Storyline_personal where Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = " + str(
+            uid))
+    storylineCountAll = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+            uid))
+    storylineCountAll += resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Storyline.storylineId) from Storyline, Storyline_personal where Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = " + str(
+            uid) + " and Storyline.isFinished = 0")
+    storylineCountUnfinished = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+            uid) + " and Storyline.isFinished = 0")
+    storylineCountUnfinished += resultSet[0][0]
+    print(storyboardCountAll, storyboardCountUnfinished, scriptCountAll, scriptCountUnfinished, storylineCountAll,
+          storylineCountUnfinished)
+    if storyboardCountUnfinished is None:
+        storyboardCountUnfinished = 0
+    if scriptCountUnfinished is None:
+        scriptCountUnfinished = 0
+    if storylineCountUnfinished is None:
+        storylineCountUnfinished = 0
+    return jsonify({'status': 'success', 'storyboardCountAll': storyboardCountAll,
+                    'storyboardCountUnfinished': storyboardCountUnfinished, 'scriptCountAll': scriptCountAll,
+                    'scriptCountUnfinished': scriptCountUnfinished, 'storylineCountAll': storylineCountAll,
+                    'storylineCountUnfinished': storylineCountUnfinished})

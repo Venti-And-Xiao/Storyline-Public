@@ -15,7 +15,7 @@ import { LayoutService } from '../../service/layout.service';
             <div class="layout-topbar-logo-container-for-portal">
                 <a class="layout-topbar-logo" routerLink="/portal" style="height: 4rem;">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
-                         viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet">
+                         viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
                         <g transform="translate(-172.458441,738.828027) scale(0.100000,-0.100000)"
                            fill="var(&#45;&#45;primary-color)" stroke="none">

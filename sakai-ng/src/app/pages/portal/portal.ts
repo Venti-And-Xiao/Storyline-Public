@@ -1,22 +1,117 @@
 import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'app-portal',
     standalone: true,
+    imports: [CommonModule],
     template: `
-        <div class="card">
-            <div class="font-semibold text-xl mb-4">Empty Page</div>
-            <p>Use this page to start from scratch and place your custom content.</p>
-        </div>`
+        <div class="grid grid-cols-12 gap-8">
+            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
+                <div class="card mb-0">
+                    <div class="flex justify-between mb-4">
+                        <div>
+                            <span class="block text-muted-color font-medium mb-4">剧组</span>
+                            <div class="text-surface-900 dark:text-surface-0 font-medium text-xl">152</div>
+                        </div>
+                        <div class="flex items-center justify-center bg-blue-100 dark:bg-blue-400/10 rounded-border"
+                             style="width: 2.5rem; height: 2.5rem">
+                            <i class="pi pi-users text-blue-500 !text-xl"></i>
+                        </div>
+                    </div>
+                    <span class="text-muted-color">还有</span>
+                    <span class="text-primary font-medium">24 </span>
+                    <span class="text-muted-color">个剧组由你创建</span>
+                </div>
+            </div>
+            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
+                <div class="card mb-0">
+                    <div class="flex justify-between mb-4">
+                        <div>
+                            <span class="block text-muted-color font-medium mb-4">剧本</span>
+                            <div class="text-surface-900 dark:text-surface-0 font-medium text-xl">{{ scriptCountAll }}
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-center bg-orange-100 dark:bg-orange-400/10 rounded-border"
+                             style="width: 2.5rem; height: 2.5rem">
+                            <i class="pi pi-list text-orange-500 !text-xl"></i>
+                        </div>
+                    </div>
+                    <span class="text-primary font-medium">{{ scriptCountUnfinished }}</span>
+                    <span class="text-muted-color">份剧本待完成</span>
+                </div>
+            </div>
+            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
+                <div class="card mb-0">
+                    <div class="flex justify-between mb-4">
+                        <div>
+                            <span class="block text-muted-color font-medium mb-4">分镜表</span>
+                            <div
+                                class="text-surface-900 dark:text-surface-0 font-medium text-xl">{{ storyboardCountAll }}
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-center bg-cyan-100 dark:bg-cyan-400/10 rounded-border"
+                             style="width: 2.5rem; height: 2.5rem">
+                            <i class="pi pi-table text-cyan-500 !text-xl"></i>
+                        </div>
+                    </div>
+                    <span class="text-muted-color">还有</span>
+                    <span class="text-primary font-medium">{{ storyboardCountUnfinished }} </span>
+                    <span class="text-muted-color">份未完成</span>
+                </div>
+            </div>
+            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
+                <div class="card mb-0">
+                    <div class="flex justify-between mb-4">
+                        <div>
+                            <span class="block text-muted-color font-medium mb-4">故事线</span>
+                            <div
+                                class="text-surface-900 dark:text-surface-0 font-medium text-xl">{{ storylineCountAll }}
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-center bg-purple-100 dark:bg-purple-400/10 rounded-border"
+                             style="width: 2.5rem; height: 2.5rem">
+                            <i class="pi pi-fw pi-align-right text-purple-500 !text-xl"></i>
+                        </div>
+                    </div>
+                    <span class="text-muted-color">还有</span>
+                    <span class="text-primary font-medium">{{ storylineCountUnfinished }} </span>
+                    <span class="text-muted-color">未完成</span>
+                </div>
+            </div>
+        </div>
+    `
 })
 export class Portal implements AfterViewInit, OnInit {
+    storyboardCountAll: any;
+    storyboardCountUnfinished: any;
+    scriptCountAll: any;
+    scriptCountUnfinished: any;
+    storylineCountAll: any;
+    storylineCountUnfinished: any;
 
     constructor(private titleService: Title) {
     }
 
     ngOnInit() {
         this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
+        fetch('http://127.0.0.1:5000/api/user/countAllThings', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.storyboardCountAll = data.storyboardCountAll;
+            this.storyboardCountUnfinished = data.storyboardCountUnfinished;
+            this.scriptCountAll = data.scriptCountAll;
+            this.scriptCountUnfinished = data.scriptCountUnfinished;
+            this.storylineCountAll = data.storylineCountAll;
+            this.storylineCountUnfinished = data.storylineCountUnfinished;
+        }).catch(error => {
+            console.error('Error:', error);
+        });
     }
 
     ngAfterViewInit(): void {
