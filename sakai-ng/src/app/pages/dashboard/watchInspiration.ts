@@ -95,6 +95,29 @@ import { MultiSelect } from 'primeng/multiselect';
             </div>
         </p-dialog>
 
+        <p-dialog header="浏览灵感" [(visible)]="displayViewInspirationDialog"
+                  [style]="{ width: '450px', height: '470px' }"
+                  [modal]="true" [resizable]="true">
+            <div class="flex gap-2 flex-col">
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardName" class="p-d-block text-lg">标题</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="editInspirationTopic" disabled>
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardDescription" class="p-d-block text-lg">内容</label>
+                    <textarea pInputText type="text" class="w-3/5" [(ngModel)]="editInspirationContent" disabled
+                              [style]="{ height: '6vw' }"></textarea>
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardTags" class="p-d-block text-lg">标签</label>
+                    <div class="flex gap-2">
+                        <p-tag value="{{ tag.tag }}" class="cursor-pointer"
+                               *ngFor="let tag of editInspirationTags"></p-tag>
+                    </div>
+                </div>
+            </div>
+        </p-dialog>
+
         <div class="card">
             <div class="font-semibold text-xl mb-4">所有灵感</div>
             <div class="flex w-full gap-4 items-center">
@@ -135,7 +158,8 @@ import { MultiSelect } from 'primeng/multiselect';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-eye" styleClass="h-full"
-                                                      severity="info" text outlined></p-button>
+                                                      severity="info" text outlined
+                                                      (click)="initViewInspirationWindow(item)"></p-button>
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                       severity="primary" text outlined
                                                       (click)="initEditInspirationWindow(item)"></p-button>
@@ -178,6 +202,7 @@ export class WatchInspiration implements OnInit {
     InspirationTopic: string = '';
     InspirationContent: string = '';
     displayRemoveInspirationConfirmationWindow: boolean = false;
+    displayViewInspirationDialog: boolean = false;
 
     constructor(private service: MessageService) {
     }
@@ -298,5 +323,14 @@ export class WatchInspiration implements OnInit {
         }).catch((error) => {
             this.showErrorViaToast('删除失败', error);
         });
+    }
+
+    initViewInspirationWindow(item: any) {
+        this.listInspirationType();
+        this.displayViewInspirationDialog = true;
+        this.editInspirationId = item.textid;
+        this.editInspirationTags = item.tags;
+        this.editInspirationTopic = item.topic;
+        this.editInspirationContent = item.content;
     }
 }
