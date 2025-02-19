@@ -43,6 +43,7 @@ import { HelpIndex } from './app/pages/help/helpIndex';
 import { CopyrightPageInHelp } from './app/pages/help/copyrightPageInHelp';
 import { AddInspiration } from './app/pages/dashboard/addInspiration';
 import { ViewScript } from './app/pages/functions/Script/ViewScript';
+import { InspirationType } from './app/pages/dashboard/InspirationType';
 
 export const appRoutes: Routes = [
     {
@@ -56,6 +57,7 @@ export const appRoutes: Routes = [
             { path: 'ScriptList', component: ScriptList },
             { path: 'WatchInspiration', component: WatchInspiration },
             { path: 'AddInspiration', component: AddInspiration },
+            { path: 'InspirationType', component: InspirationType },
             { path: 'ScriptListTrash', component: ScriptListTrash },
             { path: 'StoryboardList', component: StoryboardList },
             { path: 'CopyrightPage', component: CopyrightPage },

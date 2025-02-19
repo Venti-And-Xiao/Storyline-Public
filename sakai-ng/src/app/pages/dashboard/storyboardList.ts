@@ -56,6 +56,7 @@ import { Title } from '@angular/platform-browser';
                           outlined />
             </ng-template>
         </p-dialog>
+
         <div class="card">
             <div class="font-semibold text-xl mb-4">所有分镜表</div>
             <div class="flex w-full gap-4 items-center">
