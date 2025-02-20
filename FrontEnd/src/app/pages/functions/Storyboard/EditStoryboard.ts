@@ -102,9 +102,9 @@ import { Menu } from 'primeng/menu';
                 <p-select [(ngModel)]="ThePrecursorOfNewStoryboardNode" [options]="storyboardNodeList"
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
                           (click)="showStoryboardNodeDescription($event)"></p-select>
-                <span>前一个镜头相关的描述</span>
-                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"
-                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>
+                <!--                <span>前一个镜头相关的描述</span>-->
+                <!--                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"-->
+                <!--                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>-->
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
                               (click)="addStoryboardNode()"></p-button>
@@ -152,9 +152,9 @@ import { Menu } from 'primeng/menu';
                 <p-select [(ngModel)]="ThePrecursorOfNewStoryboardNode1" [options]="storyboardNodeList1"
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
                           (click)="showStoryboardNodeDescription($event)"></p-select>
-                <span>前一个镜头相关的描述</span>
-                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"
-                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>
+                <!--                <span>前一个镜头相关的描述</span>-->
+                <!--                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"-->
+                <!--                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>-->
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
                               (click)="moveTheStoryboardNode()"></p-button>
