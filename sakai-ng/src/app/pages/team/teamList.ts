@@ -147,6 +147,7 @@ export class TeamList implements OnInit {
             this.teamList = data.teamList;
         }).catch((error) => {
             console.error('Error:', error);
+            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
         });
     }
 
@@ -160,6 +161,7 @@ export class TeamList implements OnInit {
         }).then(response => response.json()).then(data => {
             this.teamList = data.teamList;
         }).catch((error) => {
+            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
             console.error('Error:', error);
         });
     }
@@ -174,6 +176,7 @@ export class TeamList implements OnInit {
         }).then(response => response.json()).then(data => {
             this.teamList = data.teamList;
         }).catch((error) => {
+            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
             console.error('Error:', error);
         });
     }
@@ -191,6 +194,7 @@ export class TeamList implements OnInit {
             this.originalTeamList = [...this.teamList];
         }).catch((error) => {
             console.error('Error:', error);
+            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
         });
     }
 
@@ -240,7 +244,11 @@ export class TeamList implements OnInit {
                 this.showAllTeams();
             } else {
                 this.showErrorViaToast('创建失败', '剧组创建失败');
+                console.error('Error:', data.message);
             }
+        }).catch((error) => {
+            this.showErrorViaToast('创建失败', '剧组创建失败');
+            console.error('Error:', error);
         });
     }
 
