@@ -8,7 +8,6 @@ import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
@@ -27,7 +26,6 @@ import { Title } from '@angular/platform-browser';
         IconField,
         InputIcon,
         InputText,
-        Dialog,
         ToastModule
     ],
     template: `

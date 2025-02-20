@@ -1,13 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { Button, ButtonDirective } from 'primeng/button';
-import { IconField } from 'primeng/iconfield';
-import { InputIcon } from 'primeng/inputicon';
+import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { NgForOf, NgIf } from '@angular/common';
+import { NgForOf } from '@angular/common';
 import { TableModule } from 'primeng/table';
-import { Tag } from 'primeng/tag';
-import { Menu } from 'primeng/menu';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
@@ -18,15 +13,8 @@ import { ToastModule } from 'primeng/toast';
     standalone: true,
     imports: [
         Button,
-        ButtonDirective,
-        IconField,
-        InputIcon,
         InputText,
-        NgIf,
         TableModule,
-        Tag,
-        Menu,
-        RouterLink,
         FormsModule,
         Dialog,
         NgForOf,

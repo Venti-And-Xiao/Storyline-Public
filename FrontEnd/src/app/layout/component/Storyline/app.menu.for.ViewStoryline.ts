@@ -4,18 +4,13 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MenuItem, MessageService } from 'primeng/api';
 import { AppMenuitemViewStoryline } from './app.menuitem.for.ViewStoryline';
 import { ToastModule } from 'primeng/toast';
-import { Button } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
-import { InputText } from 'primeng/inputtext';
-import { InputTextarea } from 'primeng/inputtextarea';
-import { Select } from 'primeng/select';
 import { MessageServiceForComponent } from '../../../pages/service/sendMessage';
 
 @Component({
     selector: 'app-Storyline-menu',
     standalone: true,
-    imports: [CommonModule, AppMenuitemViewStoryline, RouterModule, ToastModule, Button, Dialog, FormsModule, InputText, InputTextarea, Select],
+    imports: [CommonModule, AppMenuitemViewStoryline, RouterModule, ToastModule, FormsModule],
     template: `
         <p-toast />
 

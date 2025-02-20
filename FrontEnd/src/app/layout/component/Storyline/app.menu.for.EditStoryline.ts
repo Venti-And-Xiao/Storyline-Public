@@ -3,20 +3,15 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MenuItem, MessageService } from 'primeng/api';
 import { AppMenuitemEditStoryline } from './app.menuitem.for.EditStoryline';
-import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
-import { InputTextarea } from 'primeng/inputtextarea';
-import { Button } from 'primeng/button';
 import { MessageServiceForComponent } from '../../../pages/service/sendMessage';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
 import { Storyline } from '../../../pages/service/Storyline.service';
 import { ToastModule } from 'primeng/toast';
 
 @Component({
     selector: 'app-Storyline-menu',
     standalone: true,
-    imports: [CommonModule, AppMenuitemEditStoryline, RouterModule, Dialog, FormsModule, InputTextarea, Button, InputText, Select, ToastModule],
+    imports: [CommonModule, AppMenuitemEditStoryline, RouterModule, FormsModule, ToastModule],
     template: `
         <p-toast />
 
