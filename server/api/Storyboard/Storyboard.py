@@ -462,7 +462,10 @@ def insert_storyboard_node():
     data = request.get_json()
     cookies = request.headers.get('Cookies')
     storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
-    ShotNumber = int(data.get('ShotNumber'))  # 镜头号（非空）
+    try:
+        ShotNumber = int(data.get('ShotNumber'))  # 镜头号（非空）
+    except Exception as e:
+        return jsonify({'status': 'failed', 'message': '镜头号格式错误'})
     CameraMotion = data.get('CameraMotion')  # 镜头运动（非空）
     Shots = data.get('Shots')  # 镜头景别（非空）
     LengthOfTime = data.get('LengthOfTime')  # 镜头时长（非空）
@@ -947,6 +950,47 @@ def get_storyboard_node_info():
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    resultSet = sql.executeQuery(
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
+        "from storyboardNodes "
+        "where StoryboardId = " + str(storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+    resultSet = resultSet[0]
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
+    res = {
+        'StoryboardNodeId': resultSet[0],
+        'ShotNumber': resultSet[1],
+        'CameraMotion': resultSet[2],
+        'Shots': resultSet[3],
+        'LengthOfTime': resultSet[4],
+        'Music': resultSet[5],
+        'DescriptionOfTheShots': resultSet[6],
+        'HumanAudio': resultSet[7],
+        'VideoUrl': resultSet[8],
+        'precursor': resultSet[9],
+        'successor': resultSet[10]
+    }
+    return jsonify({'status': 'success', 'data': res})
+
+
+@storyboardView.route('/api/storyboard/team/getStoryboardNodeInfo', methods=['GET'])
+def get_storyboard_node_info_team():
+    cookies = request.headers.get('Cookies')
+    storyboard_id = request.args.get('storyboardId')
+    storyboard_node_id = request.args.get('storyboardNodeId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select 1 from storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard_team.storyboardId = " + str(
+            storyboard_id) + " and storyboard_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+            uid))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不是此剧本的成员'})
     resultSet = sql.executeQuery(
         "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
         "from storyboardNodes "
