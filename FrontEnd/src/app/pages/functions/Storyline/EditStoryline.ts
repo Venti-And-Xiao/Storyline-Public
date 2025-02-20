@@ -470,72 +470,84 @@ export class EditStoryline implements OnInit, AfterViewInit {
             items: [{ group: 'top' }, { group: 'right' }, { group: 'bottom' }, { group: 'left' }]
         };
 
-        // 注册不同形状的自定义节点
-        Graph.registerNode('custom-rect', {
-            inherit: 'rect',
-            width: 66,
-            height: 36,
-            attrs: {
-                body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 14, fill: '#262626' }
-            },
-            ports: { ...ports },
-            //支持文字编辑
-            tools: [
-                {
-                    name: 'node-editor',
-                    args: {
-                        attrs: {
-                            backgroundColor: '#EFF4FF'
+        try {
+            // 注册不同形状的自定义节点
+            Graph.registerNode('custom-rect', {
+                inherit: 'rect',
+                width: 66,
+                height: 36,
+                attrs: {
+                    body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
+                    text: { fontSize: 14, fill: '#262626' }
+                },
+                ports: { ...ports },
+                //支持文字编辑
+                tools: [
+                    {
+                        name: 'node-editor',
+                        args: {
+                            attrs: {
+                                backgroundColor: '#EFF4FF'
+                            }
                         }
                     }
-                }
-            ]
-        });
+                ]
+            });
+        } catch (e) {
+            console.log(e);
+        }
 
-        Graph.registerNode('custom-polygon', {
-            inherit: 'polygon',
-            width: 70,
-            height: 60,
-            attrs: {
-                body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 14, fill: '#262626' }
-            },
-            ports: { ...ports },
-            //支持文字编辑
-            tools: [
-                {
-                    name: 'node-editor',
-                    args: {
-                        attrs: {
-                            backgroundColor: '#EFF4FF'
+        try {
+            Graph.registerNode('custom-polygon', {
+                inherit: 'polygon',
+                width: 70,
+                height: 60,
+                attrs: {
+                    body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
+                    text: { fontSize: 14, fill: '#262626' }
+                },
+                ports: { ...ports },
+                //支持文字编辑
+                tools: [
+                    {
+                        name: 'node-editor',
+                        args: {
+                            attrs: {
+                                backgroundColor: '#EFF4FF'
+                            }
                         }
                     }
-                }
-            ]
-        });
+                ]
+            });
+        } catch (e) {
+            console.log(e);
+        }
 
-        Graph.registerNode('custom-circle', {
-            inherit: 'circle',
-            width: 50,
-            height: 50,
-            attrs: {
-                body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
-                text: { fontSize: 14, fill: '#262626' }
-            },
-            ports: { ...ports },
-            //支持文字编辑
-            tools: [
-                {
-                    name: 'node-editor',
-                    args: {
-                        attrs: {
-                            backgroundColor: '#EFF4FF'
+        try {
+            Graph.registerNode('custom-circle', {
+                inherit: 'circle',
+                width: 50,
+                height: 50,
+                attrs: {
+                    body: { strokeWidth: 1, stroke: '#5F95FF', fill: '#EFF4FF' },
+                    text: { fontSize: 14, fill: '#262626' }
+                },
+                ports: { ...ports },
+                //支持文字编辑
+                tools: [
+                    {
+                        name: 'node-editor',
+                        args: {
+                            attrs: {
+                                backgroundColor: '#EFF4FF'
+                            }
                         }
                     }
-                }
-            ]
-        });
+                ]
+            });
+        } catch (e) {
+            console.log(e);
+        }
 
         // 加载图形节点到 stencil
         const r1 = graph.createNode({
