@@ -413,6 +413,11 @@ export class AppMenu {
                                 routerLink: ['/dashboard/AddInspiration']
                             },
                             {
+                                label: '灵感类型',
+                                icon: 'pi pi-fw pi-tag',
+                                routerLink: ['/dashboard/InspirationType']
+                            },
+                            {
                                 label: '查看灵感',
                                 icon: 'pi pi-fw pi-book',
                                 routerLink: ['/dashboard/WatchInspiration']

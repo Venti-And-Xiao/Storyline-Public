@@ -81,7 +81,7 @@ def removeExpiringToken():
         print('delete from permissionGiven where expireTime < ' + curentTime.strftime('%Y-%m-%d'))
         print('delete from recoverCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         print('delete from verifyCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
-        time.sleep(60)
+        time.sleep(600)
 
 
 if __name__ == '__main__':

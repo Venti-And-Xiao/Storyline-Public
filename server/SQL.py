@@ -1,4 +1,3 @@
-import os
 import pymysql
 from dbutils.pooled_db import PooledDB
 
@@ -58,19 +57,4 @@ class DatabasePool:
             self.pool = None
 
 
-if __name__ == '__main__':
-    db_config = {
-        'host': '127.0.0.1',
-        'port': 3306,
-        'user': 'storyline',
-        'password': os.getenv('STORYLINE_DB_PASSWORD', ''),
-        'database': 'StorylineWeb',
-        'charset': 'utf8'
-    }
-    sql = DatabasePool('StorylineWeb', **db_config)
-    res = sql.executeQuery("select * from users")
-    print(res)
-    res = sql.executeQuery("select * from users")
-    print(res)
-else:
-    sql = DatabasePool(db, **db_config)
+sql = DatabasePool(db, **db_config)

@@ -306,7 +306,8 @@ def script_team_restore():
     resultSet = sql.executeQuery(
         "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
             teamId) + " and uid = " + str(uid))
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                           '剧组管理员']:
         sql.executeUpdate(
             "update Script set isInTrashBin = 0 where ScriptId = " + str(script_id))
         return jsonify({'status': 'success'})
@@ -327,7 +328,8 @@ def script_team_delete():
             script_id) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                           '剧组管理员']:
         sql.executeUpdate(
             "update Script set isInTrashBin = 1 where ScriptId = " + str(script_id))
         return jsonify({'status': 'success'})
@@ -353,7 +355,8 @@ def create_team_script():
             teamId) + " and uid = " + str(uid))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                           '剧组管理员']:
         resultSet = sql.executeQuery("select max(ScriptId) from Script")
         if len(resultSet) == 0 or resultSet[0][0] is None:
             newScriptId = 1
@@ -555,7 +558,8 @@ def update_team_Script_Content():
             scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                           '剧组管理员']:
         sql.executeUpdate(
             "update Script set ScriptContent = '" + Content + "' where ScriptId = " + str(scriptId))
         return jsonify({'status': 'success', 'message': '修改成功'})
@@ -692,7 +696,8 @@ def update_team_Script_Info():
             scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                           '剧组管理员']:
         sql.executeUpdate(
             "update Script set ScriptName = '" + ScriptName + "', ScriptDescription = '" + ScriptDescription + "', cover = '" + cover + "', isFinished = " + str(
                 isFinished) + ", isPublic = " + str(isPublic) + " where ScriptId = " + str(scriptId))

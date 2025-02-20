@@ -30,9 +30,12 @@ if mail_host and mail_user and mail_pass:
 def verifyUserLogin(cookies):
     if cookies is None or len(cookies) == 0:
         return False, None
-    token = dict([i.split('=') for i in cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+    try:
+        token = dict([i.split('=') for i in cookies.split('; ')])['token']
+        resultSet = sql.executeQuery(
+            "select uid from OnlineUser where token = '" + token + "'")
+    except KeyError:
+        return False, None
     if len(resultSet) > 0:
         return True, resultSet[0][0]
     else:
@@ -110,9 +113,12 @@ def avatar():
     cookies = request.headers.get('Cookies')
     if cookies is None or len(cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+    try:
+        token = dict([i.split('=') for i in cookies.split('; ')])['token']
+        resultSet = sql.executeQuery(
+            "select uid from OnlineUser where token = '" + token + "'")
+    except KeyError:
+        return jsonify({'status': 'failed', 'message': '未登录'})
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(

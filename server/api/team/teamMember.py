@@ -120,7 +120,8 @@ def remove_team_member():
         return {'status': 'failed', 'message': '不能删除自己'}
     res = {'isInTeamAndHasPermission': False}
     for i in resultSet:
-        if i[1] == OpUid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+        if i[1] == OpUid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人',
+                                      '人事管理员']:
             res['permission'] = i[0]
             res['isInTeamAndHasPermission'] = True
     # 判断是否有权限
@@ -187,7 +188,7 @@ def team_members_add():
     resultSet = sql.executeQuery(
         "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = '" + teamId + "' and uid = '" + str(
             OpUid) + "'")
-    if resultSet[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员']:
+    if resultSet[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
             "insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values ('" + teamId + "', '" + str(
                 TheUserUid) + "', '" + role + "')")
@@ -259,7 +260,7 @@ def team_members_modify():
             OpUid) + "'")
     if TheUserUid == OpUid:
         return {'status': 'failed', 'message': '不能修改自己'}
-    elif resultSet[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员']:
+    elif resultSet[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
             "update ThePermissionsOfTheUserInTheTeam set PermissionName = '" + role + "' where teamId = '" + teamId + "' and uid = '" + str(
                 TheUserUid) + "'")

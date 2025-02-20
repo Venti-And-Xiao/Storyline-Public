@@ -162,12 +162,6 @@ export class ViewScript implements OnInit {
 
         this.loadScript();
         this.loadScriptInfo();
-
-        // 定时保存（三十秒一次）
-        setInterval(() => {
-            this.saveScript(false);
-            console.log('自动保存');
-        }, 30000);
     }
 
     closeConfirmation() {

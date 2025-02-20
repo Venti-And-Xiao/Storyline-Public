@@ -63,5 +63,6 @@ export interface Storyboard {
 export interface ThePrecursorOfNewStoryboardNode {
     ShotNumber?: string | undefined;            // 镜号
     precursor?: string | undefined;             // 前驱
+    DescriptionOfTheShots?: string | undefined; // 画面内容描述
 }
 

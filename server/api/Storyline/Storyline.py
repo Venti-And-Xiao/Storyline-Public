@@ -244,7 +244,8 @@ def create_team_storyline():
             teamId))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                               '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     resultSet = sql.executeQuery("select max(StorylineId) from Storyline")
     if len(resultSet) == 0 or resultSet[0][0] is None:
@@ -312,11 +313,14 @@ def save_storyline():
             "update Storyline set data = '" + data + "' where StorylineId = " + str(storyline_id))
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
-            "select 1 from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
+            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
                 storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
                 uid))
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                                   '剧组管理员']:
+            return jsonify({'status': 'failed', 'message': '您没有权限'})
         sql.executeUpdate(
             "update Storyline set data = '" + data + "' where StorylineId = " + str(storyline_id))
     else:
@@ -390,7 +394,8 @@ def storyline_save_info():
         resultSet1 = sql.executeQuery(
             "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(
                 uid) + " and teamId = " + str(teamId))
-        if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                                    '剧组管理员']:
             return jsonify({'status': 'failed', 'message': '您没有权限'})
         sql.executeUpdate(
             "update Storyline set StorylineName = '" + storyline_name + "', StorylineDescription = '" + storyline_description + "', isPublic = " + str(
@@ -479,7 +484,8 @@ def delete_storyline():
         resultSet1 = sql.executeQuery(
             "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(
                 uid) + " and teamId = " + str(teamId))
-        if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+        if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                                    '剧组管理员']:
             return jsonify({'status': 'failed', 'message': '您没有权限'})
         sql.executeUpdate(
             "update Storyline set isInTrashBin = 1 where StorylineId = " + str(storyline_id))

@@ -1106,7 +1106,7 @@ export class teamInfoDetail implements OnInit {
 
     displayConfirmation: boolean = false;
     addMemberWindowDisplay: boolean = false;
-    memberName = '人事管理员';
+    memberName = '';
     memberPermisssion: any;
     roles = [
         { label: '人事管理员', value: '人事管理员', description: '管理人事的人员' },
