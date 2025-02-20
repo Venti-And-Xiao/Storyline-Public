@@ -1278,6 +1278,11 @@ import { MessageService } from 'primeng/api';
                             <input pInputText id="Username1" type="text" placeholder="你的用户名"
                                    class="w-full md:w-[30rem] mb-8" [(ngModel)]="username" />
 
+                            <label for="email"
+                                   class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">邮箱</label>
+                            <input pInputText id="email" type="text" placeholder="你的邮箱"
+                                   class="w-full md:w-[30rem] mb-8" [(ngModel)]="email" />
+
                             <label for="password1"
                                    class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">密码</label>
                             <p-password id="password1" [(ngModel)]="password" placeholder="你的密码" [toggleMask]="true"
@@ -1345,6 +1350,7 @@ export class Register implements AfterViewInit, OnInit {
     password: string = '';
 
     passwordConfirm: string = '';
+    email: string = '';
 
     showInfoViaToast(summary: string, detail: string) {
         this.service.add({ severity: 'info', summary: summary, detail: detail });
@@ -1398,7 +1404,8 @@ export class Register implements AfterViewInit, OnInit {
                 username: username,
                 password: password,
                 passwordConfirm: passwordConfirm,
-                token: salt
+                token: salt,
+                email: this.email
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {

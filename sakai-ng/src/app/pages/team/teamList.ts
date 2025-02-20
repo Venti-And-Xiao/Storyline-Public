@@ -38,7 +38,7 @@ import { Title } from '@angular/platform-browser';
                 <input pInputText placeholder="剧组名称" class="w-3/5" [(ngModel)]="teamName" />
                 <label for="teamIntro">剧组简介</label>
                 <input pInputText placeholder="剧组简介" class="w-3/5" [(ngModel)]="teamDescription" />
-                <p-button label="创建" icon="pi pi-check" styleClass="w-1/5" (click)="createTeam()"></p-button>
+                <p-button label="创建" icon="pi pi-check" (click)="createTeam()"></p-button>
             </div>
         </p-dialog>
         <div class="card">

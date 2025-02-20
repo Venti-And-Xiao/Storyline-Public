@@ -89,6 +89,7 @@ def register():
         return jsonify({'status': 'failed', 'message': '用户名只能包含字母和数字'})
     password = data.get('password')
     passwordConfirm = data.get('passwordConfirm')
+    email = data.get('email')
     salt = data.get('token')
     if password != passwordConfirm:
         return jsonify({'status': 'failed', 'message': '两次密码不一致'})
@@ -97,8 +98,8 @@ def register():
         maxUid = sql.executeQuery("select max(uid) from users")[0][0]
         if maxUid is None:
             maxUid = 0
-        sql.executeUpdate("insert into users (uid, username, password, pwdSalt) values ('" + str(
-            maxUid + 1) + "', '" + username + "', '" + password + "', '" + salt + "')")
+        sql.executeUpdate("insert into users (uid, username, password, pwdSalt, email) values (" + str(
+            maxUid + 1) + ", '" + username + "', '" + password + "', '" + salt + "', '" + email + "')")
         return jsonify({'status': 'success', 'message': '注册成功'})
     else:
         return jsonify({'status': 'failed', 'message': '用户已存在'})
@@ -112,12 +113,11 @@ def avatar():
     token = dict([i.split('=') for i in cookies.split('; ')])['token']
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
         "select avatar from users where uid = '" + str(resultSet[0][0]) + "'")
-    if len(resultSet) > 0:
-        return jsonify({'status': 'success', 'avatar': resultSet[0][0]})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    return jsonify({'status': 'success', 'avatar': resultSet[0][0]})
 
 
 @user.route('/api/user/verifyLogin', methods=['GET'])
@@ -522,6 +522,24 @@ def saveUserInfo():
     QQ = data.get('QQ')
     WeChat = data.get('WeChat')
     location = data.get('location')
+    if phone is None:
+        phone = ''
+    if email is None:
+        return jsonify({'status': 'failed', 'message': '邮箱不能为空'})
+    if name is None or len(name) == 0:
+        return jsonify({'status': 'failed', 'message': '艺名不能为空'})
+    if sex is None:
+        sex = '未知'
+    if age is None:
+        age = 0
+    if avatar is None:
+        avatar = 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg'
+    if QQ is None:
+        QQ = ''
+    if WeChat is None:
+        WeChat = ''
+    if location is None:
+        location = ''
     displayEmail = data.get('displayEmail')
     if displayEmail == '是':
         displayEmail = 1
