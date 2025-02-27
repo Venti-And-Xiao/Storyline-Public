@@ -52,7 +52,7 @@ import { Select } from 'primeng/select';
                   [style]="{width: '38rem', height: '50%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
-                    <span>剧本名称</span>
+                    <span>剧本名称（必填）</span>
                     <input pInputText type="text" [(ngModel)]="Script.ScriptName" placeholder="剧本名称"
                            style="width: 32rem;">
                     <span>剧本描述</span>
@@ -265,7 +265,9 @@ export class EditScript implements OnInit {
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
+                    if (isShowToast) {
+                        this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
+                    }
                 } else {
                     this.showErrorViaToast('保存失败', data.message);
                 }
@@ -317,6 +319,10 @@ export class EditScript implements OnInit {
     }
 
     saveScriptInfo() {
+        if (this.Script.ScriptName === '') {
+            this.showErrorViaToast('保存失败', '剧本名称不能为空');
+            return;
+        }
         if (this.ScriptType === 'personal') {
             fetch('http://127.0.0.1:5000/api/script/personal/updateScriptInfo', {
                 method: 'POST',

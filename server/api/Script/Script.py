@@ -661,8 +661,12 @@ def update_Script_Info():
     isPublic = data.get('isPublic')
     if scriptId is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    if ScriptName is None or ScriptDescription is None or cover is None or isFinished is None or isPublic is None:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
+    if ScriptName is None or ScriptName == '':
+        return jsonify({'status': 'failed', 'message': '剧本名不能为空'})
+    if ScriptDescription is None:
+        ScriptDescription = ''
+    if cover is None:
+        cover = 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -688,8 +692,12 @@ def update_team_Script_Info():
     isPublic = data.get('isPublic')
     if scriptId is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    if ScriptName is None or ScriptDescription is None or cover is None or isFinished is None or isPublic is None:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
+    if ScriptName is None or ScriptName == '':
+        return jsonify({'status': 'failed', 'message': '剧本名不能为空'})
+    if ScriptDescription is None:
+        ScriptDescription = ''
+    if cover is None:
+        cover = 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
