@@ -1277,7 +1277,7 @@ import { md5 } from 'js-md5';
 
                         <div class="flex flex-col">
                             <div *ngIf="currentStatus === 'inputEmailAndCaptcha'">
-                                <label for="Username1"
+                                <label for="email1"
                                        class="block text-surface-900 dark:text-surface-0 text-xl font-medium mb-2">邮箱</label>
                                 <input pInputText id="Username1" type="text" placeholder="你的邮箱"
                                        class="w-full md:w-[30rem] mb-8" [(ngModel)]="email" />
@@ -1285,7 +1285,7 @@ import { md5 } from 'js-md5';
                                        class=" block text-surface-900 dark:text-surface-0 font-medium text-xl
                                    mb-2">验证码</label>
                                 <input pInputText type="text" class="w-full md:w-[30rem] mb-3" placeholder="验证码"
-                                       [(ngModel)]="captchaStrInput" />
+                                       [(ngModel)]="captchaStrInput" (keydown.enter)="$emit('next')" />
                                 <canvas id="captcha" style="width: 200px; height: 50px;"></canvas>
                             </div>
                             <div *ngIf="currentStatus === 'inputRecoveryCode'">
@@ -1294,7 +1294,7 @@ import { md5 } from 'js-md5';
                                        mb-2">恢复码</label>
                                 <input pInputText id="recoveryCode" type="text"
                                        placeholder="恢复码" class="w-full md:w-[30rem] mb-8"
-                                       [(ngModel)]="recoveryCode" />
+                                       [(ngModel)]="recoveryCode" (keydown.enter)="$emit('next')" />
                             </div>
                             <div *ngIf="currentStatus === 'inputNewPassword'">
                                 <label for="Password1"
@@ -1304,7 +1304,8 @@ import { md5 } from 'js-md5';
                                 <label for="Password2"
                                        class="block text-surface-900 dark:text-surface-0 text-xl font-medium mb-2">确认密码</label>
                                 <input pPassword id="Password2" type="password" placeholder="确认密码"
-                                       class="w-full md:w-[30rem] mb-8" [(ngModel)]="passwordConfirm" />
+                                       class="w-full md:w-[30rem] mb-8" [(ngModel)]="passwordConfirm"
+                                       (keydown.enter)="$emit('next')" />
                             </div>
                             <div style="height: 10px"></div>
                             <button pButton type="button" label="下一步" class="w-full md:w-[30rem] mb-3"
@@ -1410,6 +1411,9 @@ export class ForgetPassword implements AfterViewInit, OnInit {
         }
         if (this.captchaStrInput !== this.captchaStr) {
             this.showWarnViaToast('错误', '验证码错误');
+            this.captcha1.draw(document.querySelector('#captcha'), r => {
+                this.captchaStr = r;
+            });
             return;
         }
         if (this.currentStatus === 'inputEmailAndCaptcha') {
