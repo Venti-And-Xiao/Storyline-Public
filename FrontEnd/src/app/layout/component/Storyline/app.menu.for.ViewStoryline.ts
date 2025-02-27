@@ -65,9 +65,14 @@ export class AppMenuForViewStoryline implements OnInit {
                         routerLink: ['/dashboard']
                     },
                     {
-                        label: '返回到故事线列表',
+                        label: '返回到故事线列表（个人中心）',
                         icon: 'pi pi-fw pi-list',
                         command: () => this.sendInfoMessage('back to storyline list')
+                    },
+                    {
+                        label: '返回上一页',
+                        icon: 'pi pi-fw pi-arrow-left',
+                        command: () => this.goBack()
                     },
                     {
                         label: '编辑故事线',
@@ -97,5 +102,9 @@ export class AppMenuForViewStoryline implements OnInit {
 
     sendInfoMessage(content: string) {
         this.MessageService.sendMessage(content);
+    }
+
+    goBack() {
+        window.history.back();
     }
 }

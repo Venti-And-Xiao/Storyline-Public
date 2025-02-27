@@ -82,6 +82,11 @@ export class AppMenuForEditStoryline implements OnInit {
                         label: '返回到故事线列表',
                         icon: 'pi pi-fw pi-list',
                         command: () => this.sendInfoMessage('back to storyline list')
+                    },
+                    {
+                        label: '返回上一页',
+                        icon: 'pi pi-fw pi-arrow-left',
+                        command: () => this.goBack()
                     }
                 ]
             },
@@ -121,5 +126,9 @@ export class AppMenuForEditStoryline implements OnInit {
 
     sendMessage(message: string) {
         this.messageService.sendMessage(message);
+    }
+
+    goBack() {
+        window.history.back();
     }
 }
