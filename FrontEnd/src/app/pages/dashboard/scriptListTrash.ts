@@ -71,7 +71,7 @@ import { Title } from '@angular/platform-browser';
                                                       [routerLink]="['/functions/viewScript']"
                                                       [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
-                                                      (click)="restoreStoryboard(item.id)"></p-button>
+                                                      (click)="restoreStoryboard(item.id, item.type)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -207,24 +207,45 @@ export class ScriptListTrash implements OnInit {
         this.originalScripts = [...this.Scripts];
     }
 
-    restoreStoryboard(id) {
-        fetch('http://127.0.0.1:5000/api/scripts/user/restore', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({ ScriptId: id })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('恢复成功', '成功恢复脚本');
-                this.showAllScripts();
-            } else {
-                this.showWarnViaToast('警告', data.message);
-            }
-        }).catch((error) => {
-            console.error('Error:', error);
-            this.showErrorViaToast('错误', '恢复失败');
-        });
+    restoreStoryboard(id: any, type: any) {
+        if (type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/scripts/user/restore', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ ScriptId: id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('恢复成功', '成功恢复脚本');
+                    this.showAllScripts();
+                } else {
+                    this.showWarnViaToast('警告', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+                this.showErrorViaToast('错误', '恢复失败');
+            });
+        } else {
+            fetch('http://127.0.0.1:5000/api/scripts/team/restore', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ ScriptId: id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('恢复成功', '成功恢复脚本');
+                    this.showAllScripts();
+                } else {
+                    this.showWarnViaToast('警告', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+                this.showErrorViaToast('错误', '恢复失败');
+            });
+        }
     }
 }

@@ -101,7 +101,7 @@ import { Title } from '@angular/platform-browser';
                                                       [routerLink]="['/functions/viewScript']"
                                                       [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
-                                                      (click)="deleteScripts(item.id)"></p-button>
+                                                      (click)="deleteScripts(item.id, item.type)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -276,23 +276,43 @@ export class ScriptList implements OnInit {
         });
     }
 
-    deleteScripts(id: any) {
-        fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({ ScriptId: id })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '成功删除分镜表');
-                this.showAllScripts();
-            } else {
-                this.showErrorViaToast('失败', data.message);
-            }
-        }).catch((error) => {
-            console.error('Error:', error);
-        });
+    deleteScripts(id: any, type: any) {
+        if (type == 'personal') {
+            fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ ScriptId: id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功删除分镜表');
+                    this.showAllScripts();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                this.showErrorViaToast('失败', error);
+            });
+        } else {
+            fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ ScriptId: id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功删除分镜表');
+                    this.showAllScripts();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                this.showErrorViaToast('失败', error);
+            });
+        }
     }
 }

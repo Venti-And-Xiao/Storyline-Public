@@ -297,7 +297,7 @@ def script_team_restore():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+        "select script_team.teamId from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
             script_id) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
