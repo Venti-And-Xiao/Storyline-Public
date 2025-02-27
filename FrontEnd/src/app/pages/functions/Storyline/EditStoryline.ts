@@ -698,6 +698,10 @@ export class EditStoryline implements OnInit, AfterViewInit {
     }
 
     saveStorylineInfo() {
+        if (this.storyline.StorylineName === '') {
+            this.showErrorViaToast('保存失败', '故事线名称不能为空');
+            return;
+        }
         if (this.storyline.isStorylineFinished === '{ isStorylineFinished: \'是\' }') {
             this.storyline.isStorylineFinished = 1;
         } else {

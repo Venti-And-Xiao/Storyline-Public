@@ -144,6 +144,10 @@ export class ViewStoryline implements OnInit, AfterViewInit {
     }
 
     saveStorylineInfo() {
+        if (this.storyline.StorylineName === '') {
+            this.showErrorViaToast('保存失败', '故事线名称不能为空');
+            return;
+        }
         let isStorylineFinished = this.tempIsStorylineFinished.value,
             isStorylinePublic = this.tempIsStorylinePublic.value;
         if (isStorylineFinished === 1) {
