@@ -18,14 +18,6 @@ utc_now = datetime.now(pytz.utc)
 
 currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
-mail_host = os.getenv('STORYLINE_SMTP_HOST')  # 设置服务器
-mail_user = os.getenv('STORYLINE_SMTP_USER')  # 用户名
-mail_pass = os.getenv('STORYLINE_SMTP_PASSWORD')  # 口令
-smtpObj = None
-if mail_host and mail_user and mail_pass:
-    smtpObj = smtplib.SMTP(mail_host, 25)
-    smtpObj.login(mail_user, mail_pass)
-
 
 def verifyUserLogin(cookies):
     if cookies is None or len(cookies) == 0:
@@ -405,13 +397,11 @@ def updateEmail():
         return jsonify({'status': 'failed', 'message': '未登录'})
 
 
-@user.route('/api/user/sendVerifyCode', methods=['POST'])
+@user.route('/api/user/sendVerifyCode', methods=['POST'])  # 用于更改邮箱发送验证码的部分
 def sendVerifyCode():
     data = request.get_json()
     cookies = request.headers.get('Cookies')
-    if smtpObj is None:
-        return jsonify({'status': 'failed', 'message': '邮件服务未配置'})
-    sender = mail_user
+    sender = os.getenv('STORYLINE_SMTP_USER')
     if cookies is None or len(cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     token = dict([i.split('=') for i in cookies.split('; ')])['token']
@@ -429,6 +419,13 @@ def sendVerifyCode():
     else:
         verifyCode = str(random.randint(100000, 999999))
         try:
+            mail_host = os.getenv('STORYLINE_SMTP_HOST')  # 设置服务器
+            mail_user = os.getenv('STORYLINE_SMTP_USER')  # 用户名
+            mail_pass = os.getenv('STORYLINE_SMTP_PASSWORD')  # 口令
+            if not (mail_host and mail_user and mail_pass):
+                return jsonify({'status': 'failed', 'message': '邮件服务未配置'})
+            smtpObj = smtplib.SMTP(mail_host, 25)  # 25 为 SMTP 端口号
+            smtpObj.login(mail_user, mail_pass)
             msg = MIMEText('当前，您正在修改 Storyline 网站的邮箱，您的验证码是：' + verifyCode, 'plain', 'utf-8')
             msg['From'] = formataddr(('Storyline网站', sender))  # 发件人昵称和邮箱
             msg['To'] = formataddr((Tosomeone, email))  # 收件人昵称和邮箱
@@ -441,6 +438,7 @@ def sendVerifyCode():
         sql.executeUpdate(
             "insert into verifyCode (uid, email, code, expireDate) values ('" + str(
                 uid) + "', '" + email + "', '" + verifyCode + "', '" + expireDate.strftime("%Y-%m-%d %H:%M:%S") + "')")
+        smtpObj.quit()
         return jsonify({'status': 'success', 'message': '发送成功'})
 
 
@@ -776,9 +774,7 @@ def uploadAvatar():
 @user.route('/api/user/forgetPassword/getRecoverycode', methods=['POST'])
 def forgetPassword():
     data = request.get_json()
-    if smtpObj is None:
-        return jsonify({'status': 'failed', 'message': '邮件服务未配置'})
-    sender = mail_user
+    sender = os.getenv('STORYLINE_SMTP_USER')
     email = data.get('email')
     recoverCode = str(random.randint(100000, 999999))
     if email is None:
@@ -790,6 +786,13 @@ def forgetPassword():
         return jsonify({'status': 'failed', 'message': '没有与之关联的账号'})
     ToSomeOne = resultSet[0][0]
     try:
+        mail_host = os.getenv('STORYLINE_SMTP_HOST')  # 设置服务器
+        mail_user = os.getenv('STORYLINE_SMTP_USER')  # 用户名
+        mail_pass = os.getenv('STORYLINE_SMTP_PASSWORD')  # 口令
+        if not (mail_host and mail_user and mail_pass):
+            return jsonify({'status': 'failed', 'message': '邮件服务未配置'})
+        smtpObj = smtplib.SMTP(mail_host, 25)  # 25 为 SMTP 端口号
+        smtpObj.login(mail_user, mail_pass)
         msg = MIMEText('您的验证码是：' + recoverCode, 'plain', 'utf-8')
         msg['From'] = formataddr(('Storyline网站', sender))  # 发件人昵称和邮箱
         msg['To'] = formataddr((ToSomeOne, email))  # 收件人昵称和邮箱
@@ -802,6 +805,7 @@ def forgetPassword():
     sql.executeUpdate(
         "insert into recoverCode (email, code, expireDate) values ('" + email + "', '" + recoverCode + "' , '" + expireDate.strftime(
             '%Y-%m-%d %H:%M:%S') + "')")
+    smtpObj.quit()
     return jsonify({'status': 'success', 'message': '发送成功'})
 
 
