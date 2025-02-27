@@ -225,11 +225,17 @@ export class EditScript implements OnInit {
     }
 
     goBack() {
-        this.saveScript();
+        this.saveScript(false);
         window.history.back();
     }
 
     saveScript(isShowToast: boolean = true) {
+        if (this.Script.ScriptContent == undefined || this.Script.ScriptContent === '') {
+            if (isShowToast) {
+                this.showInfoViaToast('信息', '剧本内容为空');
+            }
+            return;
+        }
         if (this.ScriptType === 'personal') {
             fetch('http://127.0.0.1:5000/api/script/personal/updateScriptContent', {
                 method: 'POST',
@@ -314,7 +320,7 @@ export class EditScript implements OnInit {
     }
 
     gotoUserPanel() {
-        this.saveScript();
+        this.saveScript(false);
         window.location.href = '/dashboard';
     }
 
