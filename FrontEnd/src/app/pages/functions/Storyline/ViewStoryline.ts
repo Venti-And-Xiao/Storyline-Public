@@ -505,6 +505,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
             });
         } catch (e) {
             console.log(e);
+            window.location.reload();
         }
 
         try {
@@ -531,6 +532,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
             });
         } catch (e) {
             console.log(e);
+            window.location.reload();
         }
 
         try {
@@ -557,6 +559,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
             });
         } catch (e) {
             console.log(e);
+            window.location.reload();
         }
 
         // 加载图形节点到 stencil

@@ -495,6 +495,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
             });
         } catch (e) {
             console.log(e);
+            window.location.reload();
         }
 
         try {
@@ -521,6 +522,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
             });
         } catch (e) {
             console.log(e);
+            window.location.reload();
         }
 
         try {
@@ -547,6 +549,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
             });
         } catch (e) {
             console.log(e);
+            window.location.reload();
         }
 
         // 加载图形节点到 stencil
