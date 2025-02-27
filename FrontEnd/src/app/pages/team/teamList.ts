@@ -34,7 +34,7 @@ import { Title } from '@angular/platform-browser';
         <p-toast />
         <p-dialog header="创建剧组" [(visible)]="displayDialog" [modal]="true" class="h-fit" [style]="{width: '30vw'}">
             <div class="flex flex-col gap-4">
-                <label for="teamName">剧组名称</label>
+                <label for="teamName">剧组名称（必填）</label>
                 <input pInputText placeholder="剧组名称" class="w-3/5" [(ngModel)]="teamName" />
                 <label for="teamIntro">剧组简介</label>
                 <input pInputText placeholder="剧组简介" class="w-3/5" [(ngModel)]="teamDescription" />
@@ -243,7 +243,7 @@ export class TeamList implements OnInit {
                 this.showSuccessViaToast('创建成功', '剧组创建成功');
                 this.showAllTeams();
             } else {
-                this.showErrorViaToast('创建失败', '剧组创建失败');
+                this.showErrorViaToast('创建失败', data.message);
                 console.error('Error:', data.message);
             }
         }).catch((error) => {
