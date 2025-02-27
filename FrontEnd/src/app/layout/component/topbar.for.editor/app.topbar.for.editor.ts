@@ -1296,7 +1296,7 @@ export class AppTopbarForEditor implements AfterViewInit, OnInit {
                 this.isLogged = true;
             } else if (data.status === 'failed' && data.message === '未登录') {
                 document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/login';
+                window.location.href = '/auth/login';
             }
             console.log('Avatar:', this.avatar);
         }).catch(error => {
@@ -1326,11 +1326,11 @@ export class AppTopbarForEditor implements AfterViewInit, OnInit {
             if (data.status === 'success') {
                 document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/login';
+                window.location.href = '/auth/login';
             } else {
                 document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/login';
+                window.location.href = '/auth/login';
             }
         }).catch(error => {
             console.error('Error:', error);
