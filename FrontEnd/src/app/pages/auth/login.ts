@@ -1286,7 +1286,8 @@ import { MessageService } from 'primeng/api';
                             <div class="flex items-center justify-between mt-2 mb-8 gap-8">
                                 <div class="flex items-center">
                                     <p-checkbox [(ngModel)]="checked" id="rememberme1" binary class="mr-2"></p-checkbox>
-                                    <label for="rememberme1">保留登录状态</label>
+                                    <label for="rememberme1" (click)="checked = !checked"
+                                           class="text-muted-color">7日免登录</label>
                                 </div>
                                 <span
                                     class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">
