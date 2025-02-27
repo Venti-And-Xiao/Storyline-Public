@@ -310,21 +310,21 @@ export class EditStoryline implements OnInit, AfterViewInit {
 
         document.getElementById('stencil')?.appendChild(stencil.container);
         // #region 快捷键与事件
-        graph.bindKey(['meta+c', 'ctrl+c'], () => {
+        graph.bindKey(['meta+shift+c', 'ctrl+shift+c'], () => {
             const cells = graph.getSelectedCells();
             if (cells.length) {
                 graph.copy(cells);
             }
             return false;
         });
-        graph.bindKey(['meta+x', 'ctrl+x'], () => {
+        graph.bindKey(['meta+shift+x', 'ctrl+shift+x'], () => {
             const cells = graph.getSelectedCells();
             if (cells.length) {
                 graph.cut(cells);
             }
             return false;
         });
-        graph.bindKey(['meta+v', 'ctrl+v'], () => {
+        graph.bindKey(['meta+shift+v', 'ctrl+shift+v'], () => {
             if (!graph.isClipboardEmpty()) {
                 const cells = graph.paste({ offset: 32 });
                 graph.cleanSelection();
