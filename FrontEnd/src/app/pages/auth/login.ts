@@ -1281,7 +1281,8 @@ import { MessageService } from 'primeng/api';
                             <label for="password1"
                                    class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">密码</label>
                             <p-password id="password1" [(ngModel)]="password" placeholder="你的密码" [toggleMask]="true"
-                                        styleClass="mb-4" [fluid]="true" [feedback]="false"></p-password>
+                                        styleClass="mb-4" [fluid]="true" [feedback]="false"
+                                        (keydown.enter)="$emit('login')"></p-password>
 
                             <div class="flex items-center justify-between mt-2 mb-8 gap-8">
                                 <div class="flex items-center">
@@ -1331,7 +1332,11 @@ export class Login implements AfterViewInit, OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                window.location.href = this.referer;
+                if (this.referer.includes('auth')) {
+                    window.location.href = '/portal';
+                } else {
+                    window.location.href = this.referer;
+                }
             }
         }).catch(error => {
             alert(error);
@@ -1403,7 +1408,7 @@ export class Login implements AfterViewInit, OnInit {
                     document.cookie = 'token=' + data.token + '; path=/; max-age=' + 60 * 60 * 24 * 7;
                     document.cookie = 'username=' + username + '; path=/; max-age' + 60 * 60 * 24 * 7;
                     // 跳转到首页
-                    if (this.referer.includes('login')) {
+                    if (this.referer.includes('auth')) {
                         window.location.href = '/portal';
                     } else {
                         window.location.href = this.referer;
