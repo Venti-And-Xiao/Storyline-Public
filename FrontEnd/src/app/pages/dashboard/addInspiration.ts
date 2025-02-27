@@ -30,7 +30,7 @@ import { ToastModule } from 'primeng/toast';
                 <span class="text-lg">内容（必填）</span>
                 <textarea pInputTextarea type="text" class="w-10/12" style="height: 40vw" placeholder="内容"
                           id="contect" [(ngModel)]="content"></textarea>
-                <span class="text-lg">标签（必填）</span>
+                <span class="text-lg">标签</span>
                 <p-multiselect class="w-10/12" [options]="multiselectYourTags" [(ngModel)]="multiselectSelectedTags"
                                placeholder="选择标签" optionLabel="tag" display="comma" [filter]="true">
                     <ng-template #selecteditems let-Tags>
