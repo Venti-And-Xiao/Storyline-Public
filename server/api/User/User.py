@@ -677,6 +677,12 @@ def user_remove():
             password = calculate_md5(password + resultSet[0][1])
             if resultSet[0][0] == password:
                 sql.executeUpdate("delete from users where uid = " + str(currentUid))
+                sql.executeUpdate("delete from OnlineUser where uid = " + str(currentUid))
+                sql.executeUpdate("delete from followingAndFollower where followingUid = " + str(
+                    currentUid) + " or FollowerUid = " + str(currentUid))
+                sql.executeUpdate("delete from permissionGiven where uid = " + str(currentUid))
+                sql.executeUpdate("delete from ThePermissionsOfTheUserInTheTeam where uid = " + str(currentUid))
+                sql.executeUpdate("delete from inspiration where uid = " + str(currentUid))
                 return jsonify({'status': 'success', 'message': '删除成功'})
             else:
                 return jsonify({'status': 'failed', 'message': '密码错误'})
