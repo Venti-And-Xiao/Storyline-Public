@@ -71,11 +71,15 @@ def addinspiration():
     content = data.get('content')
     selectedTags = data.get('selectedTags')
     print(selectedTags)
-    resultSet = sql.executeQuery("select max(inspirationTextId) from inspirationText")
+    resultSet = sql.executeQuery("select max(inspirationid) from inspiration")
     if len(resultSet) == 0 or resultSet[0][0] is None:
         textid = 1
     else:
         textid = resultSet[0][0] + 1
+    sql.executeUpdate(
+        "insert into inspiration (inspirationid, inspirationType, uid) values (" + str(textid) + ", 'text', " + str(
+            uid) + ")"
+    )
     sql.executeUpdate(
         "insert into inspirationText (inspirationTextId, topic, content, uid) values (" + str(
             textid) + ", '" + topic + "', '" + content + "', " + str(uid) + ")")
