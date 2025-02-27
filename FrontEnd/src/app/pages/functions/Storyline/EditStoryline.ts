@@ -51,6 +51,27 @@ import { Storyline } from '../../service/Storyline.service';
             </ng-template>
         </p-dialog>
 
+        <p-dialog header="帮助" [(visible)]="showHelpWindow" [responsive]="true"
+                  [style]="{ width: '40%' }" [modal]="true">
+            <div class="grid grid-cols-2 gap-2">
+                <span class="text-base">复制（图内节点）：Ctrl + Shift + C</span>
+                <span class="text-base">复制（外部文字）：Ctrl + C</span>
+                <span class="text-base">剪切（图内节点）：Ctrl + Shift + X</span>
+                <span class="text-base">剪切（外部文字）：Ctrl + X</span>
+                <span class="text-base">粘贴（图内节点）：Ctrl + Shift + V</span>
+                <span class="text-base">粘贴（外部文字）：Ctrl + V</span>
+                <span class="text-base">撤销：Ctrl + Z</span>
+                <span class="text-base">重做：Ctrl + Shift + Z 或 Ctrl + Y</span>
+                <span class="text-base">全选：Ctrl + A</span>
+                <span class="text-base">删除：Delete 或 Backspace</span>
+                <span class="text-base">放大：Ctrl + 1 或 Ctrl + 中间滚轮上滑</span>
+                <span class="text-base">缩小：Ctrl + 2 或 Ctrl + 中间滚轮下滑</span>
+                <span class="text-base">保存：Ctrl + Alt + S</span>
+                <span class="text-base">移动画布：Ctrl + 鼠标左键</span>
+                <span class="text-base">框选：鼠标左键拖拽</span>
+            </div>
+        </p-dialog>
+
         <p-dialog header="故事线信息" [(visible)]="showStorylineInfoWindow" modal="modal" [responsive]="true"
                   [style]="{width: '38rem', height: '50%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
@@ -110,6 +131,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
     selectedExportOption = 'SVG';
     private storylineName: string;
     showDeleteWindow: boolean = false;
+    showHelpWindow: boolean = false;
     tempIsStorylinePublic: { status: string; value: number; } = { status: '', value: 0 };
     tempIsStorylineFinished: { status: string; value: number; } = { status: '', value: 0 };
     finishedOptions = [{ isStorylineFinished: '是' }, { isStorylineFinished: '否' }];
@@ -221,6 +243,8 @@ export class EditStoryline implements OnInit, AfterViewInit {
                 }
             } else if (this.message === 'back to storyline list') {
                 this.goBack();
+            } else if (this.message === 'Help') {
+                this.showHelpWindow = true;
             }
         });
         const graph = new Graph({

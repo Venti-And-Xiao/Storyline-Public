@@ -118,6 +118,11 @@ export class AppMenuForEditStoryline implements OnInit {
                         label: '删除故事线',
                         icon: 'pi pi-fw pi-trash',
                         command: (event) => this.sendMessage('Delete Storyline')
+                    },
+                    {
+                        label: '帮助',
+                        icon: 'pi pi-fw pi-question-circle',
+                        command: (event) => this.sendMessage('Help')
                     }
                 ]
             }
