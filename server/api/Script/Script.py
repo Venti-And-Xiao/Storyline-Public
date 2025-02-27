@@ -348,8 +348,10 @@ def create_team_script():
     ScriptDescription = data.get('ScriptDescription')
     cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
     teamId = data.get('teamId')
-    if ScriptName is None or ScriptDescription is None:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
+    if ScriptName is None or ScriptName == '':
+        return jsonify({'status': 'failed', 'message': '剧本名不能为空'})
+    if ScriptDescription is None:
+        ScriptDescription = ''
     resultSet = sql.executeQuery(
         "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = " + str(
             teamId) + " and uid = " + str(uid))

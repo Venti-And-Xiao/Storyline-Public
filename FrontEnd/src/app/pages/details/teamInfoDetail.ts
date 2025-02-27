@@ -130,7 +130,7 @@ import { User } from '../service/user.service';
         <p-dialog header="添加剧本" [(visible)]="addScriptWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
-                <span>剧本的标题</span>
+                <span>剧本的标题（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="scriptTitle" />
                 <span>剧本的描述</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="scriptDescription" />
@@ -1693,6 +1693,10 @@ export class teamInfoDetail implements OnInit {
     addScriptProcess() {
         if (this.scriptCover === '') {
             this.scriptCover = undefined;
+        }
+        if (this.scriptTitle === '') {
+            this.showErrorViaToast('失败', '剧本名称不能为空');
+            return;
         }
         fetch('http://127.0.0.1:5000/api/scripts/team/create', {
             method: 'POST',
