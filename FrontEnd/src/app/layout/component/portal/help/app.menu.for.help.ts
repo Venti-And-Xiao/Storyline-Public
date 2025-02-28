@@ -45,7 +45,138 @@ export class AppMenu implements AfterViewInit, OnInit {
             },
             {
                 label: '登录与注册',
-                items: []
+                items: [
+                    {
+                        label: '登录',
+                        icon: 'pi pi-fw pi-sign-in'
+                    },
+                    {
+                        label: '注册',
+                        icon: 'pi pi-fw pi-user-plus'
+                    },
+                    {
+                        label: '忘记密码',
+                        icon: 'pi pi-fw pi-question'
+                    }
+                ]
+            },
+            {
+                label: '用户中心',
+                items: [
+                    {
+                        label: '个人信息',
+                        icon: 'pi pi-fw pi-user'
+                    },
+                    {
+                        label: '个人介绍',
+                        icon: 'pi pi-fw pi-id-card'
+                    }
+                ]
+            },
+            {
+                label: '剧本',
+                items: [
+                    {
+                        label: '剧本列表',
+                        icon: 'pi pi-fw pi-list',
+                        routerLink: ['/help/StorylineList']
+                    },
+                    {
+                        label: '创建剧本',
+                        icon: 'pi pi-fw pi-plus',
+                        routerLink: ['/help/CreateStoryline']
+                    },
+                    {
+                        label: '编辑剧本',
+                        icon: 'pi pi-fw pi-pencil',
+                        routerLink: ['/help/EditStoryline']
+                    },
+                    {
+                        label: '删除剧本',
+                        icon: 'pi pi-fw pi-trash',
+                        routerLink: ['/help/DeleteStoryline']
+                    }
+                ]
+            },
+            {
+                label: '故事线',
+                items: [
+                    {
+                        label: '故事线列表',
+                        icon: 'pi pi-fw pi-list',
+                        routerLink: ['/help/RoleList']
+                    },
+                    {
+                        label: '创建故事线',
+                        icon: 'pi pi-fw pi-plus',
+                        routerLink: ['/help/CreateRole']
+                    },
+                    {
+                        label: '编辑故事线',
+                        icon: 'pi pi-fw pi-pencil',
+                        routerLink: ['/help/EditRole']
+                    },
+                    {
+                        label: '删除故事线',
+                        icon: 'pi pi-fw pi-trash',
+                        routerLink: ['/help/DeleteRole']
+                    }
+                ]
+            },
+            {
+                label: '分镜表',
+                items: [
+                    {
+                        label: '分镜表列表',
+                        icon: 'pi pi-fw pi-list',
+                        routerLink: ['/help/StoryboardList']
+                    },
+                    {
+                        label: '创建分镜表',
+                        icon: 'pi pi-fw pi-plus',
+                        routerLink: ['/help/CreateStoryboard']
+                    },
+                    {
+                        label: '编辑分镜表',
+                        icon: 'pi pi-fw pi-pencil',
+                        routerLink: ['/help/EditStoryboard']
+                    },
+                    {
+                        label: '删除分镜表',
+                        icon: 'pi pi-fw pi-trash',
+                        routerLink: ['/help/DeleteStoryboard']
+                    }
+                ]
+            },
+            {
+                label: '剧组',
+                items: [
+                    {
+                        label: '剧组列表',
+                        icon: 'pi pi-fw pi-list',
+                        routerLink: ['/help/StaffList']
+                    },
+                    {
+                        label: '创建剧组',
+                        icon: 'pi pi-fw pi-plus',
+                        routerLink: ['/help/CreateStaff']
+                    },
+                    {
+                        label: '编辑剧组',
+                        icon: 'pi pi-fw pi-pencil',
+                        routerLink: ['/help/EditStaff']
+                    },
+                    {
+                        label: '删除剧组',
+                        icon: 'pi pi-fw pi-trash',
+                        routerLink: ['/help/DeleteStaff']
+                    },
+                    {
+                        label: '招聘',
+                        icon: 'pi pi-fw pi-user-plus',
+                        routerLink: ['/help/Staffacquisition']
+                    }
+                ]
             },
             {
                 label: '关于',
