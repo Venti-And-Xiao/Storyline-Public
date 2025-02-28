@@ -21,7 +21,8 @@ import { CommonModule } from '@angular/common';
                             <i class="pi pi-list text-orange-500 !text-xl"></i>
                         </div>
                     </div>
-                    <span class="text-primary font-medium">{{ scriptCountUnfinished }}</span>
+                    <span class="text-muted-color">还有</span>
+                    <span class="text-primary font-medium"> {{ scriptCountUnfinished }} </span>
                     <span class="text-muted-color">份剧本待完成</span>
                 </div>
             </div>
@@ -40,7 +41,7 @@ import { CommonModule } from '@angular/common';
                         </div>
                     </div>
                     <span class="text-muted-color">还有</span>
-                    <span class="text-primary font-medium">{{ storyboardCountUnfinished }} </span>
+                    <span class="text-primary font-medium"> {{ storyboardCountUnfinished }} </span>
                     <span class="text-muted-color">份未完成</span>
                 </div>
             </div>
@@ -59,7 +60,7 @@ import { CommonModule } from '@angular/common';
                         </div>
                     </div>
                     <span class="text-muted-color">还有</span>
-                    <span class="text-primary font-medium">{{ storylineCountUnfinished }} </span>
+                    <span class="text-primary font-medium"> {{ storylineCountUnfinished }} </span>
                     <span class="text-muted-color">未完成</span>
                 </div>
             </div>
