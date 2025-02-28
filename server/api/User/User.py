@@ -144,7 +144,9 @@ def getUserInfo():
         Cookies = request.headers.get('Cookies')
         if Cookies is None or len(Cookies) == 0:
             return jsonify({'status': 'failed', 'message': '未登录'})
-        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+        token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+        if token is None:
+            return jsonify({'status': 'failed', 'message': '未登录'})
         resultSet = sql.executeQuery(
             "select distinct uid from OnlineUser where token = '" + token + "'")
         if len(resultSet) == 1:
