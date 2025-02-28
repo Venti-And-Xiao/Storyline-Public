@@ -66,7 +66,7 @@ import { CommonModule } from '@angular/common';
         </div>
         <!-- 使下面的图像在整个页面中居中 -->
         <div class="flex items-center justify-center w-full" *ngIf="!isLogin" id="not-login">
-            <div class="card flex flex-col items-center justify-center w-full h-full">
+            <div class="card flex flex-col items-center justify-center h-full" style="width: 97%">
                 <img
                     src="/favicon.png"
                     alt="Storyline" class="w-fit" />
