@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
+import { LayoutService } from '../../layout/service/layout.service';
 
 @Component({
     selector: 'app-portal',
@@ -68,9 +69,14 @@ import { CommonModule } from '@angular/common';
         <!-- 使下面的图像在整个页面中居中 -->
         <div class="flex items-center justify-center w-full" *ngIf="!isLogin" id="not-login">
             <div class="card flex flex-col items-center justify-center h-full" style="width: 97%">
+                <!-- 如果是日间模式 -->
                 <img
                     src="/favicon.png"
-                    alt="Storyline" class="w-fit" />
+                    alt="Storyline" class="w-fit" *ngIf="!layoutService.isDarkTheme()" />
+                <!-- 如果是夜间模式 -->
+                <img
+                    src="/favicon.png"
+                    alt="Storyline" class="w-fit" *ngIf="layoutService.isDarkTheme()" />
                 <div class="text-center mt-4">
                     <span class="text-2xl">等会儿，你还没有登录呢！</span>
                 </div>
@@ -87,7 +93,7 @@ export class Portal implements AfterViewInit, OnInit {
     storylineCountUnfinished: any;
     isLogin: boolean = false;
 
-    constructor(private titleService: Title) {
+    constructor(private titleService: Title, public layoutService: LayoutService) {
     }
 
     ngOnInit() {
