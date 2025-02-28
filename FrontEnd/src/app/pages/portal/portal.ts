@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 
@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
     standalone: true,
     imports: [CommonModule],
     template: `
-        <div class="grid grid-cols-12 gap-8">
+        <div class="grid grid-cols-12 gap-8" *ngIf="isLogin">
             <div class="col-span-12 lg:col-span-6 xl:col-span-3">
                 <div class="card mb-0">
                     <div class="flex justify-between mb-4">
@@ -64,6 +64,17 @@ import { CommonModule } from '@angular/common';
                 </div>
             </div>
         </div>
+        <!-- 使下面的图像在整个页面中居中 -->
+        <div class="flex items-center justify-center w-full" *ngIf="!isLogin" id="not-login">
+            <div class="card flex flex-col items-center justify-center w-full h-full">
+                <img
+                    src="/favicon.png"
+                    alt="Storyline" class="w-fit" />
+                <div class="text-center mt-4">
+                    <span class="text-2xl">等会儿，你还没有登录呢！</span>
+                </div>
+            </div>
+        </div>
     `
 })
 export class Portal implements AfterViewInit, OnInit {
@@ -73,6 +84,7 @@ export class Portal implements AfterViewInit, OnInit {
     scriptCountUnfinished: any;
     storylineCountAll: any;
     storylineCountUnfinished: any;
+    isLogin: boolean = false;
 
     constructor(private titleService: Title) {
     }
@@ -116,6 +128,7 @@ export class Portal implements AfterViewInit, OnInit {
             }).then(response => response.json()).then(data => {
                 console.log(data);
                 if (data.status === 'success') {
+                    this.isLogin = true;
                     console.log('Login success');
                 } else {
                     console.log('Login failed');
@@ -126,5 +139,13 @@ export class Portal implements AfterViewInit, OnInit {
                 console.error('Error:', error);
             });
         }
+        document.getElementById('not-login')!.style.height = '10rem';
+        document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
+    }
+
+    @HostListener('window:resize', ['$event'])
+    onResize(event: any) {
+        document.getElementById('not-login')!.style.height = '10rem';
+        document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
     }
 }
