@@ -294,6 +294,32 @@ def storyline_user_restore():
     return jsonify({'status': 'success'})
 
 
+@storylineView.route('/api/storyline/team/restore', methods=['POST'])
+def storyline_team_restore():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyline_id = data.get('StorylineId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select teamId from Storyline_team where Storyline_team.StorylineId = " + str(storyline_id))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '该剧本不在团队中'})
+    teamId = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select permissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
+            teamId))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                               '剧组管理员']:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
+    sql.executeUpdate(
+        "update Storyline set isInTrashBin = 0 where StorylineId = " + str(storyline_id))
+    return jsonify({'status': 'success'})
+
+
 @storylineView.route('/api/storyline/save', methods=['POST'])
 def save_storyline():
     data = request.get_json()

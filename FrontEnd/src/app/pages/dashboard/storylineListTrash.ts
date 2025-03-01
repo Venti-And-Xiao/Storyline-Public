@@ -71,7 +71,7 @@ import { Title } from '@angular/platform-browser';
                                                       [routerLink]="['/functions/ViewStoryline']"
                                                       [queryParams]="{storylineId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
-                                                      (click)="restoreStoryboard(item.id)"></p-button>
+                                                      (click)="restoreStoryboard(item)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -207,23 +207,43 @@ export class StorylineListTrash implements OnInit {
         this.originalStorylines = [...this.Storylines];
     }
 
-    restoreStoryboard(id: any) {
-        fetch('http://127.0.0.1:5000/api/storyline/user/restore', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({ StorylineId: id })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '成功恢复分镜表');
-                this.showAllStoryboard();
-            } else {
-                this.showErrorViaToast('失败', data.message);
-            }
-        }).catch((error) => {
-            console.error('Error:', error);
-        });
+    restoreStoryboard(item) {
+        if (item.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyline/user/restore', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StorylineId: item.id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功恢复分镜表');
+                    this.showAllStoryboard();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+            });
+        } else if (item.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyline/team/restore', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StorylineId: item.id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功恢复分镜表');
+                    this.showAllStoryboard();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+            });
+        }
     }
 }

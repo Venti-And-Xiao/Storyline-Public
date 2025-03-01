@@ -101,7 +101,7 @@ import { Title } from '@angular/platform-browser';
                                                       [routerLink]="['/functions/ViewStoryline']"
                                                       [queryParams]="{storylineId: item.id, type: item.type}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
-                                                      (click)="deleteStorylines(item.id)"></p-button>
+                                                      (click)="deleteStorylines(item)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -277,14 +277,18 @@ export class StorylineList implements OnInit {
         });
     }
 
-    deleteStorylines(id: any) {
-        fetch('http://127.0.0.1:5000/api/storylines/user/delete', {
+    deleteStorylines(item) {
+        console.log(item);
+        fetch('http://127.0.0.1:5000/api/storyline/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             },
-            body: JSON.stringify({ StorylineId: id })
+            body: JSON.stringify({
+                StorylineId: item.id,
+                StorylineType: item.type
+            })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('成功', '成功删除分镜表');
