@@ -48,11 +48,13 @@ export class AppMenu implements AfterViewInit, OnInit {
                 items: [
                     {
                         label: '登录',
-                        icon: 'pi pi-fw pi-sign-in'
+                        icon: 'pi pi-fw pi-sign-in',
+                        routerLink: ['/help/login']
                     },
                     {
                         label: '注册',
-                        icon: 'pi pi-fw pi-user-plus'
+                        icon: 'pi pi-fw pi-user-plus',
+                        routerLink: ['/help/register']
                     },
                     {
                         label: '忘记密码',

@@ -44,6 +44,8 @@ import { CopyrightPageInHelp } from './app/pages/help/copyrightPageInHelp';
 import { AddInspiration } from './app/pages/dashboard/addInspiration';
 import { ViewScript } from './app/pages/functions/Script/ViewScript';
 import { InspirationType } from './app/pages/dashboard/InspirationType';
+import { loginHelpPage } from './app/pages/help/login';
+import { registerHelpPage } from './app/pages/help/register';
 
 export const appRoutes: Routes = [
     {
@@ -108,7 +110,9 @@ export const appRoutes: Routes = [
         component: AppLayoutForHelp,
         children: [
             { path: '', component: HelpIndex },
-            { path: 'CopyrightPage', component: CopyrightPageInHelp }
+            { path: 'CopyrightPage', component: CopyrightPageInHelp },
+            { path: 'login', component: loginHelpPage },
+            { path: 'register', component: registerHelpPage }
         ]
     },
     {

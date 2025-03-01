@@ -5,8 +5,8 @@ import { Component } from '@angular/core';
     standalone: true,
     template: `
         <div class="card">
-            <div class="font-semibold text-xl mb-4">Empty Page</div>
-            <p>Use this page to start from scratch and place your custom content.</p>
+            <div class="font-semibold text-xl mb-4">这里是本站的帮助文档</div>
+            <p>在这里你可以找到关于我们网站的一些常见问题</p>
         </div>
     `
 })
