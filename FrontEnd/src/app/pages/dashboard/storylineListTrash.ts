@@ -13,7 +13,7 @@ import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
 
 @Component({
-    selector: 'app-storyboard-list',
+    selector: 'app-storyline-list-trash',
     standalone: true,
     imports: [
         Button,
@@ -218,7 +218,7 @@ export class StorylineListTrash implements OnInit {
                 body: JSON.stringify({ StorylineId: item.id })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.showSuccessViaToast('成功', '成功恢复分镜表');
+                    this.showSuccessViaToast('成功', '成功恢复故事线');
                     this.showAllStoryboard();
                 } else {
                     this.showErrorViaToast('失败', data.message);
@@ -236,7 +236,7 @@ export class StorylineListTrash implements OnInit {
                 body: JSON.stringify({ StorylineId: item.id })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.showSuccessViaToast('成功', '成功恢复分镜表');
+                    this.showSuccessViaToast('成功', '成功恢复故事线');
                     this.showAllStoryboard();
                 } else {
                     this.showErrorViaToast('失败', data.message);

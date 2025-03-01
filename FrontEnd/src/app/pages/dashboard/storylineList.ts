@@ -14,7 +14,7 @@ import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
 
 @Component({
-    selector: 'app-storyboard-list',
+    selector: 'app-storyline-list',
     standalone: true,
     imports: [
         Button,
@@ -244,7 +244,7 @@ export class StorylineList implements OnInit {
 
     submitCreateStorylines() {
         if (this.StorylinesName === '') {
-            this.showWarnViaToast('创建失败', '分镜表名称不能为空');
+            this.showWarnViaToast('创建失败', '故事线名称不能为空');
             return;
         }
         if (this.StorylinesDescription === '') {
@@ -267,7 +267,7 @@ export class StorylineList implements OnInit {
         }).then(response => response.json()).then(data => {
             this.displayStorylinesDialog = false;
             if (data.status === 'success') {
-                this.showSuccessViaToast('完成创建', '分镜表创建成功');
+                this.showSuccessViaToast('完成创建', '故事线创建成功');
                 this.showAllStorylines();
             } else {
                 this.showErrorViaToast('创建失败', data.message);
@@ -291,7 +291,7 @@ export class StorylineList implements OnInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '成功删除分镜表');
+                this.showSuccessViaToast('成功', '成功删除故事线');
                 this.showAllStorylines();
             } else {
                 this.showErrorViaToast('失败', data.message);

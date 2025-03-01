@@ -14,7 +14,7 @@ import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
 
 @Component({
-    selector: 'app-storyboard-list',
+    selector: 'app-script-list',
     standalone: true,
     imports: [
         Button,
@@ -243,7 +243,7 @@ export class ScriptList implements OnInit {
 
     submitCreateScripts() {
         if (this.ScriptsName === '') {
-            this.showWarnViaToast('创建失败', '分镜表名称不能为空');
+            this.showWarnViaToast('创建失败', '剧本名称不能为空');
             return;
         }
         if (this.ScriptsDescription === '') {
@@ -266,7 +266,7 @@ export class ScriptList implements OnInit {
         }).then(response => response.json()).then(data => {
             this.displayScriptsDialog = false;
             if (data.status === 'success') {
-                this.showSuccessViaToast('完成创建', '分镜表创建成功');
+                this.showSuccessViaToast('完成创建', '剧本创建成功');
                 this.showAllScripts();
             } else {
                 this.showErrorViaToast('创建失败', data.message);
@@ -287,7 +287,7 @@ export class ScriptList implements OnInit {
                 body: JSON.stringify({ ScriptId: id })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.showSuccessViaToast('成功', '成功删除分镜表');
+                    this.showSuccessViaToast('成功', '成功删除剧本');
                     this.showAllScripts();
                 } else {
                     this.showErrorViaToast('失败', data.message);
@@ -305,7 +305,7 @@ export class ScriptList implements OnInit {
                 body: JSON.stringify({ ScriptId: id })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.showSuccessViaToast('成功', '成功删除分镜表');
+                    this.showSuccessViaToast('成功', '成功删除剧本');
                     this.showAllScripts();
                 } else {
                     this.showErrorViaToast('失败', data.message);
