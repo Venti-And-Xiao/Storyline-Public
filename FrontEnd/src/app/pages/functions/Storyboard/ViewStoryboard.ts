@@ -39,7 +39,7 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
         <p-toast />
 
         <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '38rem', height: '40%'}">
+                  [style]="{width: '38rem', height: '50%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
                     <span>分镜表名称</span>
@@ -146,16 +146,12 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                         <td>{{ storyboardNode.DescriptionOfTheShots }}</td>
                         <td>{{ storyboardNode.LengthOfTime }}</td>
                         <td>
-                            <audio controls style="height: 30px; width: 16rem;"
-                                   *ngIf="storyboardNode.Music !== '' && storyboardNode.Music !== null">
-                                <source src="{{ storyboardNode.Music }}" type="audio/mpeg">
-                            </audio>
+                            <span class="text-base"
+                                  *ngIf="storyboardNode.Music !== '' && storyboardNode.Music !== null">{{ storyboardNode.Music }}</span>
                         </td>
                         <td>
-                            <audio controls style="height: 30px; width: 16rem;"
-                                   *ngIf="storyboardNode.HumanAudio !== '' && storyboardNode.HumanAudio !== null">
-                                <source src="{{ storyboardNode.HumanAudio }}" type="audio/mpeg">
-                            </audio>
+                            <span class="text-base"
+                                  *ngIf="storyboardNode.HumanAudio !== '' && storyboardNode.HumanAudio !== null">{{ storyboardNode.HumanAudio }}</span>
                         </td>
                     </tr>
                 </ng-template>
@@ -193,7 +189,7 @@ export class ViewStoryboard implements OnInit {
     NewStoryboardNode: storyboardNodes = {
         StoryboardId: BigInt(-1),
         StoryboardNodeId: '',
-        ShotNumber: BigInt(0),
+        ShotNumber: '0',
         CameraMotion: '',
         Shots: '',
         LengthOfTime: '',
@@ -358,11 +354,94 @@ export class ViewStoryboard implements OnInit {
         }
     }
 
+    saveStoryboardInfo() {
+        this.showStoryboardWindow = false;
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify(this.storyboard)
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
+                } else {
+                    this.showStoryboardWindow = true;
+                    this.showWarnViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
+                this.showStoryboardWindow = true;
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        } else if (this.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify(this.storyboard)
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
+                } else {
+                    this.showStoryboardWindow = true;
+                    this.showWarnViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
+                this.showStoryboardWindow = true;
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        }
+    }
+
+    goBack() {
+        window.history.back();
+    }
+
+    protected initEditStoryboardInfoWindow() {
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.storyboard = data.data;
+                } else {
+                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        } else if (this.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.storyboard = data.data;
+                } else {
+                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        }
+    }
+
     protected initAddStoryboardNodeWindow() {
         this.NewStoryboardNode = {
             StoryboardId: this.storyboardId,
             StoryboardNodeId: '',
-            ShotNumber: BigInt(0),
+            ShotNumber: '0',
             CameraMotion: '',
             Shots: '',
             LengthOfTime: '',
@@ -448,89 +527,6 @@ export class ViewStoryboard implements OnInit {
                     this.showErrorViaToast('好像出了点问题', data.message);
                 }
             }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        }
-    }
-
-    protected initEditStoryboardInfoWindow() {
-        if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        }
-    }
-
-    goBack() {
-        window.history.back();
-    }
-
-    saveStoryboardInfo() {
-        this.showStoryboardWindow = false;
-        if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify(this.storyboard)
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
-                } else {
-                    this.showStoryboardWindow = true;
-                    this.showWarnViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showStoryboardWindow = true;
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify(this.storyboard)
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
-                } else {
-                    this.showStoryboardWindow = true;
-                    this.showWarnViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showStoryboardWindow = true;
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         }

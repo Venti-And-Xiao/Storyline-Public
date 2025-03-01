@@ -14,7 +14,7 @@
 export interface storyboardNodes {
     StoryboardId?: bigint;       // Storyboard的Id
     StoryboardNodeId?: string;      // StoryboardNode的Id
-    ShotNumber?: bigint;            // 镜号
+    ShotNumber?: string;            // 镜号
     CameraMotion?: string;          // 镜头移动
     Shots?: string;             // 镜头景别
     LengthOfTime?: string;          // 时长

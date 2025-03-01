@@ -405,15 +405,6 @@ def update_storyboard_info():
         "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and ThePermissionsOfTheUserInTheTeam.teamId = storyboard_team.teamId and storyboard_team.storyboardId = " + str(
-            storyboard_id))
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
-    elif resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                                 '剧组管理员']:
-        return jsonify({'status': 'failed', 'message': '您没有权限'})
     sql.executeUpdate(
         "update storyboard set StoryboardName = '" + StoryboardName + "', StoryboardDescription = '" + StoryboardDescription + "', cover = '" + Cover + "', isInTrashBin = " + str(
             isInTrashBin) + ", isFinished = " + str(isFinished) + ", isPublic = " + str(
@@ -463,7 +454,7 @@ def insert_storyboard_node():
     cookies = request.headers.get('Cookies')
     storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
     try:
-        ShotNumber = int(data.get('ShotNumber'))  # 镜头号（非空）
+        ShotNumber = data.get('ShotNumber')  # 镜头号（非空）
     except Exception as e:
         return jsonify({'status': 'failed', 'message': '镜头号格式错误'})
     CameraMotion = data.get('CameraMotion')  # 镜头运动（非空）
@@ -514,15 +505,15 @@ def insert_storyboard_node():
             # 这个剧本还没有任何结点
             sql.executeUpdate(
                 "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '-1')")
+                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
+                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '-1')")
         else:
             # 这个剧本已经有了结点
             old_first_node_id = resultSet[0][0]
             sql.executeUpdate(
                 "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '" + old_first_node_id + "')")
+                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
+                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '" + old_first_node_id + "')")
             sql.executeUpdate(
                 "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
                     storyboard_id) + " and StoryboardNodeId = '" + old_first_node_id + "'")
@@ -542,8 +533,8 @@ def insert_storyboard_node():
         old_successor_node_id = resultSet[0][0]
         sql.executeUpdate(
             "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "', '" + old_successor_node_id + "')")
+                storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
+                ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "', '" + old_successor_node_id + "')")
         sql.executeUpdate(
             "update storyboardNodes set successor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
                 storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
@@ -577,7 +568,7 @@ def insert_storyboard_node_team():
     data = request.get_json()
     cookies = request.headers.get('Cookies')
     storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
-    ShotNumber = int(data.get('ShotNumber'))  # 镜头号（非空）
+    ShotNumber = data.get('ShotNumber')  # 镜头号（非空）
     CameraMotion = data.get('CameraMotion')  # 镜头运动（非空）
     Shots = data.get('Shots')  # 镜头景别（非空）
     LengthOfTime = data.get('LengthOfTime')  # 镜头时长（非空）
@@ -630,15 +621,15 @@ def insert_storyboard_node_team():
             # 这个剧本还没有任何结点
             sql.executeUpdate(
                 "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '-1')")
+                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
+                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '-1')")
         else:
             # 这个剧本已经有了结点
             old_first_node_id = resultSet[0][0]
             sql.executeUpdate(
                 "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                    ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '" + old_first_node_id + "')")
+                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
+                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '" + old_first_node_id + "')")
             sql.executeUpdate(
                 "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
                     storyboard_id) + " and StoryboardNodeId = '" + old_first_node_id + "'")
@@ -658,8 +649,8 @@ def insert_storyboard_node_team():
         old_successor_node_id = resultSet[0][0]
         sql.executeUpdate(
             "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                storyboard_id) + ", '" + StoryboardNodeId + "', " + str(
-                ShotNumber) + ", '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "', '" + old_successor_node_id + "')")
+                storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
+                ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "', '" + old_successor_node_id + "')")
         sql.executeUpdate(
             "update storyboardNodes set successor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
                 storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
@@ -1020,7 +1011,7 @@ def update_storyboard_node_content():
     cookies = request.headers.get('Cookies')
     storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
     storyboard_node_id = data.get('StoryboardNodeId')
-    ShotNumber = int(data.get('ShotNumber'))
+    ShotNumber = data.get('ShotNumber')
     CameraMotion = data.get('CameraMotion')
     Shots = data.get('Shots')
     LengthOfTime = data.get('LengthOfTime')
@@ -1053,8 +1044,8 @@ def update_storyboard_node_content():
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
     sql.executeUpdate(
-        "update storyboardNodes set ShotNumber = " + str(
-            ShotNumber) + ", CameraMotion = '" + CameraMotion + "', Shots = '" + Shots + "', LengthOfTime = '" + LengthOfTime + "', Music = '" + Music + "', DescriptionOfTheShots = '" + DescriptionOfTheShots + "', HumanAudio = '" + HumanAudio + "', VideoUrl = '" + VideoUrl + "' where StoryboardId = " + str(
+        "update storyboardNodes set ShotNumber = '" + str(
+            ShotNumber) + "', CameraMotion = '" + CameraMotion + "', Shots = '" + Shots + "', LengthOfTime = '" + LengthOfTime + "', Music = '" + Music + "', DescriptionOfTheShots = '" + DescriptionOfTheShots + "', HumanAudio = '" + HumanAudio + "', VideoUrl = '" + VideoUrl + "' where StoryboardId = " + str(
             storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
     return jsonify({'status': 'success'})
 
@@ -1065,7 +1056,7 @@ def update_storyboard_node_content_team():
     cookies = request.headers.get('Cookies')
     storyboard_id = int(data.get('StoryboardId'))
     storyboard_node_id = data.get('StoryboardNodeId')
-    ShotNumber = int(data.get('ShotNumber'))
+    ShotNumber = data.get('ShotNumber')
     CameraMotion = data.get('CameraMotion')
     Shots = data.get('Shots')
     LengthOfTime = data.get('LengthOfTime')
@@ -1103,7 +1094,7 @@ def update_storyboard_node_content_team():
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
     sql.executeUpdate(
-        "update storyboardNodes set ShotNumber = " + str(
-            ShotNumber) + ", CameraMotion = '" + CameraMotion + "', Shots = '" + Shots + "', LengthOfTime = '" + LengthOfTime + "', Music = '" + Music + "', DescriptionOfTheShots = '" + DescriptionOfTheShots + "', HumanAudio = '" + HumanAudio + "', VideoUrl = '" + VideoUrl + "' where StoryboardId = " + str(
+        "update storyboardNodes set ShotNumber = '" + str(
+            ShotNumber) + "', CameraMotion = '" + CameraMotion + "', Shots = '" + Shots + "', LengthOfTime = '" + LengthOfTime + "', Music = '" + Music + "', DescriptionOfTheShots = '" + DescriptionOfTheShots + "', HumanAudio = '" + HumanAudio + "', VideoUrl = '" + VideoUrl + "' where StoryboardId = " + str(
             storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
     return jsonify({'status': 'success'})

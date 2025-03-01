@@ -44,7 +44,7 @@ import { Menu } from 'primeng/menu';
         <p-menu #menu [popup]="true" [model]="overlayMenuItems"></p-menu>
 
         <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '38rem', height: '40%'}">
+                  [style]="{width: '38rem', height: '50%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
                     <span>分镜表名称</span>
@@ -88,8 +88,8 @@ import { Menu } from 'primeng/menu';
                 <span>画面内容描述</span>
                 <input pInputText type="text" placeholder="请输入画面内容描述"
                        [(ngModel)]="NewStoryboardNode.DescriptionOfTheShots" />
-                <span>人声（网址）</span>
-                <input pInputText type="text" placeholder="请输入人声" [(ngModel)]="NewStoryboardNode.HumanAudio" />
+                <span>人声</span>
+                <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="NewStoryboardNode.HumanAudio" />
                 <span>视频url</span>
                 <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <span>它的前一个镜头</span>
@@ -101,10 +101,10 @@ import { Menu } from 'primeng/menu';
                 <!--                </select>-->
                 <p-select [(ngModel)]="ThePrecursorOfNewStoryboardNode" [options]="storyboardNodeList"
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
-                          (click)="showStoryboardNodeDescription($event)"></p-select>
-                <!--                <span>前一个镜头相关的描述</span>-->
-                <!--                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"-->
-                <!--                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>-->
+                          (click)="showStoryboardNodeDescription()"></p-select>
+                <span>前一个镜头相关的描述</span>
+                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"
+                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
                               (click)="addStoryboardNode()"></p-button>
@@ -131,8 +131,8 @@ import { Menu } from 'primeng/menu';
                 <span>画面内容描述</span>
                 <input pInputText type="text" placeholder="请输入画面内容描述"
                        [(ngModel)]="NewStoryboardNode.DescriptionOfTheShots" />
-                <span>人声（网址）</span>
-                <input pInputText type="text" placeholder="请输入人声" [(ngModel)]="NewStoryboardNode.HumanAudio" />
+                <span>人声</span>
+                <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="NewStoryboardNode.HumanAudio" />
                 <span>视频url</span>
                 <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <div class="flex gap-4 flex-row justify-end">
@@ -151,7 +151,7 @@ import { Menu } from 'primeng/menu';
                 <span>它的前一个镜头</span>
                 <p-select [(ngModel)]="ThePrecursorOfNewStoryboardNode1" [options]="storyboardNodeList1"
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
-                          (click)="showStoryboardNodeDescription($event)"></p-select>
+                          (click)="showStoryboardNodeDescription()"></p-select>
                 <!--                <span>前一个镜头相关的描述</span>-->
                 <!--                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"-->
                 <!--                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>-->
@@ -243,7 +243,7 @@ import { Menu } from 'primeng/menu';
                         <th style="min-width:10rem">画面内容描述</th>
                         <th style="min-width:8rem">时长</th>
                         <th style="min-width:10rem">音乐音响</th>
-                        <th style="min-width:10rem">人声</th>
+                        <th style="min-width:10rem">人声内容</th>
                         <th style="min-width:10rem">操作</th>
                     </tr>
                 </ng-template>
@@ -262,16 +262,12 @@ import { Menu } from 'primeng/menu';
                         <td>{{ storyboardNode.DescriptionOfTheShots }}</td>
                         <td>{{ storyboardNode.LengthOfTime }}</td>
                         <td>
-                            <audio controls style="height: 30px; width: 16rem;"
-                                   *ngIf="storyboardNode.Music !== '' && storyboardNode.Music !== null">
-                                <source src="{{ storyboardNode.Music }}" type="audio/mpeg">
-                            </audio>
+                            <span class="text-base"
+                                  *ngIf="storyboardNode.Music !== '' && storyboardNode.Music !== null">{{ storyboardNode.Music }}</span>
                         </td>
                         <td>
-                            <audio controls style="height: 30px; width: 16rem;"
-                                   *ngIf="storyboardNode.HumanAudio !== '' && storyboardNode.HumanAudio !== null">
-                                <source src="{{ storyboardNode.HumanAudio }}" type="audio/mpeg">
-                            </audio>
+                            <span class="text-base"
+                                  *ngIf="storyboardNode.HumanAudio !== '' && storyboardNode.HumanAudio !== null">{{ storyboardNode.HumanAudio }}</span>
                         </td>
                         <td>
                             <p-button icon="pi pi-pencil" class="mr-2" severity="info" text
@@ -353,7 +349,7 @@ export class EditStoryboard implements OnInit {
     NewStoryboardNode: storyboardNodes = {
         StoryboardId: BigInt(-1),
         StoryboardNodeId: '',
-        ShotNumber: BigInt(0),
+        ShotNumber: '0',
         CameraMotion: '',
         Shots: '',
         LengthOfTime: '',
@@ -538,11 +534,16 @@ export class EditStoryboard implements OnInit {
         }
     }
 
-    protected initAddStoryboardNodeWindow() {
+    initInsertStoryboardNodeFront() {
+        this.ThePrecursorOfNewStoryboardNode = {
+            precursor: '',
+            ShotNumber: '-1',
+            DescriptionOfTheShots: ''
+        };
         this.NewStoryboardNode = {
             StoryboardId: this.storyboardId,
             StoryboardNodeId: '',
-            ShotNumber: BigInt(0),
+            ShotNumber: '0',
             CameraMotion: '',
             Shots: '',
             LengthOfTime: '',
@@ -554,6 +555,66 @@ export class EditStoryboard implements OnInit {
         };
         if (this.type === 'personal') {
             fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    let tmp = data.data;
+                    console.log(tmp);
+                    this.storyboardNodeList = [];
+                    if (tmp.length == 0) {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                    } else {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                        let theBeginStoryboardNode = tmp[0];
+                        for (let i = 0; i < tmp.length; i++) {
+                            if (tmp[i].precursor == '-1') {
+                                theBeginStoryboardNode = tmp[i];
+                                break;
+                            }
+                        }
+                        console.log(theBeginStoryboardNode);
+                        this.mpStoryboardNode = new Map();
+                        for (let i = 0; i < tmp.length; i++) {
+                            this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                        }
+                        let tmpStoryboardNode = theBeginStoryboardNode;
+                        for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                            this.storyboardNodeList.push({
+                                precursor: tmpStoryboardNode.StoryboardNodeId,
+                                ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                                DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
+                            });
+                        }
+                        this.storyboardNodeList.push({
+                            precursor: tmpStoryboardNode.StoryboardNodeId,
+                            ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                            DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
+                        });
+                    }
+                    if (this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor === '-1') {
+                        this.ThePrecursorOfNewStoryboardNode.precursor = '-1';
+                        this.ThePrecursorOfNewStoryboardNode.ShotNumber = '-1';
+                    } else {
+                        let precursorStoryboardNodeId = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor;
+                        this.ThePrecursorOfNewStoryboardNode = {
+                            precursor: precursorStoryboardNodeId,
+                            ShotNumber: this.mpStoryboardNode.get(precursorStoryboardNodeId).ShotNumber,
+                            DescriptionOfTheShots: this.mpStoryboardNode.get(precursorStoryboardNodeId).DescriptionOfTheShots
+                        };
+                    }
+                    this.showStoryboardNodeDescription();
+                } else {
+                    this.showErrorViaToast('好像出了点问题', data.message);
+                }
+            });
+        } else if (this.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -593,6 +654,132 @@ export class EditStoryboard implements OnInit {
                             ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
                             DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
                         });
+                    }
+                    if (this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor === '-1') {
+                        this.ThePrecursorOfNewStoryboardNode.precursor = '-1';
+                        this.ThePrecursorOfNewStoryboardNode.ShotNumber = '-1';
+                    } else {
+                        let precursorStoryboardNodeId = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor;
+                        this.ThePrecursorOfNewStoryboardNode = {
+                            precursor: precursorStoryboardNodeId,
+                            ShotNumber: this.mpStoryboardNode.get(precursorStoryboardNodeId).ShotNumber,
+                            DescriptionOfTheShots: this.mpStoryboardNode.get(precursorStoryboardNodeId).DescriptionOfTheShots
+                        };
+                    }
+                    this.showStoryboardNodeDescription();
+                } else {
+                    this.showErrorViaToast('好像出了点问题', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        }
+    }
+
+    protected initEditStoryboardInfoWindow() {
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.storyboard = data.data;
+                } else {
+                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        } else if (this.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.storyboard = data.data;
+                } else {
+                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
+        }
+    }
+
+    initInsertStoryboardNodeBack() {
+        this.ThePrecursorOfNewStoryboardNode = {
+            precursor: '',
+            ShotNumber: '-1',
+            DescriptionOfTheShots: ''
+        };
+        this.NewStoryboardNode = {
+            StoryboardId: this.storyboardId,
+            StoryboardNodeId: '',
+            ShotNumber: '0',
+            CameraMotion: '',
+            Shots: '',
+            LengthOfTime: '',
+            Music: '',
+            DescriptionOfTheShots: '',
+            HumanAudio: '',
+            VideoUrl: '',
+            precursor: ''
+        };
+        if (this.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    let tmp = data.data;
+                    console.log(tmp);
+                    this.storyboardNodeList = [];
+                    if (tmp.length == 0) {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                    } else {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                        let theBeginStoryboardNode = tmp[0];
+                        for (let i = 0; i < tmp.length; i++) {
+                            if (tmp[i].precursor == '-1') {
+                                theBeginStoryboardNode = tmp[i];
+                                break;
+                            }
+                        }
+                        console.log(theBeginStoryboardNode);
+                        this.mpStoryboardNode = new Map();
+                        for (let i = 0; i < tmp.length; i++) {
+                            this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                        }
+                        let tmpStoryboardNode = theBeginStoryboardNode;
+                        for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                            this.storyboardNodeList.push({
+                                precursor: tmpStoryboardNode.StoryboardNodeId,
+                                ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                                DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
+                            });
+                        }
+                        this.storyboardNodeList.push({
+                            precursor: tmpStoryboardNode.StoryboardNodeId,
+                            ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                            DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
+                        });
+                        this.ThePrecursorOfNewStoryboardNode = {
+                            precursor: this.selectedStoryboardNodeId,
+                            ShotNumber: this.mpStoryboardNode.get(this.selectedStoryboardNodeId).ShotNumber,
+                            DescriptionOfTheShots: this.mpStoryboardNode.get(this.selectedStoryboardNodeId).DescriptionOfTheShots
+                        };
+                        this.showStoryboardNodeDescription();
                     }
                 } else {
                     this.showErrorViaToast('好像出了点问题', data.message);
@@ -640,6 +827,12 @@ export class EditStoryboard implements OnInit {
                             DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
                         });
                     }
+                    this.ThePrecursorOfNewStoryboardNode = {
+                        precursor: this.selectedStoryboardNodeId,
+                        ShotNumber: this.mpStoryboardNode.get(this.selectedStoryboardNodeId).ShotNumber,
+                        DescriptionOfTheShots: this.mpStoryboardNode.get(this.selectedStoryboardNodeId).DescriptionOfTheShots
+                    };
+                    this.showStoryboardNodeDescription();
                 } else {
                     this.showErrorViaToast('好像出了点问题', data.message);
                 }
@@ -649,76 +842,13 @@ export class EditStoryboard implements OnInit {
         }
     }
 
-    protected initEditStoryboardInfoWindow() {
-        if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        }
-    }
-
-    initInsertStoryboardNodeFront() {
-        this.initAddStoryboardNodeWindow();
-        this.ThePrecursorOfNewStoryboardNode = {
-            precursor: '',
-            ShotNumber: '-1'
-        };
-        if (this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor === '-1') {
-            this.ThePrecursorOfNewStoryboardNode.precursor = '-1';
-            this.ThePrecursorOfNewStoryboardNode.ShotNumber = '-1';
-        } else {
-            this.ThePrecursorOfNewStoryboardNode.precursor = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor;
-            this.ThePrecursorOfNewStoryboardNode.ShotNumber = this.mpStoryboardNode.get(this.ThePrecursorOfNewStoryboardNode.precursor).ShotNumber.toString();
-        }
-    }
-
     goBack() {
         window.history.back();
     }
 
-    initInsertStoryboardNodeBack() {
-        this.initAddStoryboardNodeWindow();
-        this.ThePrecursorOfNewStoryboardNode = {
-            precursor: '',
-            ShotNumber: '-1'
-        };
-        // @ts-ignore
-        this.ThePrecursorOfNewStoryboardNode.precursor = this.selectedStoryboardNodeId;
-        // @ts-ignore
-        this.ThePrecursorOfNewStoryboardNode.ShotNumber = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).ShotNumber.toString();
-    }
-
     addStoryboardNode() {
         this.addStoryboardNodeWindowDisplay = false;
-        if (this.NewStoryboardNode.ShotNumber == BigInt(-1)) {
+        if (this.NewStoryboardNode.ShotNumber === '-1') {
             this.showWarnViaToast('警告', '请填写镜号');
             return;
         }
@@ -842,7 +972,7 @@ export class EditStoryboard implements OnInit {
     saveStoryboardInfo() {
         this.showStoryboardWindow = false;
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId', {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId' + this.storyboardId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -882,19 +1012,159 @@ export class EditStoryboard implements OnInit {
         }
     }
 
+    showStoryboardNodeDescription() {
+        let tmp = this.ThePrecursorOfNewStoryboardNode;
+        console.log(tmp);
+        if (tmp.ShotNumber === undefined || tmp.ShotNumber === '-1') {
+            this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+        } else if (tmp.DescriptionOfTheShots !== '') {
+            this.DescriptionOfTheShots = tmp.DescriptionOfTheShots;
+        } else {
+            this.DescriptionOfTheShots = '这个镜头没有描述';
+        }
+    }
+
     filterStoryboards(event: any) {
         this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value) || val.ShotNumber?.toString()?.includes(event.target.value));
     }
 
-    showStoryboardNodeDescription(event: any) {
-        let tmp = this.storyboardNodeList.find((val) => val.ShotNumber == event.target.value);
-        console.log(tmp);
-        if (tmp.ShotNumber === '-1' || tmp.ShotNumber === undefined) {
-            this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
-        } else if (tmp.DescriptionOfTheShots === '') {
-            this.DescriptionOfTheShots = tmp.DescriptionOfTheShots;
-        } else {
-            this.DescriptionOfTheShots = '这个镜头没有描述';
+    moveTheStoryboardNode() {
+        if (this.type === 'personal') {
+            // 获得selectedStoryboardNodeId的信息
+            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.NewStoryboardNode = data.data;
+                    console.log(this.NewStoryboardNode);
+                    // 删除selectedStoryboardNodeId
+                    fetch('http://127.0.0.1:5000/api/storyboard/user/deleteStoryboardNode', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Cookies': document.cookie
+                        },
+                        body: JSON.stringify({
+                            StoryboardId: this.storyboardId.toString(),
+                            StoryboardNodeId: this.selectedStoryboardNodeId
+                        })
+                    }).then(response => response.json()).then(data => {
+                        if (data.status !== 'success') {
+                            this.showErrorViaToast('好像出了点问题', data.message);
+                        } else {
+                            // 插入selectedStoryboardNodeId
+                            fetch('http://127.0.0.1:5000/api/storyboard/user/insertStoryboardNode', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Cookies': document.cookie
+                                },
+                                body: JSON.stringify({
+                                    StoryboardId: this.storyboardId.toString(),
+                                    ShotNumber: this.NewStoryboardNode.ShotNumber?.toString(),
+                                    CameraMotion: this.NewStoryboardNode.CameraMotion,
+                                    Shots: this.NewStoryboardNode.Shots,
+                                    LengthOfTime: this.NewStoryboardNode.LengthOfTime,
+                                    Music: this.NewStoryboardNode.Music,
+                                    DescriptionOfTheShots: this.NewStoryboardNode.DescriptionOfTheShots,
+                                    HumanAudio: this.NewStoryboardNode.HumanAudio,
+                                    VideoUrl: this.NewStoryboardNode.VideoUrl,
+                                    precursor: this.ThePrecursorOfNewStoryboardNode1.precursor
+                                })
+                            }).then(response => response.json()).then(data => {
+                                if (data.status !== 'success') {
+                                    this.showErrorViaToast('好像出了点问题', data.message);
+                                } else {
+                                    this.showSuccessViaToast('成功', '已成功移动镜头');
+                                    this.loadStoryboardNodes();
+                                    this.moveStoryboardNodeWindowDisplay = false;
+                                    this.downStoryboardNodeWindowDisplay = false;
+                                }
+                            }).catch(error => {
+                                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                            });
+                        }
+                    }).catch(error => {
+                        this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                    });
+                } else {
+                    this.showWarnViaToast('好像出了点问题', data.message);
+                    return;
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                return;
+            });
+        } else if (this.type === 'team') {
+            // 获得selectedStoryboardNodeId的信息
+            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status == 'success') {
+                    this.NewStoryboardNode = data.data;
+                    console.log(this.NewStoryboardNode);
+                    // 删除selectedStoryboardNodeId
+                    fetch('http://127.0.0.1:5000/api/storyboard/team/deleteStoryboardNode', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Cookies': document.cookie
+                        },
+                        body: JSON.stringify({
+                            StoryboardId: this.storyboardId.toString(),
+                            StoryboardNodeId: this.selectedStoryboardNodeId
+                        })
+                    }).then(response => response.json()).then(data => {
+                        if (data.status !== 'success') {
+                            this.showErrorViaToast('好像出了点问题', data.message);
+                        } else {
+                            // 插入selectedStoryboardNodeId
+                            fetch('http://127.0.0.1:5000/api/storyboard/team/insertStoryboardNode', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Cookies': document.cookie
+                                },
+                                body: JSON.stringify({
+                                    StoryboardId: this.storyboardId.toString(),
+                                    ShotNumber: this.NewStoryboardNode.ShotNumber?.toString(),
+                                    CameraMotion: this.NewStoryboardNode.CameraMotion,
+                                    Shots: this.NewStoryboardNode.Shots,
+                                    LengthOfTime: this.NewStoryboardNode.LengthOfTime,
+                                    Music: this.NewStoryboardNode.Music,
+                                    DescriptionOfTheShots: this.NewStoryboardNode.DescriptionOfTheShots,
+                                    HumanAudio: this.NewStoryboardNode.HumanAudio,
+                                    VideoUrl: this.NewStoryboardNode.VideoUrl,
+                                    precursor: this.ThePrecursorOfNewStoryboardNode1.precursor
+                                })
+                            }).then(response => response.json()).then(data => {
+                                if (data.status !== 'success') {
+                                    this.showErrorViaToast('好像出了点问题', data.message);
+                                } else {
+                                    this.showSuccessViaToast('成功', '已成功上移镜头');
+                                    this.loadStoryboardNodes();
+                                    this.moveStoryboardNodeWindowDisplay = false;
+                                    this.downStoryboardNodeWindowDisplay = false;
+                                }
+                            }).catch(error => {
+                                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                            });
+                        }
+                    }).catch(error => {
+                        this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                    });
+                }
+            }).catch(error => {
+                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+            });
         }
     }
 
@@ -995,10 +1265,27 @@ export class EditStoryboard implements OnInit {
         }
     }
 
-    moveTheStoryboardNode() {
+    protected initAddStoryboardNodeWindow() {
+        this.ThePrecursorOfNewStoryboardNode = {
+            precursor: '',
+            ShotNumber: '-1',
+            DescriptionOfTheShots: ''
+        };
+        this.NewStoryboardNode = {
+            StoryboardId: this.storyboardId,
+            StoryboardNodeId: '',
+            ShotNumber: '0',
+            CameraMotion: '',
+            Shots: '',
+            LengthOfTime: '',
+            Music: '',
+            DescriptionOfTheShots: '',
+            HumanAudio: '',
+            VideoUrl: '',
+            precursor: ''
+        };
         if (this.type === 'personal') {
-            // 获得selectedStoryboardNodeId的信息
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1006,69 +1293,50 @@ export class EditStoryboard implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status == 'success') {
-                    this.NewStoryboardNode = data.data;
-                    console.log(this.NewStoryboardNode);
-                    // 删除selectedStoryboardNodeId
-                    fetch('http://127.0.0.1:5000/api/storyboard/user/deleteStoryboardNode', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Cookies': document.cookie
-                        },
-                        body: JSON.stringify({
-                            StoryboardId: this.storyboardId.toString(),
-                            StoryboardNodeId: this.selectedStoryboardNodeId
-                        })
-                    }).then(response => response.json()).then(data => {
-                        if (data.status !== 'success') {
-                            this.showErrorViaToast('好像出了点问题', data.message);
-                        } else {
-                            // 插入selectedStoryboardNodeId
-                            fetch('http://127.0.0.1:5000/api/storyboard/user/insertStoryboardNode', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Cookies': document.cookie
-                                },
-                                body: JSON.stringify({
-                                    StoryboardId: this.storyboardId.toString(),
-                                    ShotNumber: this.NewStoryboardNode.ShotNumber?.toString(),
-                                    CameraMotion: this.NewStoryboardNode.CameraMotion,
-                                    Shots: this.NewStoryboardNode.Shots,
-                                    LengthOfTime: this.NewStoryboardNode.LengthOfTime,
-                                    Music: this.NewStoryboardNode.Music,
-                                    DescriptionOfTheShots: this.NewStoryboardNode.DescriptionOfTheShots,
-                                    HumanAudio: this.NewStoryboardNode.HumanAudio,
-                                    VideoUrl: this.NewStoryboardNode.VideoUrl,
-                                    precursor: this.ThePrecursorOfNewStoryboardNode1.precursor
-                                })
-                            }).then(response => response.json()).then(data => {
-                                if (data.status !== 'success') {
-                                    this.showErrorViaToast('好像出了点问题', data.message);
-                                } else {
-                                    this.showSuccessViaToast('成功', '已成功上移镜头');
-                                    this.loadStoryboardNodes();
-                                    this.moveStoryboardNodeWindowDisplay = false;
-                                    this.downStoryboardNodeWindowDisplay = false;
-                                }
-                            }).catch(error => {
-                                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                            });
+                    let tmp = data.data;
+                    console.log(tmp);
+                    this.storyboardNodeList = [];
+                    if (tmp.length == 0) {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                    } else {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                        let theBeginStoryboardNode = tmp[0];
+                        for (let i = 0; i < tmp.length; i++) {
+                            if (tmp[i].precursor == '-1') {
+                                theBeginStoryboardNode = tmp[i];
+                                break;
+                            }
                         }
-                    }).catch(error => {
-                        this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                    });
+                        console.log(theBeginStoryboardNode);
+                        this.mpStoryboardNode = new Map();
+                        for (let i = 0; i < tmp.length; i++) {
+                            this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                        }
+                        let tmpStoryboardNode = theBeginStoryboardNode;
+                        for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                            this.storyboardNodeList.push({
+                                precursor: tmpStoryboardNode.StoryboardNodeId,
+                                ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                                DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
+                            });
+                            console.log(tmpStoryboardNode);
+                            console.log(this.storyboardNodeList);
+                        }
+                        this.storyboardNodeList.push({
+                            precursor: tmpStoryboardNode.StoryboardNodeId,
+                            ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                            DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
+                        });
+                        console.log(this.storyboardNodeList);
+                    }
                 } else {
-                    this.showWarnViaToast('好像出了点问题', data.message);
-                    return;
+                    this.showErrorViaToast('好像出了点问题', data.message);
                 }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                return;
             });
         } else if (this.type === 'team') {
-            // 获得selectedStoryboardNodeId的信息
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1076,58 +1344,41 @@ export class EditStoryboard implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status == 'success') {
-                    this.NewStoryboardNode = data.data;
-                    console.log(this.NewStoryboardNode);
-                    // 删除selectedStoryboardNodeId
-                    fetch('http://127.0.0.1:5000/api/storyboard/team/deleteStoryboardNode', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Cookies': document.cookie
-                        },
-                        body: JSON.stringify({
-                            StoryboardId: this.storyboardId.toString(),
-                            StoryboardNodeId: this.selectedStoryboardNodeId
-                        })
-                    }).then(response => response.json()).then(data => {
-                        if (data.status !== 'success') {
-                            this.showErrorViaToast('好像出了点问题', data.message);
-                        } else {
-                            // 插入selectedStoryboardNodeId
-                            fetch('http://127.0.0.1:5000/api/storyboard/team/insertStoryboardNode', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Cookies': document.cookie
-                                },
-                                body: JSON.stringify({
-                                    StoryboardId: this.storyboardId.toString(),
-                                    ShotNumber: this.NewStoryboardNode.ShotNumber?.toString(),
-                                    CameraMotion: this.NewStoryboardNode.CameraMotion,
-                                    Shots: this.NewStoryboardNode.Shots,
-                                    LengthOfTime: this.NewStoryboardNode.LengthOfTime,
-                                    Music: this.NewStoryboardNode.Music,
-                                    DescriptionOfTheShots: this.NewStoryboardNode.DescriptionOfTheShots,
-                                    HumanAudio: this.NewStoryboardNode.HumanAudio,
-                                    VideoUrl: this.NewStoryboardNode.VideoUrl,
-                                    precursor: this.ThePrecursorOfNewStoryboardNode1.precursor
-                                })
-                            }).then(response => response.json()).then(data => {
-                                if (data.status !== 'success') {
-                                    this.showErrorViaToast('好像出了点问题', data.message);
-                                } else {
-                                    this.showSuccessViaToast('成功', '已成功上移镜头');
-                                    this.loadStoryboardNodes();
-                                    this.moveStoryboardNodeWindowDisplay = false;
-                                    this.downStoryboardNodeWindowDisplay = false;
-                                }
-                            }).catch(error => {
-                                this.showErrorViaToast('好像出了点问题', '请稍后再试');
+                    let tmp = data.data;
+                    this.storyboardNodeList = [];
+                    if (tmp.length == 0) {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                    } else {
+                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
+                        let theBeginStoryboardNode = tmp[0];
+                        for (let i = 0; i < tmp.length; i++) {
+                            if (tmp[i].precursor == '-1') {
+                                theBeginStoryboardNode = tmp[i];
+                                break;
+                            }
+                        }
+                        this.mpStoryboardNode = new Map();
+                        for (let i = 0; i < tmp.length; i++) {
+                            this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
+                        }
+                        let tmpStoryboardNode = theBeginStoryboardNode;
+                        for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
+                            this.storyboardNodeList.push({
+                                precursor: tmpStoryboardNode.StoryboardNodeId,
+                                ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                                DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
                             });
                         }
-                    }).catch(error => {
-                        this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                    });
+                        this.storyboardNodeList.push({
+                            precursor: tmpStoryboardNode.StoryboardNodeId,
+                            ShotNumber: tmpStoryboardNode.ShotNumber.toString(),
+                            DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
+                        });
+                    }
+                } else {
+                    this.showErrorViaToast('好像出了点问题', data.message);
                 }
             }).catch(error => {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
