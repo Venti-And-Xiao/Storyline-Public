@@ -154,7 +154,7 @@ import { Title } from '@angular/platform-browser';
         </div>
         <div class="card flex flex-col gap-4">
             <div class="flex flex-col gap-4 w-full">
-                <label for="avatar1">头像（图床）</label>
+                <div class="font-semibold text-xl">头像（图床）</div>
                 <input pInputText id="avatar1" type="text" [(ngModel)]=avatar class="w-1/2" />
                 <!--                <label for="avatar1">头像（上传）</label>-->
                 <!--                <p-fileupload name="avatar[]" (onUpload)="onUpload($event)" [multiple]="true" accept="image/*"-->
