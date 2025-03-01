@@ -1427,7 +1427,7 @@ export class ForgetPassword implements AfterViewInit, OnInit {
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.showSuccessViaToast('成功', '恢复码验证成功');
+                    this.showSuccessViaToast('成功', '已发送恢复码到您的邮箱');
                     this.currentStatus = 'inputRecoveryCode';
                 } else {
                     this.showErrorViaToast('错误', data.message);
