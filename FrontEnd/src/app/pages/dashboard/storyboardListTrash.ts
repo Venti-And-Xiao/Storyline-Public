@@ -69,9 +69,9 @@ import { Title } from '@angular/platform-browser';
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStoryboard']"
-                                                      [queryParams]="{id: item.id, type: item.type}"></p-button>
+                                                      [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardListTrash'}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
-                                                      (click)="restoreStoryboard(item.id)"></p-button>
+                                                      (click)="restoreStoryboard(item)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -207,23 +207,43 @@ export class StoryboardListTrash implements OnInit {
         this.originalStoryboards = [...this.storyboards];
     }
 
-    restoreStoryboard(id: any) {
-        fetch('http://127.0.0.1:5000/api/storyboard/user/restore', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({ StoryboardId: id })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '成功恢复分镜表');
-                this.showAllStoryboard();
-            } else {
-                this.showErrorViaToast('失败', data.message);
-            }
-        }).catch((error) => {
-            console.error('Error:', error);
-        });
+    restoreStoryboard(item: any) {
+        if (item.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/restore', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StoryboardId: item.id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功恢复分镜表');
+                    this.showAllStoryboard();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+            });
+        } else if (item.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/restore', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StoryboardId: item.id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功恢复分镜表');
+                    this.showAllStoryboard();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+            });
+        }
     }
 }

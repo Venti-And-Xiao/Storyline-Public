@@ -189,7 +189,8 @@ def list_storyboard_trash():
             'name': i[1],
             'description': i[2],
             'image': i[3],
-            'owner': i[4]
+            'owner': i[4],
+            'type': i[5]
         })
     return jsonify({'status': 'success', 'data': res})
 
@@ -281,7 +282,7 @@ def storyboard_team_delete():
     resultSet = sql.executeQuery(
         "select teamId from storyboard_team where storyboardId = " + str(storyboard_id))
     if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '该剧本不存在'})
+        return jsonify({'status': 'failed', 'message': '该剧本不存在当前剧组中'})
     teamId = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
@@ -308,6 +309,32 @@ def storyboard_user_recover():
         "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
+    sql.executeUpdate(
+        "update storyboard set isInTrashBin = 0 where StoryboardId = " + str(storyboard_id))
+    return jsonify({'status': 'success'})
+
+
+@storyboardView.route('/api/storyboard/team/restore', methods=['POST'])
+def storyboard_team_recover():
+    data = request.get_json()
+    cookies = request.headers.get('Cookies')
+    storyboard_id = data.get('StoryboardId')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        "select teamId from storyboard_team where storyboardId = " + str(storyboard_id))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '该剧本不存在当前剧组中'})
+    teamId = resultSet[0][0]
+    resultSet = sql.executeQuery(
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
+            teamId))
+    if len(resultSet) == 0:
+        return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
+                               '剧组管理员']:
+        return jsonify({'status': 'failed', 'message': '您没有权限'})
     sql.executeUpdate(
         "update storyboard set isInTrashBin = 0 where StoryboardId = " + str(storyboard_id))
     return jsonify({'status': 'success'})
@@ -430,7 +457,7 @@ def update_storyboard_info_team():
     resultSet = sql.executeQuery(
         "select teamId from storyboard_team where storyboardId = " + str(storyboard_id))
     if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '该剧本不存在'})
+        return jsonify({'status': 'failed', 'message': '该剧本不存在当前剧组中'})
     teamId = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(

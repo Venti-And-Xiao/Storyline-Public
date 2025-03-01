@@ -102,7 +102,7 @@ import { Title } from '@angular/platform-browser';
                                                       [routerLink]="['/functions/ViewStoryboard']"
                                                       [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
-                                                      (click)="deleteStoryboard(item.id)"></p-button>
+                                                      (click)="deleteStoryboard(item)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -277,23 +277,43 @@ export class StoryboardList implements OnInit {
         });
     }
 
-    deleteStoryboard(id: any) {
-        fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({ StoryboardId: id })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '成功删除分镜表');
-                this.showAllStoryboard();
-            } else {
-                this.showErrorViaToast('失败', data.message);
-            }
-        }).catch((error) => {
-            console.error('Error:', error);
-        });
+    deleteStoryboard(item: any) {
+        if (item.type === 'personal') {
+            fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StoryboardId: item.id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功删除分镜表');
+                    this.showAllStoryboard();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+            });
+        } else if (item.type === 'team') {
+            fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({ StoryboardId: item.id })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.showSuccessViaToast('成功', '成功删除分镜表');
+                    this.showAllStoryboard();
+                } else {
+                    this.showErrorViaToast('失败', data.message);
+                }
+            }).catch((error) => {
+                console.error('Error:', error);
+            });
+        }
     }
 }
