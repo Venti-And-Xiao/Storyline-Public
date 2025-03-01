@@ -551,7 +551,7 @@ export class ViewStoryboard implements OnInit {
             }).then(response => response.json()).then(data => {
                 if (data.status == 'success') {
                     this.showSuccessViaToast('删除成功', '已成功删除分镜表');
-                    window.location.href = '/dashboard/StoryboardList';
+                    window.location.href = this.reference;
                 } else {
                     this.displayRemoveStoryboardConfirmationWindow = true;
                     this.showErrorViaToast('好像出了点问题', data.message);
@@ -571,7 +571,7 @@ export class ViewStoryboard implements OnInit {
             }).then(response => response.json()).then(data => {
                 if (data.status == 'success') {
                     this.showSuccessViaToast('删除成功', '已成功删除分镜表');
-                    window.location.href = '/dashboard/StoryboardList';
+                    window.location.href = this.reference;
                 } else {
                     this.displayRemoveStoryboardConfirmationWindow = true;
                     this.showErrorViaToast('好像出了点问题', data.message);
