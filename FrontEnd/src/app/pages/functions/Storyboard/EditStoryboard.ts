@@ -224,7 +224,7 @@ import { Menu } from 'primeng/menu';
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
                               [routerLink]="['/functions/ViewStoryboard']"
-                              [queryParams]="{ id: storyboardId, type: type }" />
+                              [queryParams]="{ id: storyboardId, type: type, reference: reference }" />
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
                               (click)="showInfoViaToast('小提示', '从你插入分镜的那一刻起，系统已经自动保存了你的分镜表')" />
                 </ng-template>
@@ -379,6 +379,7 @@ export class EditStoryboard implements OnInit {
     downStoryboardNodeWindowDisplay: boolean = false;
     type: any;
     EditStoryboardNodeWindowDisplay: boolean = false;
+    reference: any;
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -406,6 +407,7 @@ export class EditStoryboard implements OnInit {
     ngOnInit(): void {
         this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
         this.type = this.route.snapshot.queryParams['type'];
+        this.reference = this.route.snapshot.queryParams['reference'];
         if (this.type === 'personal') {
             fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
@@ -844,7 +846,7 @@ export class EditStoryboard implements OnInit {
     }
 
     goBack() {
-        window.history.back();
+        window.location.href = this.reference;
     }
 
     addStoryboardNode() {

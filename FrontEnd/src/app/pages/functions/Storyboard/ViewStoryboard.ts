@@ -111,7 +111,7 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
                               [routerLink]="['/functions/editStoryboard']"
-                              [queryParams]="{ id: storyboardId, type: type }" />
+                              [queryParams]="{ id: storyboardId, type: type, reference: reference }" />
                 </ng-template>
             </p-toolbar>
 
@@ -202,6 +202,7 @@ export class ViewStoryboard implements OnInit {
     };
     displayRemoveStoryboardConfirmationWindow = false;
     type: any;
+    reference: any;
 
     constructor(private titleService: Title, private route: ActivatedRoute, private service: MessageService) {
     }
@@ -225,6 +226,7 @@ export class ViewStoryboard implements OnInit {
     ngOnInit(): void {
         this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
         this.type = this.route.snapshot.queryParams['type'];
+        this.reference = this.route.snapshot.queryParams['reference'];
         if (this.type === 'personal') {
             fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
@@ -398,7 +400,7 @@ export class ViewStoryboard implements OnInit {
     }
 
     goBack() {
-        window.history.back();
+        window.location.href = this.reference;
     }
 
     protected initEditStoryboardInfoWindow() {
