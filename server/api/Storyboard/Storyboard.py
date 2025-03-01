@@ -92,7 +92,7 @@ def list_storyboard():
             "and storyboard_team.teamId in ("
             "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 0"
         )
-    elif type == 'team' and teamId is not None:
+    elif type == 'team' and teamId is not None and status is None:
         resultSet = sql.executeQuery(
             "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
             "from storyboard_team, storyboard, teams "
@@ -127,7 +127,8 @@ def list_storyboard():
             'description': i[2],
             'image': i[3],
             'owner': i[4],
-            'type': i[5]
+            'type': i[5],
+            'isDeleted': False
         })
     return jsonify({'status': 'success', 'data': res})
 
@@ -190,7 +191,8 @@ def list_storyboard_trash():
             'description': i[2],
             'image': i[3],
             'owner': i[4],
-            'type': i[5]
+            'type': i[5],
+            'isDeleted': True
         })
     return jsonify({'status': 'success', 'data': res})
 

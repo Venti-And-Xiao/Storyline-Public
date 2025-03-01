@@ -876,6 +876,14 @@ import { User } from '../service/user.service';
                                                                       [queryParams]="{id: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
                                                             <!--                                                            <p-button icon="pi pi-cog" styleClass="h-full"-->
                                                             <!--                                                                      severity="warn"></p-button>-->
+                                                            <p-button icon="pi pi-refresh" styleClass="h-full"
+                                                                      severity="secondary"
+                                                                      (click)="restoreStoryboard(item, 'team')"
+                                                                      *ngIf="item.isDeleted"></p-button>
+                                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                                      severity="danger"
+                                                                      (click)="deleteStoryboard(item, 'team')"
+                                                                      *ngIf="!item.isDeleted"></p-button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1080,12 +1088,12 @@ import { User } from '../service/user.service';
                         </ng-template>
                         <ng-template #emptymessage>
                             <tr>
-                                <td colspan="8">No customers found.</td>
+                                <td colspan="8">没有相关内容。</td>
                             </tr>
                         </ng-template>
                         <ng-template #loadingbody>
                             <tr>
-                                <td colspan="8">Loading customers data. Please wait.</td>
+                                <td colspan="8">Loading...</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -1362,8 +1370,8 @@ export class teamInfoDetail implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.scripts = data.data;
-                this.originalScripts = data.data;
+                this.storyboards = data.data;
+                this.originalStoryboards = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1381,8 +1389,8 @@ export class teamInfoDetail implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.scripts = data.data;
-                this.originalScripts = data.data;
+                this.storyboards = data.data;
+                this.originalStoryboards = data.data;
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
@@ -1781,6 +1789,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     processSelectbuttonCreateStoryboardChange($event: SelectButtonChangeEvent) {
+        console.log($event.value);
         if ($event.value === 'all') {
             this.loadStoryboards();
         } else if ($event.value === 'doing') {
@@ -1883,11 +1892,58 @@ export class teamInfoDetail implements OnInit {
             if (data.status === 'success') {
                 this.storyboards = data.data;
                 this.originalStoryboards = data.data;
+                console.log(this.storyboards);
             } else {
                 this.showWarnViaToast('警告', data.message);
             }
         }).catch(error => {
             this.showErrorViaToast('失败', error);
+        });
+    }
+
+    restoreStoryboard(item: any, team: string) {
+        fetch('http://127.0.0.1:5000/api/storyboard/team/restore', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ StoryboardId: item.id })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功恢复分镜表');
+                this.loadStoryboardsStatusTrash();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
+    }
+
+    deleteStoryboard(item: any, team: string) {
+        fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ StoryboardId: item.id })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功删除分镜表');
+                if (this.selectedOptionCreateStoryboard === 'all') {
+                    this.loadStoryboards();
+                } else if (this.selectedOptionCreateStoryboard === 'doing') {
+                    this.loadStoryboardsStatusDoing();
+                } else if (this.selectedOptionCreateStoryboard === 'done') {
+                    this.loadStoryboardsStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
         });
     }
 }
