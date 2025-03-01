@@ -8,6 +8,10 @@ import { InputTextarea } from 'primeng/inputtextarea';
 import { marked } from 'marked';
 // @ts-ignore
 import { Base64 } from '../../../base64';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { Tag } from 'primeng/tag';
+import { NgIf } from '@angular/common';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -23,19 +27,23 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         DialogModule,
         InputTextarea,
         ButtonModule,
-        Button
+        Button,
+        ToastModule,
+        Tag,
+        NgIf
     ],
     template: `
-        <p-dialog header="消息" [(visible)]="msgWindow" modal="modal" [responsive]="true"
-                  [style]="{width: '30vw', height: '15vh'}">
-            <div class="flex flex-col gap-4">
-                <span>{{ message }}</span>
-            </div>
-        </p-dialog>
-
+        <p-toast />
         <div class="card flex gap-4 flex-col">
             <div class="font-semibold text-xl">申请表状态</div>
-            <div [innerText]="status"></div>
+            <p-tag value="未提交" severity="info" *ngIf="status === '未提交' || !status || status === ''"
+                   [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+            <p-tag value="审核中" severity="warn" *ngIf="status === '审核中' || status === '等待审核'"
+                   [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+            <p-tag value="已通过" severity="success" *ngIf="status === '通过'"
+                   [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+            <p-tag value="未通过" severity="danger" *ngIf="status === '不通过'"
+                   [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
         </div>
 
         <div class="card flex gap-4 flex-col">
@@ -64,9 +72,15 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <input pInputText type="text" [(ngModel)]="WeChat" placeholder="微信" class="w-full" [required]="true">
             </div>
             <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
+                          *ngIf="status === '通过'" disabled="true"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearPersonInfo()"
-                          severity="danger"></p-button>
+                          severity="danger"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearPersonInfo()"
+                          severity="secondary" *ngIf="status === '通过'" disabled="true"></p-button>
             </div>
         </div>
 
@@ -78,9 +92,15 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
+                          *ngIf="status === '通过'" disabled="true"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearWorkExperiencen()"
-                          severity="danger"></p-button>
+                          severity="danger"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearWorkExperiencen()"
+                          severity="secondary" *ngIf="status === '通过'" disabled="true"></p-button>
             </div>
         </div>
 
@@ -92,9 +112,15 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
+                          *ngIf="status === '通过'" disabled="true"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearRepresentativeWork()"
-                          severity="danger"></p-button>
+                          severity="danger"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearRepresentativeWork()"
+                          severity="secondary" *ngIf="status === '通过'" disabled="true"></p-button>
             </div>
         </div>
 
@@ -106,9 +132,15 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
+                          *ngIf="status === '通过'" disabled="true"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearEducationBackground()"
-                          severity="danger"></p-button>
+                          severity="danger"
+                          *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearEducationBackground()"
+                          severity="secondary" *ngIf="status === '通过'" disabled="true"></p-button>
             </div>
         </div>
 
@@ -116,23 +148,33 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">相关操作</div>
             <div class="flex gap-4">
                 <div class="flex gap-4">
-                    <p-button label="保存全部" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                    <p-button label="保存全部" icon="pi pi-save" (click)="saveApplication()" severity="info"
+                              *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                    <p-button label="保存全部" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
+                              *ngIf="status === '通过'" disabled="true"></p-button>
                 </div>
                 <div class="flex gap-4">
                     <p-button label="提交" icon="pi pi-check" (click)="uploadApplication()"
-                              severity="success"></p-button>
+                              severity="success"
+                              *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status == '等待审核'"></p-button>
+                    <p-button label="提交" icon="pi pi-check" (click)="uploadApplication()"
+                              severity="secondary"
+                              *ngIf="status === '通过'"
+                              disabled="true"></p-button>
                 </div>
                 <div class="flex gap-4">
                     <p-button label="清空" icon="pi pi-eraser" (onClick)="clearApplication()"
-                              severity="danger"></p-button>
+                              severity="danger"
+                              *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'"></p-button>
+                    <p-button label="清空" icon="pi pi-eraser" (onClick)="clearApplication()"
+                              severity="secondary" *ngIf="status === '通过'" disabled="true"></p-button>
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class UserVerify implements OnInit {
-    message: String = '';
-    msgWindow: boolean = false;
     WorkExperience: any;
     RepresentativeWork: any;
     EducationBackground: any;
@@ -147,12 +189,88 @@ export class UserVerify implements OnInit {
     QQ: any;
     WeChat: any;
 
+    constructor(private service: MessageService) {
+    }
+
+    showInfoViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'info', summary: summary, detail: detail });
+    }
+
+    showWarnViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'warn', summary: summary, detail: detail });
+    }
+
+    showErrorViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'error', summary: summary, detail: detail });
+    }
+
+    showSuccessViaToast(summary: string, detail: string) {
+        this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
     saveApplication() {
 
     }
 
-    uploadApplication() {
+    loadApplication() {
+        fetch('http://localhost:5000/api/judgingUser/get', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            let data1 = data.data;
+            if (data.status === 'success') {
+                this.name = data1.realName;
+                this.stageName = data1.name;
+                this.age = data1.age;
+                this.selectedItem = data1.sex;
+                this.phone = data1.phone;
+                this.email = data1.email;
+                this.QQ = data1.QQ;
+                this.WeChat = data1.WeChat;
+                this.WorkExperience = data1.workExperience;
+                this.RepresentativeWork = data1.representativeWork;
+                this.EducationBackground = data1.educationBackground;
+                this.status = data1.ApplicationStatus;
+            } else {
+                this.showErrorViaToast('获取信息失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('获取信息失败', error);
+        });
+    }
 
+    uploadApplication() {
+        fetch('http://localhost:5000/api/judgingUser/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                'realName': this.name,
+                'name': this.stageName,
+                'age': this.age,
+                'sex': this.selectedItem,
+                'phone': this.phone,
+                'email': this.email,
+                'QQ': this.QQ,
+                'WeChat': this.WeChat,
+                'workExperience': this.WorkExperience,
+                'representativeWork': this.RepresentativeWork,
+                'educationBackground': this.EducationBackground
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('提交成功', data.message);
+            } else {
+                this.showWarnViaToast('提交失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('提交失败', error);
+        });
     }
 
     clearApplication() {
@@ -172,7 +290,7 @@ export class UserVerify implements OnInit {
     }
 
     ngOnInit(): void {
-
+        this.loadApplication();
     }
 
     clearPersonInfo() {

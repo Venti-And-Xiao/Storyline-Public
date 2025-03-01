@@ -81,8 +81,61 @@ def judgingUserAdd():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    if token is None:
+        return jsonify({'status': 'failed', 'message': '未登录'})
     data = request.get_json()
-    WorkExperience = data.get('WorkExperience', None)
-    RepresentativeWorks = data.get('RepresentativeWorks', None)
-    EducationBackground = data.get('EducationBackground', None)
+    realName = data.get('realName', None)
+    if realName is None or realName == '':
+        return jsonify({'status': 'failed', 'message': '真实姓名不能为空'})
+    name = data.get('name', None)
+    if name is None or name == '':
+        return jsonify({'status': 'failed', 'message': '艺名不能为空'})
+    age = data.get('age', None)
+    if age is None or age == '':
+        return jsonify({'status': 'failed', 'message': '年龄不能为空'})
+    sex = data.get('sex', None)
+    if sex is None or sex == '':
+        return jsonify({'status': 'failed', 'message': '性别不能为空'})
+    phone = data.get('phone', None)
+    if phone is None or phone == '':
+        return jsonify({'status': 'failed', 'message': '手机号不能为空'})
+    email = data.get('email', None)
+    if email is None or email == '':
+        return jsonify({'status': 'failed', 'message': '邮箱不能为空'})
+    QQ = data.get('QQ', None)
+    if QQ is None or QQ == '':
+        return jsonify({'status': 'failed', 'message': 'QQ不能为空'})
+    WeChat = data.get('WeChat', None)
+    if WeChat is None or WeChat == '':
+        return jsonify({'status': 'failed', 'message': '微信不能为空'})
+    WorkExperience = data.get('workExperience', None)
+    if WorkExperience is None or WorkExperience == '':
+        return jsonify({'status': 'failed', 'message': '工作经历不能为空'})
+    RepresentativeWorks = data.get('representativeWork', None)
+    if RepresentativeWorks is None or RepresentativeWorks == '':
+        return jsonify({'status': 'failed', 'message': '代表作品不能为空'})
+    EducationBackground = data.get('educationBackground', None)
+    if EducationBackground is None or EducationBackground == '':
+        return jsonify({'status': 'failed', 'message': '教育背景不能为空'})
+    res = sql.executeQuery('select uid from onlineuser where token = \'' + token + '\'')
+    if res is None or len(res) == 0:
+        return jsonify({'status': 'failed', 'message': 'token已过期'})
+    uid = res[0][0]
+    res = sql.executeQuery('select 1 from judgingUserVerified where uid = ' + str(uid))
+    if res is not None and len(res) > 0:
+        # 已经申请过，属于更新申请内容行为
+        sql.executeUpdate(
+            'update judgingUserVerified set realname = \'' + realName + '\', name = \'' + name + '\', age = ' + str(
+                age) + ', email = \'' + email + '\', phone = \'' + phone + '\', QQ = \'' + QQ + '\', Wechat = \'' + WeChat + '\', WorkExperience = \'' + WorkExperience + '\', RepresentativeWork = \'' + RepresentativeWorks + '\', EducationBackground = \'' + EducationBackground + '\', sex = \'' + sex + '\' where uid = ' + str(
+                uid))
+        return jsonify({'status': 'success', 'message': '更新成功'})
+    else:
+        # 未申请过，属于新增申请行为
+        currentTime = sql.executeQuery('select now()')[0][0]
+        currentTime = currentTime.strftime('%Y-%m-%d')
+        sql.executeUpdate(
+            'insert into judgingUserVerified (uid, realname, name, age, email, phone, sex, QQ, Wechat, WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus) values (' + str(
+                uid) + ', \'' + realName + '\', \'' + name + '\', ' + str(
+                age) + ', \'' + email + '\', \'' + phone + '\'' + ', \'' + sex + '\', \'' + QQ + '\', \'' + WeChat + '\', \'' + WorkExperience + '\', \'' + RepresentativeWorks + '\', \'' + EducationBackground + '\', \'' + currentTime + '\', \'等待审核\')')
+        return jsonify({'status': 'success', 'message': '提交成功'})
