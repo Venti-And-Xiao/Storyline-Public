@@ -65,6 +65,9 @@ def login():
                 expireTime = currentTime + timedelta(days=7)
             else:
                 expireTime = currentTime + timedelta(days=1)
+            resultSet1 = sql.executeQuery("select 1 from OnlineUser where token = '" + token + "'")
+            if len(resultSet1) != 0:
+                sql.executeUpdate("delete from OnlineUser where token = '" + token + "'")
             sql.executeUpdate("insert into OnlineUser (uid, token, expireTime) values ('" + str(
                 resultSet[0][0]) + "', '" + token + "', '" + expireTime.strftime(
                 '%Y-%m-%d %H:%M:%S') + "')")
