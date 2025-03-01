@@ -235,7 +235,7 @@ import { Menu } from 'primeng/menu';
                      [responsive]="true">
                 <ng-template #header>
                     <tr>
-                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>
+                        <!--                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>-->
                         <th style="min-width:16rem">视频</th>
                         <th style="min-width:8rem">镜号</th>
                         <th style="min-width:10rem">镜头移动</th>
@@ -249,7 +249,8 @@ import { Menu } from 'primeng/menu';
                 </ng-template>
                 <ng-template #body let-storyboardNode>
                     <tr>
-                        <td pFrozenColumn class="font-bold">{{ storyboardNode.StoryboardNodeId }}</td>
+                        <!--                        <td class="font-bold">{{ storyboardNode.StoryboardNodeId }}-->
+                        <!--                        </td>-->
                         <td style="min-width:100px">
                             <video controls style="height: 10rem !important; width: 20rem !important;"
                                    *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null">
