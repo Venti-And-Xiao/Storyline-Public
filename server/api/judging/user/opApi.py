@@ -139,3 +139,51 @@ def judgingUserAdd():
                 uid) + ', \'' + realName + '\', \'' + name + '\', ' + str(
                 age) + ', \'' + email + '\', \'' + phone + '\'' + ', \'' + sex + '\', \'' + QQ + '\', \'' + WeChat + '\', \'' + WorkExperience + '\', \'' + RepresentativeWorks + '\', \'' + EducationBackground + '\', \'' + currentTime + '\', \'等待审核\')')
         return jsonify({'status': 'success', 'message': '提交成功'})
+
+
+@judgingUserOpApi.route('/api/judgingUser/save', methods=['POST'])
+def judgingUserSave():
+    data = request.get_json()
+    Cookies = request.headers.get('Cookies')
+    if Cookies is None or len(Cookies) == 0:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    if token is None:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    else:
+        res = sql.executeQuery('select uid from onlineuser where token = \'' + token + '\'')
+        if res is None or len(res) == 0:
+            return jsonify({'status': 'failed', 'message': 'token已过期'})
+        uid = res[0][0]
+    realName = data.get('realName', None)
+    if realName is None:
+        realName = ''
+    name = data.get('name', '')
+    age = data.get('age', '0')
+    if age == '':
+        age = '0'
+    sex = data.get('sex', '')
+    phone = data.get('phone', '')
+    email = data.get('email', '')
+    QQ = data.get('QQ', '')
+    WeChat = data.get('WeChat', '')
+    WorkExperience = data.get('workExperience', '')
+    RepresentativeWorks = data.get('representativeWork', '')
+    EducationBackground = data.get('educationBackground', '')
+    res = sql.executeQuery('select 1 from judgingUserVerified where uid = ' + str(uid))
+    if res is not None and len(res) > 0:
+        # 已经申请过，属于更新申请内容行为
+        sql.executeUpdate(
+            'update judgingUserVerified set realname = \'' + realName + '\', name = \'' + name + '\', age = ' + str(
+                age) + ', email = \'' + email + '\', phone = \'' + phone + '\', QQ = \'' + QQ + '\', Wechat = \'' + WeChat + '\', WorkExperience = \'' + WorkExperience + '\', RepresentativeWork = \'' + RepresentativeWorks + '\', EducationBackground = \'' + EducationBackground + '\', sex = \'' + sex + '\' where uid = ' + str(
+                uid))
+        return jsonify({'status': 'success', 'message': '保存成功'})
+    else:
+        # 未申请过，属于新增申请行为
+        currentTime = sql.executeQuery('select now()')[0][0]
+        currentTime = currentTime.strftime('%Y-%m-%d')
+        sql.executeUpdate(
+            'insert into judgingUserVerified (uid, realname, name, age, email, phone, sex, QQ, Wechat, WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus) values (' + str(
+                uid) + ', \'' + realName + '\', \'' + name + '\', ' + str(
+                age) + ', \'' + email + '\', \'' + phone + '\'' + ', \'' + sex + '\', \'' + QQ + '\', \'' + WeChat + '\', \'' + WorkExperience + '\', \'' + RepresentativeWorks + '\', \'' + EducationBackground + '\', \'' + currentTime + '\', \'未提交\')')
+        return jsonify({'status': 'success', 'message': '保存成功'})
