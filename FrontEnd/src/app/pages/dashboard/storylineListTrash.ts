@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Button } from 'primeng/button';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
-import { NgClass, NgForOf } from '@angular/common';
+import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
 import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
@@ -26,7 +26,8 @@ import { Title } from '@angular/platform-browser';
         IconField,
         InputIcon,
         InputText,
-        ToastModule
+        ToastModule,
+        NgIf
     ],
     template: `
         <p-toast />
@@ -71,7 +72,8 @@ import { Title } from '@angular/platform-browser';
                                                       [routerLink]="['/functions/ViewStoryline']"
                                                       [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
-                                                      (click)="restoreStoryboard(item)"></p-button>
+                                                      (click)="restoreStoryboard(item)"
+                                                      *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
                                         </div>
                                     </div>
                                 </div>
