@@ -20,17 +20,7 @@ CORS(talentsdemand, supports_credentials=True)
 @talentsdemand.route('/api/team/talentsdemand_Team', methods=['GET'])
 def talentsdemand_team():
     res = {}
-    Cookies = request.headers.get('Cookies')
     teamId = request.args.get('teamId')
-    if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
-    else:
-        return {'status': 'failed', 'message': 'Token无效'}
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     else:
@@ -60,18 +50,8 @@ def talentsdemand_team():
 @talentsdemand.route('/api/team/talentsdemand_Team/getTalentsdemand', methods=['GET'])
 def talentsdemand_team_getTalentsdemand():
     res = {}
-    Cookies = request.headers.get('Cookies')
     teamId = request.args.get('teamId')
     TalentDemandId = request.args.get('id')
-    if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
-    else:
-        return {'status': 'failed', 'message': 'Token无效'}
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     if TalentDemandId is None:
@@ -114,7 +94,9 @@ def talentsdemand_team_add():
     contact = data.get('contact')
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    if token is None:
+        return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
@@ -132,7 +114,7 @@ def talentsdemand_team_add():
             teamId))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
-    if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员']:
+    if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
             "insert into PersonnelDemandInformation (teamId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact) values ({},'{}',{},'{}',{},{},{},'{}')".format(
                 teamId, position, SurplusNumber, RequirementDescription, salary, MeansOfPayments, condition, contact))
@@ -149,7 +131,9 @@ def talentsdemand_team_delete():
     TalentDemandId = request.args.get('id')
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    if token is None:
+        return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
@@ -165,7 +149,7 @@ def talentsdemand_team_delete():
             teamId))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
-    if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员']:
+    if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
             "delete from PersonnelDemandInformation where PersonnelDemandInformationId = " + str(
                 TalentDemandId) + " and teamId = " + str(teamId))
@@ -192,7 +176,9 @@ def talentsdemand_team_update():
           type(condition), type(contact))
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    if token is None:
+        return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
@@ -210,7 +196,7 @@ def talentsdemand_team_update():
             teamId))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
-    if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员']:
+    if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
             "update PersonnelDemandInformation set position = '{}',SurplusNumber = {},RequirementDescription = '{}',salary = {},MeansOfPayments = {},`condition` = '{}',contact = '{}' where PersonnelDemandInformationId = {} and teamId = {}".format(
                 position, SurplusNumber, RequirementDescription, salary, MeansOfPayments, condition, contact,

@@ -32,7 +32,9 @@ CORS(storylineView, supports_credentials=True)
 def verifyUserLogin(cookies):
     if cookies is None or len(cookies) == 0:
         return False, None
-    token = dict([i.split('=') for i in cookies.split('; ')])['token']
+    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
+    if token is None:
+        return False, None
     resultSet = sql.executeQuery(
         "select uid from OnlineUser where token = '" + token + "'")
     if len(resultSet) > 0:
@@ -49,7 +51,7 @@ def list_storyline():
     status = request.args.get('status')
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+        return jsonify({'status': 'failed', 'message': '未登录账号，无法获得故事线列表'})
     if type == 'all' and teamId is None and status is None:
         resultSet = sql.executeQuery(
             "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, users.name, 'personal' "

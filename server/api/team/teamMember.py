@@ -25,13 +25,16 @@ def team_member():
     if Cookies is None or len(Cookies) == 0:
         uid = "-1"
     else:
-        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-        resultSet = sql.executeQuery(
-            "select uid from OnlineUser where token = '" + token + "'")
-        if len(resultSet) > 0:
-            uid = resultSet[0][0]
+        token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+        if token is None:
+            uid = "-1"
         else:
-            return {'status': 'failed', 'message': 'Token无效'}
+            resultSet = sql.executeQuery(
+                "select uid from OnlineUser where token = '" + token + "'")
+            if len(resultSet) > 0:
+                uid = resultSet[0][0]
+            else:
+                return {'status': 'failed', 'message': 'Token无效'}
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     else:
