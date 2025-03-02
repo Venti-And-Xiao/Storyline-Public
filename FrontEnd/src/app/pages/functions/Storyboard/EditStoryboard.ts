@@ -973,7 +973,6 @@ export class EditStoryboard implements OnInit {
     }
 
     saveStoryboardInfo() {
-        this.showStoryboardWindow = false;
         if (this.type === 'personal') {
             fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId' + this.storyboardId, {
                 method: 'POST',
@@ -984,13 +983,12 @@ export class EditStoryboard implements OnInit {
                 body: JSON.stringify(this.storyboard)
             }).then(response => response.json()).then(data => {
                 if (data.status == 'success') {
+                    this.showStoryboardWindow = false;
                     this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
                 } else {
-                    this.showStoryboardWindow = true;
-                    this.showWarnViaToast('好像出了点问题', '请稍后再试');
+                    this.showWarnViaToast('好像出了点问题', data.message);
                 }
             }).catch(error => {
-                this.showStoryboardWindow = true;
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
@@ -1003,13 +1001,12 @@ export class EditStoryboard implements OnInit {
                 body: JSON.stringify(this.storyboard)
             }).then(response => response.json()).then(data => {
                 if (data.status == 'success') {
+                    this.showStoryboardWindow = false;
                     this.showSuccessViaToast('保存成功', '已成功保存分镜表信息');
                 } else {
-                    this.showStoryboardWindow = true;
-                    this.showWarnViaToast('好像出了点问题', '请稍后再试');
+                    this.showWarnViaToast('好像出了点问题', data.message);
                 }
             }).catch(error => {
-                this.showStoryboardWindow = true;
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         }
