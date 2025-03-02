@@ -129,7 +129,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
     showExportWindow = false;
     exportOptions = ['SVG', 'PNG', 'JPEG'];
     selectedExportOption = 'SVG';
-    private storylineName: string;
+    storylineName: string;
     showDeleteWindow: boolean = false;
     showHelpWindow: boolean = false;
     tempIsStorylinePublic: { status: string; value: number; } = { status: '', value: 0 };
@@ -690,7 +690,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('删除成功', '故事线删除成功');
-                window.location.href = '/dashboard/StorylineList';
+                window.location.href = this.reference;
             } else {
                 this.showErrorViaToast('删除失败', data.message);
             }
