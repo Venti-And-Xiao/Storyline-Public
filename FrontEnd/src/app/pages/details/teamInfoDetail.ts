@@ -1135,7 +1135,7 @@ export class teamInfoDetail implements OnInit {
     displayConfirmation: boolean = false;
     addMemberWindowDisplay: boolean = false;
     memberName = '';
-    memberPermisssion: any;
+    memberPermisssion = '人事管理员';
     roles = [
         { label: '人事管理员', value: '人事管理员', description: '管理人事的人员' },
         { label: '作曲', value: '作曲', description: '作曲的人员' },
@@ -1555,6 +1555,8 @@ export class teamInfoDetail implements OnInit {
                 for (let role of this.roles) {
                     this.mpMemberPermissionToDescription.set(role.value, role.description);
                 }
+                this.memberPermisssion = '人事管理员';
+                this.onRoleChange1(this.memberPermisssion);
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
@@ -1677,6 +1679,10 @@ export class teamInfoDetail implements OnInit {
 
     onRoleChange($event: Event) {
         this.memberDescription = this.mpMemberPermissionToDescription.get(($event.target as HTMLInputElement).value);
+    }
+
+    onRoleChange1(str) {
+        this.memberDescription = this.mpMemberPermissionToDescription.get(str);
     }
 
     roundToOneDecimalPlace(value: number): string {
