@@ -103,7 +103,8 @@ import { User } from '../service/user.service';
                     <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
                 </select>
                 <span>职务描述（仅用于查看）</span>
-                <textarea pInputText class="w-full" [(ngModel)]="memberDescription" style="height: 10rem;"></textarea>
+                <textarea pInputText class="w-full" [(ngModel)]="memberDescription" style="height: 10rem;"
+                          disabled></textarea>
                 <div class="flex gap-4">
                     <p-button label="确定" icon="pi pi-check" (onClick)="addMemberProcess()" />
                     <p-button label="取消" icon="pi pi-times" (onClick)="addMemberWindowDisplay = false"
