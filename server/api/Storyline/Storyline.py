@@ -171,7 +171,7 @@ def list_storyline_trash():
     elif type == 'team' and teamId is None:
         resultSet = sql.executeQuery(
             "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team' "
-            "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
+            "from Storyline_team, Storyline, teams "
             "where Storyline_team.StorylineId = Storyline.StorylineId "
             "and Storyline_team.teamId = teams.teamId "
             "and Storyline_team.teamId in ("
