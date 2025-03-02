@@ -52,7 +52,7 @@ interface expandedRows {
                       (onChange)="changeInputPlaceHolder($event)"></p-select>
             <input pInputText type="text" placeholder="搜索用户" class="p-inputtext p-component p-filled w-fit"
                    [(ngModel)]="searchUser1" style="width: 30rem;" id="searchUser1">
-            <p-button label="Search" icon="pi pi-search" (onClick)="searchUserGo($event)"></p-button>
+            <p-button label="搜索" icon="pi pi-search" (onClick)="searchUserGo($event)"></p-button>
         </div>
         <div class="card flex flex-col gap-4" id="resTable" style="display: none;">
             <div class="font-semibold text-xl">搜索结果</div>
