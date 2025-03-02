@@ -150,7 +150,7 @@ def list_script():
                     'image': i[3],
                     'owner': i[4],
                     'type': i[5],
-                    'permission': i[6],
+                    'PermissionName': i[6],
                     'isAdminInTeam': True
                 })
             else:
@@ -161,7 +161,7 @@ def list_script():
                     'image': i[3],
                     'owner': i[4],
                     'type': i[5],
-                    'permission': i[6],
+                    'PermissionName': i[6],
                     'isAdminInTeam': False
                 })
     return jsonify({'status': 'success', 'data': res})
@@ -249,7 +249,7 @@ def list_script_trash():
                     'image': i[3],
                     'owner': i[4],
                     'type': i[5],
-                    'permission': i[6],
+                    'PermissionName': i[6],
                     'isAdminInTeam': True,
                     'isInTrash': True
                 })
@@ -261,7 +261,7 @@ def list_script_trash():
                     'image': i[3],
                     'owner': i[4],
                     'type': i[5],
-                    'permission': i[6],
+                    'PermissionName': i[6],
                     'isAdminInTeam': False,
                     'isInTrash': True
                 })
@@ -695,7 +695,8 @@ def get_Script_Info():
             scriptId))
     return jsonify({'status': 'success', 'data': {'ScriptName': resultSet[0][0], 'ScriptDescription': resultSet[0][1],
                                                   'coverUrl': resultSet[0][2], 'isFinished': resultSet[0][3],
-                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5]}})
+                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5],
+                                                  'isOwner': True}})
 
 
 @scriptView.route('/api/script/team/getScriptInfo', methods=['GET'])
@@ -708,16 +709,22 @@ def get_team_Script_Info():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
+        "select PermissionName from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = " + str(
             scriptId) + " and uid = " + str(uid) + " and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId")
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
+    PermissionName = resultSet[0][0]
+    isAdminInTeam = False
+    if PermissionName in ['副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人',
+                          '剧组管理员']:
+        isAdminInTeam = True
     resultSet = sql.executeQuery(
         "select ScriptName, ScriptDescription, cover, isFinished, isPublic, isInTrashBin from Script where ScriptId = " + str(
             scriptId))
     return jsonify({'status': 'success', 'data': {'ScriptName': resultSet[0][0], 'ScriptDescription': resultSet[0][1],
                                                   'coverUrl': resultSet[0][2], 'isFinished': resultSet[0][3],
-                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5]}})
+                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5],
+                                                  'PermissionName': PermissionName, 'isAdminInTeam': isAdminInTeam}})
 
 
 @scriptView.route('/api/script/personal/updateScriptInfo', methods=['POST'])

@@ -101,7 +101,7 @@ import { Select } from 'primeng/select';
                               *ngIf="!Script.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
                               [routerLink]="['/functions/viewScript']"
-                              [queryParams]="{ ScriptId: ScriptId, type: ScriptType }" />
+                              [queryParams]="{ ScriptId: ScriptId, type: ScriptType, reference: reference }" />
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
                               (click)="saveScript()" />
                 </ng-template>
@@ -133,6 +133,7 @@ export class EditScript implements OnInit {
     tempIsScriptPublic: { status: string; value: number; } = { status: '', value: 0 };
     finishedOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
     publicOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
+    reference: any;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -157,6 +158,7 @@ export class EditScript implements OnInit {
         this.route.queryParams.subscribe(params => {
             this.ScriptId = params['ScriptId'];
             this.ScriptType = params['type'];         // 个人剧本或者团队剧本
+            this.reference = params['reference'];
         });
 
         this.loadScript();
@@ -226,7 +228,7 @@ export class EditScript implements OnInit {
 
     goBack() {
         this.saveScript(false);
-        window.history.back();
+        window.location.href = this.reference;
     }
 
     saveScript(isShowToast: boolean = true) {

@@ -99,12 +99,11 @@ import { Select } from 'primeng/select';
                               title="剧本表信息" />
                     <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
                               (click)="displayRemoveScriptConfirmationWindow = true"
-                              *ngIf="!Script.isInTrashBin" />
+                              *ngIf="!Script.isInTrashBin && (isAdminInTeam === true || PermissionName === '编剧' || isOwner === true)" />
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
                               [routerLink]="['/functions/editScript']"
-                              [queryParams]="{ ScriptId: ScriptId, type: ScriptType }" *ngIf="!Script.isInTrashBin" />
-                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
-                              (click)="saveScript()" *ngIf="!Script.isInTrashBin" />
+                              [queryParams]="{ ScriptId: ScriptId, type: ScriptType, reference: reference }"
+                              *ngIf="!Script.isInTrashBin && (isAdminInTeam === true || PermissionName === '编剧' || isOwner === true)" />
                 </ng-template>
             </p-toolbar>
             <div style="height: 0.1em"></div>
@@ -134,6 +133,10 @@ export class ViewScript implements OnInit {
     tempIsScriptPublic: { status: string; value: number; } = { status: '', value: 0 };
     finishedOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
     publicOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
+    reference: string;
+    PermissionName: any;
+    isAdminInTeam: any;
+    isOwner: any;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -158,6 +161,7 @@ export class ViewScript implements OnInit {
         this.route.queryParams.subscribe(params => {
             this.ScriptId = params['ScriptId'];
             this.ScriptType = params['type'];         // 个人剧本或者团队剧本
+            this.reference = params['reference'];
         });
 
         this.loadScript();
@@ -183,7 +187,7 @@ export class ViewScript implements OnInit {
                 if (data.status === 'success') {
                     this.showSuccessViaToast('删除成功', '剧本已成功删除');
                     this.displayRemoveScriptConfirmationWindow = false;
-                    window.location.href = '/dashboard/ScriptList';
+                    window.location.href = this.reference;
                 } else {
                     this.showErrorViaToast('删除失败', data.message);
                 }
@@ -204,7 +208,7 @@ export class ViewScript implements OnInit {
                 if (data.status === 'success') {
                     this.showSuccessViaToast('删除成功', '剧本已成功删除');
                     this.displayRemoveScriptConfirmationWindow = false;
-                    window.location.href = '/dashboard/ScriptList';
+                    window.location.href = this.reference;
                 } else {
                     this.showErrorViaToast('删除失败', data.message);
                 }
@@ -221,7 +225,7 @@ export class ViewScript implements OnInit {
 
     goBack() {
         this.saveScript();
-        window.history.back();
+        window.location.href = this.reference;
     }
 
     saveScript(isShowToast: boolean = true) {
@@ -383,6 +387,7 @@ export class ViewScript implements OnInit {
                     this.Script.isInTrashBin = data.data.isInTrashBin;
                     this.tempIsScriptFinished = this.finishedOptions[Number(this.Script.isFinished)];
                     this.tempIsScriptPublic = this.publicOptions[Number(this.Script.isPublic)];
+                    this.isOwner = data.data.isOwner;
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
@@ -406,6 +411,8 @@ export class ViewScript implements OnInit {
                     this.Script.isInTrashBin = data.data.isInTrashBin;
                     this.tempIsScriptFinished = this.finishedOptions[Number(this.Script.isFinished)];
                     this.tempIsScriptPublic = this.publicOptions[Number(this.Script.isPublic)];
+                    this.PermissionName = data.data.PermissionName;
+                    this.isAdminInTeam = data.data.isAdminInTeam;
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
