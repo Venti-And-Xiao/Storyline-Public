@@ -813,7 +813,7 @@ export class teamManagement implements OnInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('保存成功', '现在您的剧组介绍已经更新');
+                this.showSuccessViaToast('保存成功', '现在，您的剧组相关信息已经更新');
             } else {
                 this.showErrorViaToast('保存失败', data.message);
             }
