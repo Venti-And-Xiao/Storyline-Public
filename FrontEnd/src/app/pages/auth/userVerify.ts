@@ -136,12 +136,6 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <input pInputText type="text" [(ngModel)]="WeChat" placeholder="微信" class="w-full" [required]="true"
                        [disabled]="true">
             </div>
-            <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
-                          disabled="true"></p-button>
-                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearPersonInfo()" severity="secondary"
-                          disabled="true"></p-button>
-            </div>
         </div>
 
         <div class="card flex gap-4 flex-col"
@@ -175,12 +169,6 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
                           style="width: 100%; height: 20em;" disabled="true"></textarea>
-            </div>
-            <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
-                          disabled="true"></p-button>
-                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearWorkExperiencen()"
-                          severity="secondary" disabled="true"></p-button>
             </div>
         </div>
 
@@ -216,12 +204,6 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <textarea pInputTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
                           style="width: 100%; height: 20em;" disabled="true"></textarea>
             </div>
-            <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
-                          disabled="true"></p-button>
-                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearRepresentativeWork()"
-                          severity="secondary" disabled="true"></p-button>
-            </div>
         </div>
 
         <div class="card flex gap-4 flex-col"
@@ -255,12 +237,6 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
                           style="width: 100%; height: 20em;" disabled="true"></textarea>
-            </div>
-            <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
-                          disabled="true"></p-button>
-                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearEducationBackground()"
-                          severity="secondary" disabled="true"></p-button>
             </div>
         </div>
 
@@ -270,7 +246,8 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <p-button label="保存全部" icon="pi pi-save" (click)="saveApplication()" severity="info"
                           *ngIf="status === '未提交' || !status || status === '' || status === '不通过'"></p-button>
                 <p-button label="保存全部" icon="pi pi-save" (click)="saveApplication()" severity="secondary"
-                          *ngIf="status === '通过'" disabled="true"></p-button>
+                          *ngIf="status === '通过' || status === '等待审核'"
+                          disabled="true"></p-button>
                 <p-button label="提交" icon="pi pi-check" (click)="uploadApplication()"
                           severity="success"
                           *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status == '等待审核'"></p-button>
@@ -282,7 +259,8 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                           severity="danger"
                           *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status == '等待审核'"></p-button>
                 <p-button label="清空" icon="pi pi-eraser" (onClick)="clearApplication()"
-                          severity="secondary" *ngIf="status === '通过'" disabled="true"></p-button>
+                          severity="secondary" *ngIf="status === '通过'"
+                          disabled="true"></p-button>
             </div>
         </div>
     `,
@@ -345,6 +323,7 @@ export class UserVerify implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('保存成功', data.message);
+                this.loadApplication();
             } else {
                 this.showWarnViaToast('保存失败', data.message);
             }
@@ -406,6 +385,7 @@ export class UserVerify implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('提交成功', data.message);
+                this.loadApplication();
             } else {
                 this.showWarnViaToast('提交失败', data.message);
             }

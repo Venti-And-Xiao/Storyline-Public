@@ -127,7 +127,7 @@ def judgingUserAdd():
         # 已经申请过，属于更新申请内容行为
         sql.executeUpdate(
             'update judgingUserVerified set realname = \'' + realName + '\', name = \'' + name + '\', age = ' + str(
-                age) + ', email = \'' + email + '\', phone = \'' + phone + '\', QQ = \'' + QQ + '\', Wechat = \'' + WeChat + '\', WorkExperience = \'' + WorkExperience + '\', RepresentativeWork = \'' + RepresentativeWorks + '\', EducationBackground = \'' + EducationBackground + '\', sex = \'' + sex + '\' where uid = ' + str(
+                age) + ', email = \'' + email + '\', phone = \'' + phone + '\', QQ = \'' + QQ + '\', Wechat = \'' + WeChat + '\', WorkExperience = \'' + WorkExperience + '\', RepresentativeWork = \'' + RepresentativeWorks + '\', EducationBackground = \'' + EducationBackground + '\', sex = \'' + sex + '\', ApplicationStatus = \'等待审核\' where uid = ' + str(
                 uid))
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:
