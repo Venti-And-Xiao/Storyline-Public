@@ -68,48 +68,78 @@ export class AppMenuForViewStoryline implements OnInit {
             if (data.status === 'success') {
                 this.TheStoryline = data;
                 if (this.TheStoryline.isInTrash === 0) {
-                    this.model = [
-                        {
-                            label: '特别操作',
-                            items: [
-                                {
-                                    label: '返回到用户面板',
-                                    icon: 'pi pi-fw pi-home',
-                                    routerLink: ['/dashboard']
-                                },
-                                {
-                                    label: '返回到故事线列表（个人中心）',
-                                    icon: 'pi pi-fw pi-list',
-                                    command: () => this.sendInfoMessage('back to storyline list')
-                                },
-                                {
-                                    label: '编辑故事线',
-                                    icon: 'pi pi-fw pi-pencil',
-                                    routerLink: ['/functions/editStoryline'],
-                                    queryParams: {
-                                        storylineId: this.storylineId,
-                                        type: this.StorylineType,
-                                        reference: this.reference
+                    if (this.TheStoryline.isAdminInTeam === true || this.TheStoryline.isOwner === true || this.TheStoryline.PermissionName === '编剧') {
+                        this.model = [
+                            {
+                                label: '特别操作',
+                                items: [
+                                    {
+                                        label: '返回到用户面板',
+                                        icon: 'pi pi-fw pi-home',
+                                        routerLink: ['/dashboard']
+                                    },
+                                    {
+                                        label: '返回到故事线列表（个人中心）',
+                                        icon: 'pi pi-fw pi-list',
+                                        command: () => this.sendInfoMessage('back to storyline list')
+                                    },
+                                    {
+                                        label: '编辑故事线',
+                                        icon: 'pi pi-fw pi-pencil',
+                                        routerLink: ['/functions/editStoryline'],
+                                        queryParams: {
+                                            storylineId: this.storylineId,
+                                            type: this.StorylineType,
+                                            reference: this.reference
+                                        }
                                     }
-                                }
-                            ]
-                        },
-                        {
-                            label: '故事线',
-                            items: [
-                                {
-                                    label: '故事线信息',
-                                    icon: 'pi pi-fw pi-align-right',
-                                    command: () => this.sendInfoMessage('open storyline info dialog')
-                                },
-                                {
-                                    label: '删除故事线',
-                                    icon: 'pi pi-fw pi-trash',
-                                    command: () => this.sendInfoMessage('delete storyline')
-                                }
-                            ]
-                        }
-                    ];
+                                ]
+                            },
+                            {
+                                label: '故事线',
+                                items: [
+                                    {
+                                        label: '故事线信息',
+                                        icon: 'pi pi-fw pi-align-right',
+                                        command: () => this.sendInfoMessage('open storyline info dialog')
+                                    },
+                                    {
+                                        label: '删除故事线',
+                                        icon: 'pi pi-fw pi-trash',
+                                        command: () => this.sendInfoMessage('delete storyline')
+                                    }
+                                ]
+                            }
+                        ];
+                    } else {
+                        this.model = [
+                            {
+                                label: '特别操作',
+                                items: [
+                                    {
+                                        label: '返回到用户面板',
+                                        icon: 'pi pi-fw pi-home',
+                                        routerLink: ['/dashboard']
+                                    },
+                                    {
+                                        label: '返回到故事线列表（个人中心）',
+                                        icon: 'pi pi-fw pi-list',
+                                        command: () => this.sendInfoMessage('back to storyline list')
+                                    }
+                                ]
+                            },
+                            {
+                                label: '故事线',
+                                items: [
+                                    {
+                                        label: '故事线信息',
+                                        icon: 'pi pi-fw pi-align-right',
+                                        command: () => this.sendInfoMessage('open storyline info dialog')
+                                    }
+                                ]
+                            }
+                        ];
+                    }
                 } else {
                     this.model = [
                         {

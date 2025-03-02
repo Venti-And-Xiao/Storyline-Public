@@ -364,6 +364,9 @@ def load_storyline():
     storyline_id = request.args.get('StorylineId')
     storyline_type = request.args.get('StorylineType')
     isLogin, uid = verifyUserLogin(cookies)
+    isAdminInTeam = False
+    isOwner = False
+    PermissionName = ''
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyline_type == 'personal':
@@ -373,19 +376,25 @@ def load_storyline():
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
         resultSet1 = sql.executeQuery(
             "select data, StorylineName, isInTrashBin from Storyline where StorylineId = " + str(storyline_id))
+        isOwner = True
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
-            "select 1 from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
+            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
                 storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
                 uid))
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
+        isAdminInTeam = False
+        if resultSet[0][0] in ['副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员']:
+            isAdminInTeam = True
+        PermissionName = resultSet[0][0]
         resultSet1 = sql.executeQuery(
             "select data, StorylineName, isInTrashBin from Storyline where StorylineId = " + str(storyline_id))
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
     return jsonify({'status': 'success', 'data': resultSet1[0][0], 'StorylineName': resultSet1[0][1],
-                    'isInTrash': resultSet1[0][2]})
+                    'isInTrash': resultSet1[0][2], 'isAdminInTeam': isAdminInTeam, 'PermissionName': PermissionName,
+                    'isOwner': isOwner})
 
 
 @storylineView.route('/api/storyline/save/info', methods=['POST'])

@@ -5,7 +5,6 @@ import { MenuItem, MessageService } from 'primeng/api';
 import { AppMenuitemEditStoryline } from './app.menuitem.for.EditStoryline';
 import { FormsModule } from '@angular/forms';
 import { MessageServiceForComponent } from '../../../pages/service/sendMessage';
-import { Storyline } from '../../../pages/service/Storyline.service';
 import { ToastModule } from 'primeng/toast';
 
 @Component({
@@ -31,17 +30,9 @@ export class AppMenuForEditStoryline implements OnInit {
     storylineId: string | null = null;
     showStorylineInfoWindow: boolean = false;
     showDeleteWindow: boolean = false;
-    storyline: Storyline = {
-        StorylineName: '',
-        StorylineDescription: '',
-        coverUrl: '',
-        isStorylineFinished: '',
-        isStorylinePublic: '',
-        isStorylineInTrashBin: '',
-        StorylineType: '',
-        StorylineId: ''
-    };
+    storyline: any;
     reference: any;
+    StorylineType: any;
 
     constructor(private route: ActivatedRoute, private messageService: MessageServiceForComponent, private service: MessageService) {
     }
@@ -68,66 +59,127 @@ export class AppMenuForEditStoryline implements OnInit {
 
     ngOnInit() {
         this.storylineId = this.route.snapshot.queryParams['storylineId'];
-        this.storyline.StorylineId = this.storylineId.toString();
-        this.storyline.StorylineType = this.route.snapshot.queryParams['type'];
+        this.storylineId = this.storylineId.toString();
+        this.StorylineType = this.route.snapshot.queryParams['type'];
         this.reference = this.route.snapshot.queryParams['reference'];
-        this.model = [
-            {
-                label: '特别操作',
-                items: [
-                    {
-                        label: '返回到用户面板',
-                        icon: 'pi pi-fw pi-home',
-                        routerLink: ['/dashboard']
-                    },
-                    {
-                        label: '返回到故事线列表',
-                        icon: 'pi pi-fw pi-list',
-                        command: () => this.sendInfoMessage('back to storyline list')
-                    }
-                ]
-            },
-            {
-                label: '故事线',
-                items: [
-                    {
-                        label: '故事线信息',
-                        icon: 'pi pi-fw pi-align-right',
-                        command: (event) => this.sendMessage('Show Storyline Info')
-                    },
-                    {
-                        label: '预览故事线',
-                        icon: 'pi pi-fw pi-eye',
-                        routerLink: ['/functions/ViewStoryline'],
-                        queryParams: {
-                            storylineId: this.storylineId,
-                            type: this.storyline.StorylineType,
-                            reference: this.reference
-                        }
-                    },
-                    {
-                        label: '保存故事线',
-                        icon: 'pi pi-fw pi-save',
-                        command: (event) => this.sendMessage('Save Storyline')
-                    },
-                    {
-                        label: '导出故事线',
-                        icon: 'pi pi-fw pi-download',
-                        command: (event) => this.sendMessage('Export Storyline')
-                    },
-                    {
-                        label: '删除故事线',
-                        icon: 'pi pi-fw pi-trash',
-                        command: (event) => this.sendMessage('Delete Storyline')
-                    },
-                    {
-                        label: '帮助',
-                        icon: 'pi pi-fw pi-question-circle',
-                        command: (event) => this.sendMessage('Help')
-                    }
-                ]
+
+        fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.StorylineType, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
             }
-        ];
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.storyline = data;
+                if (this.storyline.isInTrash === 0) {
+                    if (this.storyline.isAdminInTeam === true || this.storyline.isOwner === true || this.storyline.PermissionName === '编剧') {
+                        this.model = [
+                            {
+                                label: '特别操作',
+                                items: [
+                                    {
+                                        label: '返回到用户面板',
+                                        icon: 'pi pi-fw pi-home',
+                                        routerLink: ['/dashboard']
+                                    },
+                                    {
+                                        label: '返回到故事线列表',
+                                        icon: 'pi pi-fw pi-list',
+                                        command: () => this.sendInfoMessage('back to storyline list')
+                                    }
+                                ]
+                            },
+                            {
+                                label: '故事线',
+                                items: [
+                                    {
+                                        label: '故事线信息',
+                                        icon: 'pi pi-fw pi-align-right',
+                                        command: (event) => this.sendMessage('Show Storyline Info')
+                                    },
+                                    {
+                                        label: '预览故事线',
+                                        icon: 'pi pi-fw pi-eye',
+                                        routerLink: ['/functions/ViewStoryline'],
+                                        queryParams: {
+                                            storylineId: this.storylineId,
+                                            type: this.StorylineType,
+                                            reference: this.reference
+                                        }
+                                    },
+                                    {
+                                        label: '保存故事线',
+                                        icon: 'pi pi-fw pi-save',
+                                        command: (event) => this.sendMessage('Save Storyline')
+                                    },
+                                    {
+                                        label: '导出故事线',
+                                        icon: 'pi pi-fw pi-download',
+                                        command: (event) => this.sendMessage('Export Storyline')
+                                    },
+                                    {
+                                        label: '删除故事线',
+                                        icon: 'pi pi-fw pi-trash',
+                                        command: (event) => this.sendMessage('Delete Storyline')
+                                    },
+                                    {
+                                        label: '帮助',
+                                        icon: 'pi pi-fw pi-question-circle',
+                                        command: (event) => this.sendMessage('Help')
+                                    }
+                                ]
+                            }
+                        ];
+                    } else {
+                        this.model = [
+                            {
+                                label: '特别操作',
+                                items: [
+                                    {
+                                        label: '返回到用户面板',
+                                        icon: 'pi pi-fw pi-home',
+                                        routerLink: ['/dashboard']
+                                    },
+                                    {
+                                        label: '返回到故事线列表',
+                                        icon: 'pi pi-fw pi-list',
+                                        command: () => this.sendInfoMessage('back to storyline list')
+                                    }
+                                ]
+                            },
+                            {
+                                label: '故事线',
+                                items: [
+                                    {
+                                        label: '故事线信息',
+                                        icon: 'pi pi-fw pi-align-right',
+                                        command: (event) => this.sendMessage('Show Storyline Info')
+                                    },
+                                    {
+                                        label: '预览故事线',
+                                        icon: 'pi pi-fw pi-eye',
+                                        routerLink: ['/functions/ViewStoryline'],
+                                        queryParams: {
+                                            storylineId: this.storylineId,
+                                            type: this.storyline.StorylineType,
+                                            reference: this.reference
+                                        }
+                                    },
+                                    {
+                                        label: '帮助',
+                                        icon: 'pi pi-fw pi-question-circle',
+                                        command: (event) => this.sendMessage('Help')
+                                    }
+                                ]
+                            }
+                        ];
+                    }
+                }
+            } else {
+                window.location.href = this.reference;
+            }
+        });
     }
 
     sendMessage(message: string) {
