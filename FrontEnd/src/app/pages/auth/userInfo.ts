@@ -181,7 +181,7 @@ import { Title } from '@angular/platform-browser';
             <div class="flex gap-4 w-1/2">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="email1">邮箱</label>
-                    <input pInputText id="email1" type="text" [(ngModel)]=email/>
+                    <input pInputText id="email1" type="text" [(ngModel)]=email disabled />
                 </div>
                 <div class="flex flex-col gap-2 w-full">
                     <label for="displayEmail1">是否公开邮箱</label>
