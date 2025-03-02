@@ -195,7 +195,8 @@ def list_script_trash():
             'description': i[2],
             'image': i[3],
             'owner': i[4],
-            'type': i[5]
+            'type': i[5],
+            'isInTrash': False
         })
     return jsonify({'status': 'success', 'data': res})
 
@@ -226,7 +227,8 @@ def list_team_script_trash():
             'description': i[2],
             'image': i[3],
             'owner': i[4],
-            'type': i[5]
+            'type': i[5],
+            'isInTrash': True
         })
     return jsonify({'status': 'success', 'data': res})
 

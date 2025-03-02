@@ -31,6 +31,7 @@ export class AppMenuForViewStoryline implements OnInit {
     finishedOptions = ['是', '否'];
     publicOptions = [{ isStorylinePublic: '是' }, { isStorylinePublic: '否' }];
     reference: any;
+    TheStoryline: any;
 
     constructor(private route: ActivatedRoute, private service: MessageService, private MessageService: MessageServiceForComponent) {
     }
@@ -57,55 +58,92 @@ export class AppMenuForViewStoryline implements OnInit {
         this.StorylineType = this.route.snapshot.queryParams['type'];
         this.reference = this.route.snapshot.queryParams['reference'];
 
-        this.model = [
-            {
-                label: '特别操作',
-                items: [
-                    {
-                        label: '返回到用户面板',
-                        icon: 'pi pi-fw pi-home',
-                        routerLink: ['/dashboard']
-                    },
-                    {
-                        label: '返回到故事线列表（个人中心）',
-                        icon: 'pi pi-fw pi-list',
-                        command: () => this.sendInfoMessage('back to storyline list')
-                    },
-                    {
-                        label: '编辑故事线',
-                        icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/functions/editStoryline'],
-                        queryParams: {
-                            storylineId: this.storylineId,
-                            type: this.StorylineType,
-                            reference: this.reference
-                        }
-                    }
-                ]
-            },
-            {
-                label: '故事线',
-                items: [
-                    {
-                        label: '故事线信息',
-                        icon: 'pi pi-fw pi-align-right',
-                        command: () => this.sendInfoMessage('open storyline info dialog')
-                    },
-                    {
-                        label: '删除故事线',
-                        icon: 'pi pi-fw pi-trash',
-                        command: () => this.sendInfoMessage('delete storyline')
-                    }
-                ]
+        fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.StorylineType, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
             }
-        ];
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.TheStoryline = data;
+                if (this.TheStoryline.isInTrash === 0) {
+                    this.model = [
+                        {
+                            label: '特别操作',
+                            items: [
+                                {
+                                    label: '返回到用户面板',
+                                    icon: 'pi pi-fw pi-home',
+                                    routerLink: ['/dashboard']
+                                },
+                                {
+                                    label: '返回到故事线列表（个人中心）',
+                                    icon: 'pi pi-fw pi-list',
+                                    command: () => this.sendInfoMessage('back to storyline list')
+                                },
+                                {
+                                    label: '编辑故事线',
+                                    icon: 'pi pi-fw pi-pencil',
+                                    routerLink: ['/functions/editStoryline'],
+                                    queryParams: {
+                                        storylineId: this.storylineId,
+                                        type: this.StorylineType,
+                                        reference: this.reference
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            label: '故事线',
+                            items: [
+                                {
+                                    label: '故事线信息',
+                                    icon: 'pi pi-fw pi-align-right',
+                                    command: () => this.sendInfoMessage('open storyline info dialog')
+                                },
+                                {
+                                    label: '删除故事线',
+                                    icon: 'pi pi-fw pi-trash',
+                                    command: () => this.sendInfoMessage('delete storyline')
+                                }
+                            ]
+                        }
+                    ];
+                } else {
+                    this.model = [
+                        {
+                            label: '特别操作',
+                            items: [
+                                {
+                                    label: '返回到用户面板',
+                                    icon: 'pi pi-fw pi-home',
+                                    routerLink: ['/dashboard']
+                                },
+                                {
+                                    label: '返回到故事线列表（个人中心）',
+                                    icon: 'pi pi-fw pi-list',
+                                    command: () => this.sendInfoMessage('back to storyline list')
+                                }
+                            ]
+                        },
+                        {
+                            label: '故事线',
+                            items: [
+                                {
+                                    label: '故事线信息',
+                                    icon: 'pi pi-fw pi-align-right',
+                                    command: () => this.sendInfoMessage('open storyline info dialog')
+                                }
+                            ]
+                        }
+                    ];
+                }
+            }
+        });
     }
 
     sendInfoMessage(content: string) {
         this.MessageService.sendMessage(content);
-    }
-
-    goBack() {
-        window.history.back();
     }
 }

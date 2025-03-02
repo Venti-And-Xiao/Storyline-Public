@@ -732,13 +732,22 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
-                                                                      [queryParams]="{storylineId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
+                                                                      [queryParams]="{storylineId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
+                                                                      *ngIf="!item.isInTrash"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryline']"
                                                                       [queryParams]="{storylineId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
-                                                            <p-button icon="pi pi-cog" styleClass="h-full"
-                                                                      severity="warn"></p-button>
+                                                            <!--                                                            <p-button icon="pi pi-cog" styleClass="h-full"-->
+                                                            <!--                                                                      severity="warn"></p-button>-->
+                                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                                      severity="danger"
+                                                                      (click)="deleteStoryline(item.id)"
+                                                                      *ngIf="isAdminInTeam && !item.isInTrash"></p-button>
+                                                            <p-button icon="pi pi-refresh" styleClass="h-full"
+                                                                      severity="secondary"
+                                                                      (click)="restoreStoryline(item)"
+                                                                      *ngIf="item.isInTrash"></p-button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -801,13 +810,22 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editScript']"
-                                                                      [queryParams]="{ScriptId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
+                                                                      [queryParams]="{ScriptId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
+                                                                      *ngIf="!item.isInTrash"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/viewScript']"
                                                                       [queryParams]="{ScriptId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
-                                                            <p-button icon="pi pi-cog" styleClass="h-full"
-                                                                      severity="warn"></p-button>
+                                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                                      severity="danger"
+                                                                      (click)="deleteScript(item.id)"
+                                                                      *ngIf="isAdminInTeam && !item.isInTrash"></p-button>
+                                                            <p-button icon="pi pi-refresh" styleClass="h-full"
+                                                                      severity="secondary"
+                                                                      (click)="restoreScript(item)"
+                                                                      *ngIf="isAdminInTeam && item.isInTrash"></p-button>
+                                                            <!--                                                            <p-button icon="pi pi-cog" styleClass="h-full"-->
+                                                            <!--                                                                      severity="warn"></p-button>-->
                                                         </div>
                                                     </div>
                                                 </div>
@@ -880,11 +898,11 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-refresh" styleClass="h-full"
                                                                       severity="secondary"
                                                                       (click)="restoreStoryboard(item, 'team')"
-                                                                      *ngIf="item.isDeleted"></p-button>
+                                                                      *ngIf="isAdminInTeam && item.isDeleted"></p-button>
                                                             <p-button icon="pi pi-trash" styleClass="h-full"
                                                                       severity="danger"
                                                                       (click)="deleteStoryboard(item, 'team')"
-                                                                      *ngIf="!item.isDeleted"></p-button>
+                                                                      *ngIf="isAdminInTeam && !item.isDeleted"></p-button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1942,6 +1960,103 @@ export class teamInfoDetail implements OnInit {
                 } else if (this.selectedOptionCreateStoryboard === 'done') {
                     this.loadStoryboardsStatusDone();
                 }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
+    }
+
+    deleteStoryline(id) {
+        fetch('http://127.0.0.1:5000/api/storyline/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                StorylineId: id,
+                StorylineType: 'team'
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功删除故事线');
+                if (this.selectedOptionCreateStoryline === 'all') {
+                    this.loadStorylines();
+                } else if (this.selectedOptionCreateStoryline === 'doing') {
+                    this.loadStorylinesStatusDoing();
+                } else if (this.selectedOptionCreateStoryline === 'done') {
+                    this.loadStorylinesStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
+    }
+
+    deleteScript(id) {
+        fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                ScriptId: id
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功删除剧本');
+                if (this.selectedOptionCreateScript === 'all') {
+                    this.loadScripts();
+                } else if (this.selectedOptionCreateScript === 'doing') {
+                    this.loadScriptsStatusDoing();
+                } else if (this.selectedOptionCreateScript === 'done') {
+                    this.loadScriptsStatusDone();
+                }
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
+    }
+
+    restoreScript(item: any) {
+        fetch('http://127.0.0.1:5000/api/scripts/team/restore', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ ScriptId: item.id })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功恢复剧本');
+                this.loadScriptsStatusTrash();
+            } else {
+                this.showErrorViaToast('失败', data.message);
+            }
+        }).catch((error) => {
+            console.error('Error:', error);
+        });
+    }
+
+    restoreStoryline(item: any) {
+        fetch('http://127.0.0.1:5000/api/storyline/team/restore', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({ StorylineId: item.id })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('成功', '成功恢复故事线');
+                this.loadStorylinesStatusTrash();
             } else {
                 this.showErrorViaToast('失败', data.message);
             }

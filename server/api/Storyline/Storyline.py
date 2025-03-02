@@ -130,7 +130,8 @@ def list_storyline():
             'description': i[2],
             'image': i[3],
             'owner': i[4],
-            'type': i[5]
+            'type': i[5],
+            'isInTrash': False
         })
     return jsonify({'status': 'success', 'data': res})
 
@@ -198,7 +199,8 @@ def list_storyline_trash():
             'description': i[2],
             'image': i[3],
             'owner': i[4],
-            'type': i[5]
+            'type': i[5],
+            'isInTrash': True
         })
     return jsonify({'status': 'success', 'data': res})
 
@@ -370,7 +372,7 @@ def load_storyline():
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
         resultSet1 = sql.executeQuery(
-            "select data, StorylineName from Storyline where StorylineId = " + str(storyline_id))
+            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = " + str(storyline_id))
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
             "select 1 from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
@@ -379,10 +381,11 @@ def load_storyline():
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet1 = sql.executeQuery(
-            "select data, StorylineName from Storyline where StorylineId = " + str(storyline_id))
+            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = " + str(storyline_id))
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
-    return jsonify({'status': 'success', 'data': resultSet1[0][0], 'StorylineName': resultSet1[0][1]})
+    return jsonify({'status': 'success', 'data': resultSet1[0][0], 'StorylineName': resultSet1[0][1],
+                    'isInTrash': resultSet1[0][2]})
 
 
 @storylineView.route('/api/storyline/save/info', methods=['POST'])
