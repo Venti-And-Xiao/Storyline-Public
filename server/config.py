@@ -1,3 +1,4 @@
+import os
 """
 
     配置文件
@@ -16,11 +17,11 @@ charset: 字符集
 """
 
 db_config = {
-    'host': '',
-    'port': 0,
-    'user': '',
-    'password': '',
-    'database': '',
+    'host': '127.0.0.1',
+    'port': 3306,
+    'user': 'storyline',
+    'password': os.getenv('STORYLINE_DB_PASSWORD', ''),
+    'database': 'StorylineWeb',
     'charset': 'utf8'
 }
 
