@@ -169,7 +169,7 @@ def list_storyboard_trash():
     elif type == 'team':
         resultSet = sql.executeQuery(
             "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
-            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
+            "from storyboard_team, storyboard, teams "
             "where storyboard_team.storyboardId = storyboard.storyboardId "
             "and storyboard_team.teamId = teams.teamId "
             "and storyboard_team.teamId in ("
