@@ -734,7 +734,7 @@ import { User } from '../service/user.service';
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
                                                                       [queryParams]="{storylineId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
-                                                                      *ngIf="!item.isInTrash"></p-button>
+                                                                      *ngIf="!item.isInTrash && (isAdminInTeam || data.permission === '编剧')"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryline']"
@@ -744,11 +744,11 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-trash" styleClass="h-full"
                                                                       severity="danger"
                                                                       (click)="deleteStoryline(item.id)"
-                                                                      *ngIf="isAdminInTeam && !item.isInTrash"></p-button>
+                                                                      *ngIf="(isAdminInTeam || data.permission === '编剧') && !item.isInTrash"></p-button>
                                                             <p-button icon="pi pi-refresh" styleClass="h-full"
                                                                       severity="secondary"
                                                                       (click)="restoreStoryline(item)"
-                                                                      *ngIf="item.isInTrash"></p-button>
+                                                                      *ngIf="(isAdminInTeam || data.permission === '编剧') && item.isInTrash"></p-button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -812,7 +812,7 @@ import { User } from '../service/user.service';
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editScript']"
                                                                       [queryParams]="{ScriptId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
-                                                                      *ngIf="!item.isInTrash"></p-button>
+                                                                      *ngIf="!item.isInTrash && (isAdminInTeam || data.permission === '编剧')"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/viewScript']"
@@ -820,11 +820,11 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-trash" styleClass="h-full"
                                                                       severity="danger"
                                                                       (click)="deleteScript(item.id)"
-                                                                      *ngIf="isAdminInTeam && !item.isInTrash"></p-button>
+                                                                      *ngIf="(isAdminInTeam || data.permission === '编剧') && !item.isInTrash"></p-button>
                                                             <p-button icon="pi pi-refresh" styleClass="h-full"
                                                                       severity="secondary"
                                                                       (click)="restoreScript(item)"
-                                                                      *ngIf="isAdminInTeam && item.isInTrash"></p-button>
+                                                                      *ngIf="(isAdminInTeam || data.permission === '编剧') && item.isInTrash"></p-button>
                                                             <!--                                                            <p-button icon="pi pi-cog" styleClass="h-full"-->
                                                             <!--                                                                      severity="warn"></p-button>-->
                                                         </div>
@@ -889,7 +889,7 @@ import { User } from '../service/user.service';
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryboard']"
                                                                       [queryParams]="{id: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
-                                                                      *ngIf="!item.isDeleted"></p-button>
+                                                                      *ngIf="!item.isDeleted && (isAdminInTeam || data.permission === '编剧')"></p-button>
                                                             <p-button icon=" pi pi-eye
                                                 " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryboard']"
@@ -899,11 +899,11 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-refresh" styleClass="h-full"
                                                                       severity="secondary"
                                                                       (click)="restoreStoryboard(item, 'team')"
-                                                                      *ngIf="isAdminInTeam && item.isDeleted"></p-button>
+                                                                      *ngIf="(isAdminInTeam || data.permission === '编剧') && item.isDeleted"></p-button>
                                                             <p-button icon="pi pi-trash" styleClass="h-full"
                                                                       severity="danger"
                                                                       (click)="deleteStoryboard(item, 'team')"
-                                                                      *ngIf="isAdminInTeam && !item.isDeleted"></p-button>
+                                                                      *ngIf="(isAdminInTeam || data.permission === '编剧') && !item.isDeleted"></p-button>
                                                         </div>
                                                     </div>
                                                 </div>
