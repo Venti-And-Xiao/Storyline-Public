@@ -169,23 +169,24 @@ def list_script_trash():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if type == 'all':
         resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, 'personal' "
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, 'personal', true "
             "from script_personal, Script, users "
             "where script_personal.ScriptId = Script.ScriptId "
             "and script_personal.uid = users.uid "
             "and script_personal.uid = " + str(uid) + " and isInTrashBin = 1 "
                                                       "union "
-                                                      "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team' "
-                                                      "from script_team, Script, teams "
+                                                      "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
+                                                      "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
                                                       "where script_team.ScriptId   = Script.ScriptId "
                                                       "and script_team.teamId = teams.teamId "
+                                                      "and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
                                                       "and script_team.teamId in ("
                                                       "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 1"
+                uid) + ") and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
         )
     elif type == 'personal':
         resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, 'personal' "
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, 'personal', true "
             "from script_personal, Script, users "
             "where script_personal.ScriptId = Script.ScriptId "
             "and script_personal.uid = users.uid "
@@ -193,12 +194,14 @@ def list_script_trash():
         )
     elif type == 'team' and teamId is None:
         resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team' "
-            "from script_team, Script, teams "
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
+            "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
             "where script_team.ScriptId   = Script.ScriptId "
             "and script_team.teamId = teams.teamId "
+            "and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
             "and script_team.teamId in ("
-            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + ") and isInTrashBin = 1"
+            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
+                uid) + ") and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
         )
     elif type == 'team' and teamId is not None:
         resultSet = sql.executeQuery(
@@ -216,15 +219,42 @@ def list_script_trash():
         return jsonify({'status': 'failed', 'message': '参数错误'})
     res = []
     for i in resultSet:
-        res.append({
-            'id': i[0],
-            'name': i[1],
-            'description': i[2],
-            'image': i[3],
-            'owner': i[4],
-            'type': i[5],
-            'isInTrash': False
-        })
+        if i[5] == 'personal':
+            res.append({
+                'id': i[0],
+                'name': i[1],
+                'description': i[2],
+                'image': i[3],
+                'owner': i[4],
+                'type': i[5],
+                'isOwner': False if i[6] == 0 else True,
+                'isInTrash': True
+            })
+        else:
+            if i[6] in ['副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员']:
+                res.append({
+                    'id': i[0],
+                    'name': i[1],
+                    'description': i[2],
+                    'image': i[3],
+                    'owner': i[4],
+                    'type': i[5],
+                    'permission': i[6],
+                    'isAdminInTeam': True,
+                    'isInTrash': True
+                })
+            else:
+                res.append({
+                    'id': i[0],
+                    'name': i[1],
+                    'description': i[2],
+                    'image': i[3],
+                    'owner': i[4],
+                    'type': i[5],
+                    'permission': i[6],
+                    'isAdminInTeam': False,
+                    'isInTrash': True
+                })
     return jsonify({'status': 'success', 'data': res})
 
 
