@@ -121,6 +121,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         StorylineType: '',
         StorylineId: ''
     };
+    reference: any;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -220,7 +221,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
     }
 
     goBack() {
-        window.history.back();
+        window.location.href = this.reference;
     }
 
     graph: Graph;
@@ -231,6 +232,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         this.route.queryParams.subscribe(params => {
             this.storylineId = params['storylineId'];
             this.type = params['type'];         // 个人故事线或者团队故事线
+            this.reference = params['reference']; // 从哪个页面跳转过来的
         });
         this.loadStorylineInfo();
         this.messageService.currentMessage.subscribe(message => {
@@ -678,9 +680,5 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         console.log(graphContainerElement);
         // graphContainerElement!.style.width = document.getElementById('container')!.offsetWidth - document.getElementById('stencil')!.offsetWidth + 'px';
         // graphContainerElement!.style.height = document.getElementById('container')!.offsetHeight + 'px';
-    }
-
-    deleteTheStoryboard() {
-
     }
 }

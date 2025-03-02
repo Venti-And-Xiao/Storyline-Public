@@ -41,6 +41,7 @@ export class AppMenuForEditStoryline implements OnInit {
         StorylineType: '',
         StorylineId: ''
     };
+    reference: any;
 
     constructor(private route: ActivatedRoute, private messageService: MessageServiceForComponent, private service: MessageService) {
     }
@@ -69,6 +70,7 @@ export class AppMenuForEditStoryline implements OnInit {
         this.storylineId = this.route.snapshot.queryParams['storylineId'];
         this.storyline.StorylineId = this.storylineId.toString();
         this.storyline.StorylineType = this.route.snapshot.queryParams['type'];
+        this.reference = this.route.snapshot.queryParams['reference'];
         this.model = [
             {
                 label: '特别操作',
@@ -82,11 +84,6 @@ export class AppMenuForEditStoryline implements OnInit {
                         label: '返回到故事线列表',
                         icon: 'pi pi-fw pi-list',
                         command: () => this.sendInfoMessage('back to storyline list')
-                    },
-                    {
-                        label: '返回上一页',
-                        icon: 'pi pi-fw pi-arrow-left',
-                        command: () => this.goBack()
                     }
                 ]
             },
@@ -102,7 +99,11 @@ export class AppMenuForEditStoryline implements OnInit {
                         label: '预览故事线',
                         icon: 'pi pi-fw pi-eye',
                         routerLink: ['/functions/ViewStoryline'],
-                        queryParams: { storylineId: this.storylineId, type: this.storyline.StorylineType }
+                        queryParams: {
+                            storylineId: this.storylineId,
+                            type: this.storyline.StorylineType,
+                            reference: this.reference
+                        }
                     },
                     {
                         label: '保存故事线',
@@ -131,9 +132,5 @@ export class AppMenuForEditStoryline implements OnInit {
 
     sendMessage(message: string) {
         this.messageService.sendMessage(message);
-    }
-
-    goBack() {
-        window.history.back();
     }
 }

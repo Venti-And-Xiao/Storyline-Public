@@ -69,7 +69,7 @@ import { Title } from '@angular/platform-browser';
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{storylineId: item.id, type: item.type}"></p-button>
+                                                      [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item)"></p-button>
                                         </div>

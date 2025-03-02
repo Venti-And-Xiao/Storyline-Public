@@ -95,11 +95,11 @@ import { Title } from '@angular/platform-browser';
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                       severity="primary" [routerLink]="['/functions/editScript']"
-                                                      [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
+                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/viewScript']"
-                                                      [queryParams]="{ScriptId: item.id, type: item.type}"></p-button>
+                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
                                                       (click)="deleteScripts(item.id, item.type)"></p-button>
                                         </div>

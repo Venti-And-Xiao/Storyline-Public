@@ -30,6 +30,7 @@ export class AppMenuForViewStoryline implements OnInit {
 
     finishedOptions = ['是', '否'];
     publicOptions = [{ isStorylinePublic: '是' }, { isStorylinePublic: '否' }];
+    reference: any;
 
     constructor(private route: ActivatedRoute, private service: MessageService, private MessageService: MessageServiceForComponent) {
     }
@@ -54,6 +55,7 @@ export class AppMenuForViewStoryline implements OnInit {
     ngOnInit() {
         this.storylineId = this.route.snapshot.queryParams['storylineId'];
         this.StorylineType = this.route.snapshot.queryParams['type'];
+        this.reference = this.route.snapshot.queryParams['reference'];
 
         this.model = [
             {
@@ -70,15 +72,14 @@ export class AppMenuForViewStoryline implements OnInit {
                         command: () => this.sendInfoMessage('back to storyline list')
                     },
                     {
-                        label: '返回上一页',
-                        icon: 'pi pi-fw pi-arrow-left',
-                        command: () => this.goBack()
-                    },
-                    {
                         label: '编辑故事线',
                         icon: 'pi pi-fw pi-pencil',
                         routerLink: ['/functions/editStoryline'],
-                        queryParams: { storylineId: this.storylineId, type: this.StorylineType }
+                        queryParams: {
+                            storylineId: this.storylineId,
+                            type: this.StorylineType,
+                            reference: this.reference
+                        }
                     }
                 ]
             },

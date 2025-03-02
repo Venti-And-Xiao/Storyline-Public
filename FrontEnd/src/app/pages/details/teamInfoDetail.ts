@@ -732,11 +732,11 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
-                                                                      [queryParams]="{storylineId: item.id, type: 'team'}"></p-button>
+                                                                      [queryParams]="{storylineId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryline']"
-                                                                      [queryParams]="{storylineId: item.id, type: 'team'}"></p-button>
+                                                                      [queryParams]="{storylineId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                                       severity="warn"></p-button>
                                                         </div>
@@ -801,11 +801,11 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editScript']"
-                                                                      [queryParams]="{ScriptId: item.id, type: 'team'}"></p-button>
+                                                                      [queryParams]="{ScriptId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/viewScript']"
-                                                                      [queryParams]="{ScriptId: item.id, type: 'team'}"></p-button>
+                                                                      [queryParams]="{ScriptId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
                                                             <p-button icon="pi pi-cog" styleClass="h-full"
                                                                       severity="warn"></p-button>
                                                         </div>

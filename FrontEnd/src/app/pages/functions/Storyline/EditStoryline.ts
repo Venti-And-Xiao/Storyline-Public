@@ -147,6 +147,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
         StorylineType: '',
         StorylineId: ''
     };
+    reference: any;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -214,13 +215,14 @@ export class EditStoryline implements OnInit, AfterViewInit {
     }
 
     goBack() {
-        window.history.back();
+        window.location.href = this.reference;
     }
 
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
             this.storylineId = params['storylineId'];
             this.type = params['type'];         // 个人故事线或者团队故事线
+            this.reference = params['reference']; // 从哪个页面跳转过来的
         });
         this.loadStorylineInfo();
         this.messageService.currentMessage.subscribe(message => {
