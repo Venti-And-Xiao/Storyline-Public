@@ -766,6 +766,9 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.data = data.teamInfo;
+                if (!this.data['isAMemberOfTeam']) {
+                    this.selectedTab = 4;
+                }
                 this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
                 this.showWarnViaToast('获取剧组信息失败', data.message);
