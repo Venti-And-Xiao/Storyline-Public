@@ -95,25 +95,27 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                   [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
-                    <span>招募职位</span>
+                    <span>招募职位（必填）</span>
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="招募职位"
                            style="width: 32rem;">
-                    <span>职位描述</span>
+                    <span>职位描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
                               placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
-                    <span>需要人数</span>
+                    <span>需要人数（必填）</span>
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.SurplusNumber"
-                           placeholder="需要人数" />
-                    <span>薪资</span>
-                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.salary" placeholder="薪资" />
-                    <span>结算方式</span>
+                           placeholder="需要人数" style="width: 32rem;" />
+                    <span>薪资（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.salary" placeholder="薪资"
+                           style="width: 32rem;" />
+                    <span>结算方式（必填）</span>
                     <p-select [(ngModel)]="selectedMeanOfPayments" [options]="meanOfPayments"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
-                    <span>联系方式</span>
-                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.contact" placeholder="联系方式" />
-                    <span>状态</span>
+                    <span>联系方式（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.contact" placeholder="联系方式"
+                           style="width: 32rem;" />
+                    <span>状态（必填）</span>
                     <p-select [(ngModel)]="selectedCondition" [options]="conditions"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
@@ -129,27 +131,27 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                   [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
-                    <span>招募职位</span>
+                    <span>招募职位（必填）</span>
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="招募职位"
                            style="width: 32rem;">
-                    <span>职位描述</span>
+                    <span>职位描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
                               placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
-                    <span>需要人数</span>
+                    <span>需要人数（必填）</span>
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.SurplusNumber"
                            placeholder="需要人数" style="width: 32rem;" />
-                    <span>薪资</span>
+                    <span>薪资（必填）</span>
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.salary" placeholder="薪资"
                            style="width: 32rem;" />
-                    <span>结算方式</span>
+                    <span>结算方式（必填）</span>
                     <p-select [(ngModel)]="selectedMeanOfPayments" [options]="meanOfPayments"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
-                    <span>联系方式</span>
+                    <span>联系方式（必填）</span>
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.contact" placeholder="联系方式"
                            style="width: 32rem;" />
-                    <span>状态</span>
+                    <span>状态（必填）</span>
                     <p-select [(ngModel)]="selectedCondition" [options]="conditions"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
