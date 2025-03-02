@@ -139,6 +139,7 @@ def list_storyboard():
 def list_storyboard_trash():
     cookies = request.headers.get('Cookies')
     type = request.args.get('type')
+    teamId = request.args.get('teamId')
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -166,7 +167,7 @@ def list_storyboard_trash():
             "and storyboard_personal.uid = users.uid "
             "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 1"
         )
-    elif type == 'team':
+    elif type == 'team' and teamId is None:
         resultSet = sql.executeQuery(
             "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team' "
             "from storyboard_team, storyboard, teams "
