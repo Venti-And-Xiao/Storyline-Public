@@ -93,11 +93,13 @@ def list_script():
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet = sql.executeQuery(
-            "select distinct Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team' "
-            "from script_team, Script, teams "
+            "select distinct Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
+            "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
             "where script_team.ScriptId = Script.ScriptId "
             "and script_team.teamId = teams.teamId "
-            "and script_team.teamId = " + str(teamId) + " and isInTrashBin = 0"
+            "and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId "
+            "and script_team.teamId = " + str(
+                teamId) + " and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
         )
     elif type == 'team' and teamId is not None and status == 'doing':
         resultSet = sql.executeQuery(
@@ -105,19 +107,25 @@ def list_script():
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team' "
-            "from script_team, Script, teams "
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
+            "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
             "where script_team.ScriptId = Script.ScriptId "
             "and script_team.teamId = teams.teamId "
-            "and script_team.teamId = " + str(teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 0"
+            "and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId "
+            "and script_team.teamId = " + str(
+                teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+                uid)
         )
     elif type == 'team' and teamId is not None and status == 'done':
         resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team' "
-            "from script_team, Script, teams "
+            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
+            "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
             "where script_team.ScriptId = Script.ScriptId "
             "and script_team.teamId = teams.teamId "
-            "and script_team.teamId = " + str(teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 1"
+            "and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId "
+            "and script_team.teamId = " + str(
+                teamId) + " and Script.isInTrashBin = 0 and Script.isFinished = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
+                uid)
         )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -209,11 +217,13 @@ def list_script_trash():
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet = sql.executeQuery(
-            "select distinct Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team' "
-            "from script_team, Script, teams "
+            "select distinct Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
+            "from script_team, Script, teams, ThePermissionsOfTheUserInTheTeam "
             "where script_team.ScriptId = Script.ScriptId "
             "and script_team.teamId = teams.teamId "
-            "and script_team.teamId = " + str(teamId) + " and isInTrashBin = 1"
+            "and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId "
+            "and script_team.teamId = " + str(
+                teamId) + " and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
         )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
