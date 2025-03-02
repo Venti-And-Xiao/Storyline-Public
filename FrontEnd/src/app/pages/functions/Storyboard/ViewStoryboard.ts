@@ -111,7 +111,8 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
                               [routerLink]="['/functions/editStoryboard']"
-                              [queryParams]="{ id: storyboardId, type: type, reference: reference }" />
+                              [queryParams]="{ id: storyboardId, type: type, reference: reference }"
+                              *ngIf="!storyboard.isInTrashBin" />
                 </ng-template>
             </p-toolbar>
 

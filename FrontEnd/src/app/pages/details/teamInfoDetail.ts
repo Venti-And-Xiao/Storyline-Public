@@ -869,7 +869,8 @@ import { User } from '../service/user.service';
                                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryboard']"
-                                                                      [queryParams]="{id: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"></p-button>
+                                                                      [queryParams]="{id: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
+                                                                      *ngIf="!item.isDeleted"></p-button>
                                                             <p-button icon=" pi pi-eye
                                                 " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryboard']"
