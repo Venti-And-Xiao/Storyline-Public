@@ -71,7 +71,8 @@ import { Title } from '@angular/platform-browser';
                                                       [routerLink]="['/functions/ViewStoryboard']"
                                                       [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardListTrash'}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
-                                                      (click)="restoreStoryboard(item)"></p-button>
+                                                      (click)="restoreStoryboard(item)"
+                                                      *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
                                         </div>
                                     </div>
                                 </div>

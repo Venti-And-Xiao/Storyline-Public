@@ -96,13 +96,15 @@ import { Title } from '@angular/platform-browser';
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                       severity="primary" [routerLink]="['/functions/editStoryboard']"
-                                                      [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
+                                                      [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"
+                                                      *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStoryboard']"
                                                       [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
-                                                      (click)="deleteStoryboard(item)"></p-button>
+                                                      (click)="deleteStoryboard(item)"
+                                                      *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
                                         </div>
                                     </div>
                                 </div>
