@@ -1596,7 +1596,9 @@ export class teamInfoDetail implements OnInit {
     // todo: 以下四个方法需要实现
 
     onGlobalFilterStoryboards($event: Event) {
-
+        this.storyboards = this.originalStoryboards.filter((storyboard: any) => {
+            return storyboard.name.includes(($event.target as HTMLInputElement).value) || storyboard.description.includes(($event.target as HTMLInputElement).value);
+        });
     }
 
     onGlobalFilterScripts($event: Event) {
