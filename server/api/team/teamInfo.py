@@ -90,6 +90,7 @@ def save_team_info():
     resultSet = sql.executeQuery(
         "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
             teamId))
+    res['isInTeamAndHasPermission'] = False
     for i in resultSet:
         if i[1] == uid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
             res['permission'] = i[0]
