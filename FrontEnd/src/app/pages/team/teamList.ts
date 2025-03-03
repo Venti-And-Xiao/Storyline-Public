@@ -50,7 +50,7 @@ import { Title } from '@angular/platform-browser';
                 </p-selectbutton>
                 <p-button label="创建剧组" icon="pi pi-plus" (click)="displayDialog = true"
                           severity="primary"></p-button>
-                <p-button label="加入剧组" icon="pi pi-plus" severity="info"></p-button>
+                <!--                <p-button label="加入剧组" icon="pi pi-plus" severity="info"></p-button>-->
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
                         <i class="pi pi-search"></i>
@@ -92,6 +92,12 @@ import { Title } from '@angular/platform-browser';
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center gap-4">
+                        <span class="text-lg font-medium">诶？好像你没有找到你想要的剧组哦</span>
                     </div>
                 </ng-template>
             </p-dataview>
