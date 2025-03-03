@@ -114,7 +114,7 @@ import { Title } from '@angular/platform-browser';
                 </ng-template>
 
                 <ng-template #emptymessage>
-                    <div class="flex flex-col items-center justify-center">
+                    <div class="flex flex-col items-center justify-center gap-4">
                         <span class="text-lg font-medium">空空如也</span>
                     </div>
                 </ng-template>

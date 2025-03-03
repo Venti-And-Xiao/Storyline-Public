@@ -50,9 +50,9 @@ import { Title } from '@angular/platform-browser';
                 </div>
             </div>
             <ng-template #footer>
-                <p-button label="No" icon="pi pi-times" (click)="displayStorylinesDialog = false" text
+                <p-button label="取消" icon="pi pi-times" (click)="displayStorylinesDialog = false" text
                           severity="secondary" />
-                <p-button label="Yes" icon="pi pi-check" (click)="submitCreateStorylines()" text
+                <p-button label="确定" icon="pi pi-check" (click)="submitCreateStorylines()" text
                           severity="primary"
                           outlined />
             </ng-template>
@@ -115,7 +115,7 @@ import { Title } from '@angular/platform-browser';
                 </ng-template>
 
                 <ng-template #emptymessage>
-                    <div class="flex flex-col items-center justify-center">
+                    <div class="flex flex-col items-center justify-center gap-4">
                         <span class="text-lg font-medium">空空如也</span>
                     </div>
                 </ng-template>

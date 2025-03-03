@@ -756,6 +756,12 @@ import { User } from '../service/user.service';
                                         </div>
                                     </div>
                                 </ng-template>
+
+                                <ng-template #emptymessage>
+                                    <div class="flex flex-col items-center justify-center gap-4">
+                                        <span class="text-lg font-medium">空空如也</span>
+                                    </div>
+                                </ng-template>
                             </p-dataview>
                         </div>
                     </div>
@@ -834,6 +840,12 @@ import { User } from '../service/user.service';
                                         </div>
                                     </div>
                                 </ng-template>
+
+                                <ng-template #emptymessage>
+                                    <div class="flex flex-col items-center justify-center gap-4">
+                                        <span class="text-lg font-medium">空空如也</span>
+                                    </div>
+                                </ng-template>
                             </p-dataview>
                         </div>
                     </div>
@@ -909,6 +921,12 @@ import { User } from '../service/user.service';
                                                 </div>
                                             </div>
                                         </div>
+                                    </div>
+                                </ng-template>
+
+                                <ng-template #emptymessage>
+                                    <div class="flex flex-col items-center justify-center gap-4">
+                                        <span class="text-lg font-medium">空空如也</span>
                                     </div>
                                 </ng-template>
                             </p-dataview>
