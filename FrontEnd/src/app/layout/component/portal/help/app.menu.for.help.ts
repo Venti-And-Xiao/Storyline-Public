@@ -84,22 +84,22 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '剧本列表',
                         icon: 'pi pi-fw pi-list',
-                        routerLink: ['/help/StorylineList']
+                        routerLink: ['/help/']
                     },
                     {
                         label: '创建剧本',
                         icon: 'pi pi-fw pi-plus',
-                        routerLink: ['/help/CreateStoryline']
+                        routerLink: ['/help/']
                     },
                     {
                         label: '编辑剧本',
                         icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/help/EditStoryline']
+                        routerLink: ['/help/']
                     },
                     {
                         label: '删除剧本',
                         icon: 'pi pi-fw pi-trash',
-                        routerLink: ['/help/DeleteStoryline']
+                        routerLink: ['/help/']
                     }
                 ]
             },
@@ -109,22 +109,22 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '故事线列表',
                         icon: 'pi pi-fw pi-align-right',
-                        routerLink: ['/help/RoleList']
+                        routerLink: ['/help/StorylineList']
                     },
                     {
                         label: '创建故事线',
                         icon: 'pi pi-fw pi-plus',
-                        routerLink: ['/help/CreateRole']
+                        routerLink: ['/help/AddStoryline']
                     },
                     {
                         label: '编辑故事线',
                         icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/help/EditRole']
+                        routerLink: ['/help/EditStoryline']
                     },
                     {
                         label: '删除故事线',
                         icon: 'pi pi-fw pi-trash',
-                        routerLink: ['/help/DeleteRole']
+                        routerLink: ['/help/DeleteStoryline']
                     }
                 ]
             },

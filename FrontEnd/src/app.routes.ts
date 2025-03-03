@@ -50,6 +50,7 @@ import { forgetPasswordPage } from './app/pages/help/forgetPassword';
 import { personalInfoSettingsPage } from './app/pages/help/personalInfoSettings';
 import { UserinfoUserIndexPage } from './app/pages/help/userinfoUserIndex';
 import { HelpStorylineListPage } from './app/pages/help/StorylineList';
+import { HelpAddStorylinePage } from './app/pages/help/addStoryline';
 
 export const appRoutes: Routes = [
     {
@@ -120,7 +121,8 @@ export const appRoutes: Routes = [
             { path: 'forgetPassword', component: forgetPasswordPage },
             { path: 'personalInfoSettings', component: personalInfoSettingsPage },
             { path: 'userinfoUserIndex', component: UserinfoUserIndexPage },
-            { path: 'StorylineList', component: HelpStorylineListPage }
+            { path: 'StorylineList', component: HelpStorylineListPage },
+            { path: 'AddStoryline', component: HelpAddStorylinePage }
         ]
     },
     {

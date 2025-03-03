@@ -29,9 +29,27 @@ import { Button } from 'primeng/button';
                               severity="warn"></p-button>
                 </li>
             </ul>
+            <div style="height: 10px"></div>
             <p>
                 当然，你也可以选择全部、个人、团队和输入关键字来筛选故事线。
             </p>
+            <p>
+                在此基础上，还有故事线的回收站，你可以在这里找到你删除的故事线。
+            </p>
+            <ul class="flex flex-col space-y-2">
+                <li>
+                    查看故事线：
+                    <p-button icon="pi pi-eye" styleClass="h-full"
+                              severity="info"></p-button>
+                </li>
+                <li>
+                    恢复故事线（只要你有权限）：
+                    <p-button icon="pi pi-refresh" styleClass="h-full"
+                              severity="warn"></p-button>
+                </li>
+            </ul>
+            <div style="height: 10px"></div>
+            <p>在这里，你同样可以选择全部、个人、团队和输入关键字来筛选故事线。</p>
         </div>
     `
 })
