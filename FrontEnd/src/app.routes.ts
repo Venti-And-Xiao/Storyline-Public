@@ -47,6 +47,9 @@ import { InspirationType } from './app/pages/dashboard/InspirationType';
 import { loginHelpPage } from './app/pages/help/login';
 import { registerHelpPage } from './app/pages/help/register';
 import { forgetPasswordPage } from './app/pages/help/forgetPassword';
+import { personalInfoSettingsPage } from './app/pages/help/personalInfoSettings';
+import { UserinfoUserIndexPage } from './app/pages/help/userinfoUserIndex';
+import { HelpStorylineListPage } from './app/pages/help/StorylineList';
 
 export const appRoutes: Routes = [
     {
@@ -114,7 +117,10 @@ export const appRoutes: Routes = [
             { path: 'CopyrightPage', component: CopyrightPageInHelp },
             { path: 'login', component: loginHelpPage },
             { path: 'register', component: registerHelpPage },
-            { path: 'forgetPassword', component: forgetPasswordPage }
+            { path: 'forgetPassword', component: forgetPasswordPage },
+            { path: 'personalInfoSettings', component: personalInfoSettingsPage },
+            { path: 'userinfoUserIndex', component: UserinfoUserIndexPage },
+            { path: 'StorylineList', component: HelpStorylineListPage }
         ]
     },
     {

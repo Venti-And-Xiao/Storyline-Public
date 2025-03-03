@@ -68,11 +68,13 @@ export class AppMenu implements AfterViewInit, OnInit {
                 items: [
                     {
                         label: '个人信息',
-                        icon: 'pi pi-fw pi-user'
+                        icon: 'pi pi-fw pi-user',
+                        routerLink: ['/help/personalInfoSettings']
                     },
                     {
                         label: '个人介绍',
-                        icon: 'pi pi-fw pi-id-card'
+                        icon: 'pi pi-fw pi-id-card',
+                        routerLink: ['/help/userinfoUserIndex']
                     }
                 ]
             },
@@ -168,6 +170,11 @@ export class AppMenu implements AfterViewInit, OnInit {
                         label: '编辑剧组',
                         icon: 'pi pi-fw pi-pencil',
                         routerLink: ['/help/EditStaff']
+                    },
+                    {
+                        label: '剧组详情',
+                        icon: 'pi pi-fw pi-sitemap',
+                        routerLink: ['/help/StaffDetail']
                     },
                     {
                         label: '删除剧组',
