@@ -119,7 +119,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '编辑故事线',
                         icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/help/EditStoryline']
+                        routerLink: ['/help/editStoryline']
                     },
                     {
                         label: '删除故事线',

@@ -51,6 +51,7 @@ import { personalInfoSettingsPage } from './app/pages/help/personalInfoSettings'
 import { UserinfoUserIndexPage } from './app/pages/help/userinfoUserIndex';
 import { HelpStorylineListPage } from './app/pages/help/StorylineList';
 import { HelpAddStorylinePage } from './app/pages/help/addStoryline';
+import { HelpEditStorylinePage } from './app/pages/help/editStoryline';
 
 export const appRoutes: Routes = [
     {
@@ -122,7 +123,8 @@ export const appRoutes: Routes = [
             { path: 'personalInfoSettings', component: personalInfoSettingsPage },
             { path: 'userinfoUserIndex', component: UserinfoUserIndexPage },
             { path: 'StorylineList', component: HelpStorylineListPage },
-            { path: 'AddStoryline', component: HelpAddStorylinePage }
+            { path: 'AddStoryline', component: HelpAddStorylinePage },
+            { path: 'editStoryline', component: HelpEditStorylinePage }
         ]
     },
     {
