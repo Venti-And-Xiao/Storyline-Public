@@ -74,9 +74,10 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                 <span>是否确定删除分镜表？</span>
             </div>
             <ng-template #footer>
-                <p-button label="No" icon="pi pi-times" (click)="displayRemoveStoryboardConfirmationWindow = false" text
+                <p-button label="取消" icon="pi pi-times" (click)="displayRemoveStoryboardConfirmationWindow = false"
+                          text
                           severity="secondary" />
-                <p-button label="Yes" icon="pi pi-check" (click)="deleteTheStoryboard()" severity="danger" outlined
+                <p-button label="确定" icon="pi pi-check" (click)="deleteTheStoryboard()" severity="danger" outlined
                           autofocus />
             </ng-template>
         </p-dialog>

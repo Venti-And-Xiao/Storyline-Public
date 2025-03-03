@@ -44,8 +44,8 @@ import { Storyline } from '../../service/Storyline.service';
                 <span>是否确定删除故事线？</span>
             </div>
             <ng-template #footer>
-                <p-button label="No" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
-                <p-button label="Yes" icon="pi pi-check" (click)="deleteStoryline()" severity="danger" outlined
+                <p-button label="取消" icon="pi pi-times" (click)="closeConfirmation()" text severity="secondary" />
+                <p-button label="确定" icon="pi pi-check" (click)="deleteStoryline()" severity="danger" outlined
                           autofocus />
             </ng-template>
         </p-dialog>
