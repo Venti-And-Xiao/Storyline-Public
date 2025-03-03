@@ -55,7 +55,7 @@ import { Title } from '@angular/platform-browser';
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="剧组名或创建者名" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="输入剧组名/创建者名" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
