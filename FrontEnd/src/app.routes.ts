@@ -46,6 +46,7 @@ import { ViewScript } from './app/pages/functions/Script/ViewScript';
 import { InspirationType } from './app/pages/dashboard/InspirationType';
 import { loginHelpPage } from './app/pages/help/login';
 import { registerHelpPage } from './app/pages/help/register';
+import { forgetPasswordPage } from './app/pages/help/forgetPassword';
 
 export const appRoutes: Routes = [
     {
@@ -112,7 +113,8 @@ export const appRoutes: Routes = [
             { path: '', component: HelpIndex },
             { path: 'CopyrightPage', component: CopyrightPageInHelp },
             { path: 'login', component: loginHelpPage },
-            { path: 'register', component: registerHelpPage }
+            { path: 'register', component: registerHelpPage },
+            { path: 'forgetPassword', component: forgetPasswordPage }
         ]
     },
     {

@@ -1,17 +1,27 @@
 import { Component } from '@angular/core';
 
 @Component({
-    selector: 'app-help-register',
+    selector: 'app-help-forgetPassword',
     standalone: true,
     template: `
         <div class="card">
-            <div class="font-semibold text-xl mb-4">注册账号</div>
+            <div class="font-semibold text-xl mb-4">我的密码……拒绝了我</div>
             <p class="text-lg">
-                这是一个成为我们网站用户的第一步。在这里，您需要输入您的用户名、邮箱和密码。<br />
-                请注意，您的用户名和密码是区分大小写的。
+                当你在登录页面里面输入了错误的密码，系统会提示你密码错误。
+                <br />
+                这时候，你可以点击登录页面下方的“忘记密码”按钮，进入找回密码页面，即可重置密码。
             </p>
-            <p class="text--lg" style="color: var(--primary-color)">
-                值得注意的是，密码至少要有6个字符，且必须要有字母和数字。
+            <p class="text-lg">
+                然后，输入您的邮箱地址和图像验证码，点击“下一步”按钮。
+            </p>
+            <p class="text-lg">
+                系统会向您的邮箱发送一封邮件，邮件中包含了一个恢复码。
+            </p>
+            <p class="text-lg">
+                输入恢复码，然后输入新密码，点击“下一步”按钮即可。
+            </p>
+            <p class="text-lg">
+                输入新密码之后，系统会提示您密码重置成功。
             </p>
             <p class="text-lg">
                 注册完成之后，您会直接登录到我们的网站。
@@ -19,5 +29,5 @@ import { Component } from '@angular/core';
         </div>
     `
 })
-export class registerHelpPage {
+export class forgetPasswordPage {
 }

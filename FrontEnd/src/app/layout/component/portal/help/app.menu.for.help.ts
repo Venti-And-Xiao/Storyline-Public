@@ -58,7 +58,8 @@ export class AppMenu implements AfterViewInit, OnInit {
                     },
                     {
                         label: '忘记密码',
-                        icon: 'pi pi-fw pi-question'
+                        icon: 'pi pi-fw pi-question',
+                        routerLink: ['/help/forgetPassword']
                     }
                 ]
             },
@@ -105,7 +106,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                 items: [
                     {
                         label: '故事线列表',
-                        icon: 'pi pi-fw pi-list',
+                        icon: 'pi pi-fw pi-align-right',
                         routerLink: ['/help/RoleList']
                     },
                     {
@@ -130,7 +131,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                 items: [
                     {
                         label: '分镜表列表',
-                        icon: 'pi pi-fw pi-list',
+                        icon: 'pi pi-fw pi-table',
                         routerLink: ['/help/StoryboardList']
                     },
                     {
@@ -155,7 +156,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                 items: [
                     {
                         label: '剧组列表',
-                        icon: 'pi pi-fw pi-list',
+                        icon: 'pi pi-fw pi-users',
                         routerLink: ['/help/StaffList']
                     },
                     {
