@@ -42,7 +42,8 @@ import { Title } from '@angular/platform-browser';
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="所有者或故事线名称" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)" style="width: 18rem"
+                           placeholder="请输入所有者名称/剧本名称" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
