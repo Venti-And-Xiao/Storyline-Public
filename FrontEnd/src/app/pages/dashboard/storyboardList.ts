@@ -50,9 +50,9 @@ import { Title } from '@angular/platform-browser';
                 </div>
             </div>
             <ng-template #footer>
-                <p-button label="No" icon="pi pi-times" (click)="displayStoryboardDialog = false" text
+                <p-button label="取消" icon="pi pi-times" (click)="displayStoryboardDialog = false" text
                           severity="secondary" />
-                <p-button label="Yes" icon="pi pi-check" (click)="submitCreateStoryboard()" text
+                <p-button label="确定" icon="pi pi-check" (click)="submitCreateStoryboard()" text
                           severity="primary"
                           outlined />
             </ng-template>
