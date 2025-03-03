@@ -48,7 +48,8 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="请输入关键字" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)"
+                           placeholder="请输入剧组名/创建者名称">
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
@@ -83,6 +84,12 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center gap-4">
+                        <div class="text-lg"> {{ name }} 没有创建或加入任何剧组</div>
                     </div>
                 </ng-template>
             </p-dataview>
