@@ -699,7 +699,8 @@ import { User } from '../service/user.service';
                                     <i class="pi pi-search"></i>
                                 </p-inputicon>
                                 <input pInputText type="text" (input)="onGlobalFilterStorylines($event)"
-                                       placeholder="Search keyword" />
+                                       style="width: 18rem"
+                                       placeholder="请输入故事线名称/故事线描述" />
                             </p-iconfield>
                         </div>
                         <div style="height: 10px"></div>
@@ -781,7 +782,8 @@ import { User } from '../service/user.service';
                                     <i class="pi pi-search"></i>
                                 </p-inputicon>
                                 <input pInputText type="text" (input)="onGlobalFilterScripts($event)"
-                                       placeholder="Search keyword" />
+                                       style="width: 18rem"
+                                       placeholder="请输入剧本名称/剧本描述" />
                             </p-iconfield>
                         </div>
                         <div style="height: 10px"></div>
@@ -865,7 +867,8 @@ import { User } from '../service/user.service';
                                     <i class="pi pi-search"></i>
                                 </p-inputicon>
                                 <input pInputText type="text" (input)="onGlobalFilterStoryboards($event)"
-                                       placeholder="Search keyword" />
+                                       style="width: 18rem"
+                                       placeholder="请输入分镜表名称/分镜表描述" />
                             </p-iconfield>
                         </div>
                         <div style="height: 10px"></div>
