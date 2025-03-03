@@ -173,6 +173,12 @@ import { MultiSelect } from 'primeng/multiselect';
                         </div>
                     </div>
                 </ng-template>
+
+                <ng-template #emptymessage>
+                    <div class="flex flex-col items-center justify-center h-full">
+                        <div class="text-lg">没有灵感被记录诶！</div>
+                    </div>
+                </ng-template>
             </p-dataview>
         </div>
     `,

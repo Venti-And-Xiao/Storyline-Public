@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Button } from 'primeng/button';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
-import { NgClass, NgForOf } from '@angular/common';
+import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
 import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
@@ -28,7 +28,8 @@ import { Title } from '@angular/platform-browser';
         InputIcon,
         InputText,
         Dialog,
-        ToastModule
+        ToastModule,
+        NgIf
     ],
     template: `
         <p-toast />
@@ -69,7 +70,7 @@ import { Title } from '@angular/platform-browser';
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="Search keyword" />
+                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="所有者或故事线名称" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
