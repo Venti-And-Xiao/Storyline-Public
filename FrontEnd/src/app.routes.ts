@@ -58,6 +58,10 @@ import { HelpScripListPage } from './app/pages/help/ScriptList';
 import { HelpAddScriptPage } from './app/pages/help/addScript';
 import { HelpEditScriptPage } from './app/pages/help/editScript';
 import { HelpTalentsDemandPage } from './app/pages/help/TalentsDemand';
+import { HelpStoryboardListPage } from './app/pages/help/StoryboardList';
+import { HelpAddStoryboardPage } from './app/pages/help/addStoryboard';
+import { HelpEditStoryboardPage } from './app/pages/help/editStoryboard';
+import { HelpAddTeamPage } from './app/pages/help/addTeam';
 
 export const appRoutes: Routes = [
     {
@@ -136,7 +140,11 @@ export const appRoutes: Routes = [
             { path: 'addScript', component: HelpAddScriptPage },
             { path: 'editScript', component: HelpEditScriptPage },
             { path: 'deleteScript', component: HelpDeleteScriptPage },
-            { path: 'talentDemand', component: HelpTalentsDemandPage }
+            { path: 'talentDemand', component: HelpTalentsDemandPage },
+            { path: 'storyboardList', component: HelpStoryboardListPage },
+            { path: 'addStoryboard', component: HelpAddStoryboardPage },
+            { path: 'editStoryboard', component: HelpEditStoryboardPage },
+            { path: 'addTeam', component: HelpAddTeamPage }
         ]
     },
     {

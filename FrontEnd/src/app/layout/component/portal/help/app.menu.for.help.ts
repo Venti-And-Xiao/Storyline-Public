@@ -134,17 +134,17 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '分镜表列表',
                         icon: 'pi pi-fw pi-table',
-                        routerLink: ['/help/StoryboardList']
+                        routerLink: ['/help/storyboardList']
                     },
                     {
                         label: '创建分镜表',
                         icon: 'pi pi-fw pi-plus',
-                        routerLink: ['/help/CreateStoryboard']
+                        routerLink: ['/help/addStoryboard']
                     },
                     {
                         label: '编辑分镜表',
                         icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/help/EditStoryboard']
+                        routerLink: ['/help/editStoryboard']
                     },
                     {
                         label: '删除分镜表',
@@ -164,7 +164,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '创建剧组',
                         icon: 'pi pi-fw pi-plus',
-                        routerLink: ['/help/CreateStaff']
+                        routerLink: ['/help/addTeam']
                     },
                     {
                         label: '编辑剧组',
