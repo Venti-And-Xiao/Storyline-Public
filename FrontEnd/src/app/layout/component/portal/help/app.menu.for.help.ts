@@ -84,22 +84,22 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '剧本列表',
                         icon: 'pi pi-fw pi-list',
-                        routerLink: ['/help/']
+                        routerLink: ['/help/scriptList']
                     },
                     {
                         label: '创建剧本',
                         icon: 'pi pi-fw pi-plus',
-                        routerLink: ['/help/']
+                        routerLink: ['/help/createScript']
                     },
                     {
                         label: '编辑剧本',
                         icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/help/']
+                        routerLink: ['/help/editScript']
                     },
                     {
                         label: '删除剧本',
                         icon: 'pi pi-fw pi-trash',
-                        routerLink: ['/help/']
+                        routerLink: ['/help/deleteScript']
                     }
                 ]
             },
@@ -124,7 +124,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '删除故事线',
                         icon: 'pi pi-fw pi-trash',
-                        routerLink: ['/help/DeleteStoryline']
+                        routerLink: ['/help/deleteStoryline']
                     }
                 ]
             },

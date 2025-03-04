@@ -52,6 +52,9 @@ import { UserinfoUserIndexPage } from './app/pages/help/userinfoUserIndex';
 import { HelpStorylineListPage } from './app/pages/help/StorylineList';
 import { HelpAddStorylinePage } from './app/pages/help/addStoryline';
 import { HelpEditStorylinePage } from './app/pages/help/editStoryline';
+import { HelpDeleteStorylinePage } from './app/pages/help/deleteStoryline';
+import { HelpDeleteScriptPage } from './app/pages/help/deleteScript';
+import { HelpScripListPage } from './app/pages/help/ScriptList';
 
 export const appRoutes: Routes = [
     {
@@ -124,7 +127,10 @@ export const appRoutes: Routes = [
             { path: 'userinfoUserIndex', component: UserinfoUserIndexPage },
             { path: 'StorylineList', component: HelpStorylineListPage },
             { path: 'AddStoryline', component: HelpAddStorylinePage },
-            { path: 'editStoryline', component: HelpEditStorylinePage }
+            { path: 'editStoryline', component: HelpEditStorylinePage },
+            { path: 'deleteStoryline', component: HelpDeleteStorylinePage },
+            { path: 'scriptList', component: HelpScripListPage },
+            { path: 'deleteScript', component: HelpDeleteScriptPage }
         ]
     },
     {
