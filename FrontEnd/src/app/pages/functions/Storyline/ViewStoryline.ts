@@ -245,6 +245,8 @@ export class ViewStoryline implements OnInit, AfterViewInit {
                 this.showDeleteWindow = true;
             } else if (this.message === 'back to storyline list') {
                 this.goBack();
+            } else if (this.message === 'Export Storyline') {
+                this.showExportWindow = true;
             }
         });
         const graph = new Graph({
@@ -656,10 +658,18 @@ export class ViewStoryline implements OnInit, AfterViewInit {
                 this.graph.exportSVG(this.storylineName + '.svg');
                 break;
             case 'PNG':
-                this.graph.exportPNG(this.storylineName + '.png');
+                this.graph.exportPNG(this.storylineName + '.png', {
+                    width: 1920,
+                    height: 1080,
+                    quality: 0.8
+                });
                 break;
             case 'JPEG':
-                this.graph.exportJPEG(this.storylineName + '.jpeg');
+                this.graph.exportJPEG(this.storylineName + '.jpeg', {
+                    width: 1920,
+                    height: 1080,
+                    quality: 0.8
+                });
                 break;
         }
     }

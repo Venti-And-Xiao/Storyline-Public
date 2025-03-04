@@ -104,6 +104,11 @@ export class AppMenuForViewStoryline implements OnInit {
                                         command: () => this.sendInfoMessage('open storyline info dialog')
                                     },
                                     {
+                                        label: '导出故事线',
+                                        icon: 'pi pi-fw pi-download',
+                                        command: (event) => this.sendInfoMessage('Export Storyline')
+                                    },
+                                    {
                                         label: '删除故事线',
                                         icon: 'pi pi-fw pi-trash',
                                         command: () => this.sendInfoMessage('delete storyline')
