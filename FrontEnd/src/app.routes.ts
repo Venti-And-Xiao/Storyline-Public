@@ -57,6 +57,7 @@ import { HelpDeleteScriptPage } from './app/pages/help/deleteScript';
 import { HelpScripListPage } from './app/pages/help/ScriptList';
 import { HelpAddScriptPage } from './app/pages/help/addScript';
 import { HelpEditScriptPage } from './app/pages/help/editScript';
+import { HelpTalentsDemandPage } from './app/pages/help/TalentsDemand';
 
 export const appRoutes: Routes = [
     {
@@ -134,7 +135,8 @@ export const appRoutes: Routes = [
             { path: 'scriptList', component: HelpScripListPage },
             { path: 'addScript', component: HelpAddScriptPage },
             { path: 'editScript', component: HelpEditScriptPage },
-            { path: 'deleteScript', component: HelpDeleteScriptPage }
+            { path: 'deleteScript', component: HelpDeleteScriptPage },
+            { path: 'talentDemand', component: HelpTalentsDemandPage }
         ]
     },
     {

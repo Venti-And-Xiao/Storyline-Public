@@ -184,7 +184,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '招聘',
                         icon: 'pi pi-fw pi-user-plus',
-                        routerLink: ['/help/Staffacquisition']
+                        routerLink: ['/help/talentDemand']
                     }
                 ]
             },
