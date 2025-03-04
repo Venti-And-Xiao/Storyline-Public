@@ -234,7 +234,7 @@ import { Menu } from 'primeng/menu';
             </p-toolbar>
 
             <p-table [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
-                     [class]="['h-full']" [paginator]="true" [rows]="50" [rowsPerPageOptions]="[50, 100, 150]"
+                     [class]="['h-full']" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 20, 30]"
                      [responsive]="true">
                 <ng-template #header>
                     <tr>
