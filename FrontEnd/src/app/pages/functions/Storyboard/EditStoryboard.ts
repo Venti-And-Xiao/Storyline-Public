@@ -74,14 +74,14 @@ import { Menu } from 'primeng/menu';
         <p-dialog header="添加分镜" [(visible)]="addStoryboardNodeWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
             <div class="flex flex-col gap-4">
-                <span>镜号</span>
+                <span>镜号（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜号" [(ngModel)]="NewStoryboardNode.ShotNumber" />
-                <span>镜头运动</span>
+                <span>镜头运动（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜头运动"
                        [(ngModel)]="NewStoryboardNode.CameraMotion" />
-                <span>镜头景别</span>
+                <span>镜头景别（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜头景别" [(ngModel)]="NewStoryboardNode.Shots" />
-                <span>时长（hh:mm:ss）</span>
+                <span>时长（hh:mm:ss）（必填）</span>
                 <input pInputText type="text" placeholder="请输入时长" [(ngModel)]="NewStoryboardNode.LengthOfTime" />
                 <span>音乐音响</span>
                 <input pInputText type="text" placeholder="请输入音乐音响" [(ngModel)]="NewStoryboardNode.Music" />
@@ -92,7 +92,7 @@ import { Menu } from 'primeng/menu';
                 <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="NewStoryboardNode.HumanAudio" />
                 <span>视频url</span>
                 <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
-                <span>它的前一个镜头</span>
+                <span>它的前一个镜头（必填）</span>
                 <!--                <select pInputText type="text" placeholder="请输入它的前一个镜头"-->
                 <!--                        [(ngModel)]="ThePrecursorOfNewStoryboardNode" (click)="showStoryboardNodeDescription($event)">-->
                 <!--                    <option *ngFor="let item of storyboardNodeList"-->
