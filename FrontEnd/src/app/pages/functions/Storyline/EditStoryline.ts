@@ -671,10 +671,18 @@ export class EditStoryline implements OnInit, AfterViewInit {
                 this.graph.exportSVG(this.storylineName + '.svg');
                 break;
             case 'PNG':
-                this.graph.exportPNG(this.storylineName + '.png');
+                this.graph.exportPNG(this.storylineName + '.png', {
+                    width: 1920,
+                    height: 1080,
+                    quality: 0.8
+                });
                 break;
             case 'JPEG':
-                this.graph.exportJPEG(this.storylineName + '.jpeg');
+                this.graph.exportJPEG(this.storylineName + '.jpeg', {
+                    width: 1920,
+                    height: 1080,
+                    quality: 0.8
+                });
                 break;
         }
     }
