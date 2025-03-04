@@ -96,14 +96,15 @@ import { User } from '../service/user.service';
         <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
-                <span>成员的用户名</span>
+                <span>成员的用户名（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="memberName" />
-                <span>职务</span>
+                <span>职务（必填）</span>
                 <select pInputText class="w-full" [(ngModel)]="memberPermisssion" (change)="onRoleChange($event)">
                     <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
                 </select>
                 <span>职务描述（仅用于查看）</span>
-                <textarea pInputText class="w-full" [(ngModel)]="memberDescription" style="height: 10rem;"
+                <textarea pInputText class="w-full displayTextarea" [(ngModel)]="memberDescription"
+                          style="height: 10rem;"
                           disabled></textarea>
                 <div class="flex gap-4">
                     <p-button label="确定" icon="pi pi-check" (onClick)="addMemberProcess()" />
@@ -115,9 +116,9 @@ import { User } from '../service/user.service';
         <p-dialog header="添加故事线" [(visible)]="addStorylineWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
-                <span>故事线的标题</span>
+                <span>故事线的标题（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storylineTitle" />
-                <span>故事线的描述</span>
+                <span>故事线的描述（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storylineDescription" />
                 <span>故事线封面</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storylineCover" />
@@ -133,7 +134,7 @@ import { User } from '../service/user.service';
             <div class="flex flex-col gap-4">
                 <span>剧本的标题（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="scriptTitle" />
-                <span>剧本的描述</span>
+                <span>剧本的描述（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="scriptDescription" />
                 <span>剧本封面</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="scriptCover" />
@@ -147,9 +148,9 @@ import { User } from '../service/user.service';
         <p-dialog header="添加分镜表" [(visible)]="addStoryboardWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
-                <span>分镜表的标题</span>
+                <span>分镜表的标题（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storyboardTitle" />
-                <span>分镜表的描述</span>
+                <span>分镜表的描述（必填）</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storyboardDescription" />
                 <span>分镜表封面</span>
                 <input pInputText type="text" class="w-full" [(ngModel)]="storyboardCover" />
