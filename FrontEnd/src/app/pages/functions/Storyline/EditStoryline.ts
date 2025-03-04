@@ -52,8 +52,10 @@ import { Storyline } from '../../service/Storyline.service';
         </p-dialog>
 
         <p-dialog header="帮助" [(visible)]="showHelpWindow" [responsive]="true"
-                  [style]="{ width: '40%' }" [modal]="true">
-            <div class="grid grid-cols-2 gap-2">
+                  [style]="{ width: '42%' }" [modal]="true">
+            <div class="text-lg">快捷键</div>
+            <div style="height: 10px"></div>
+            <div class="grid grid-cols-2 gap-2" style="margin-left: 10px">
                 <span class="text-base">复制（图内节点）：Ctrl + Shift + C</span>
                 <span class="text-base">复制（外部文字）：Ctrl + C</span>
                 <span class="text-base">剪切（图内节点）：Ctrl + Shift + X</span>
@@ -70,6 +72,7 @@ import { Storyline } from '../../service/Storyline.service';
                 <span class="text-base">移动画布：Ctrl + 鼠标左键</span>
                 <span class="text-base">框选：鼠标左键拖拽</span>
             </div>
+            <div style="height: 10px"></div>
         </p-dialog>
 
         <p-dialog header="故事线信息" [(visible)]="showStorylineInfoWindow" modal="modal" [responsive]="true"
