@@ -6,7 +6,7 @@ import { Component } from '@angular/core';
     template: `
         <div class="card">
             <div class="font-semibold text-xl mb-4">编辑故事线</div>
-            <p>在故事编辑界面，你可以通过拖拽组件和连接组件的方式来编辑故事线。</p>
+            <p>在故事线编辑界面，你可以通过拖拽组件和连接组件的方式来编辑故事线。</p>
             <p>
                 在编辑过程中，每隔一段时间，系统会自动保存你的编辑内容。
             </p>

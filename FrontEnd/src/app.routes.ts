@@ -55,6 +55,8 @@ import { HelpEditStorylinePage } from './app/pages/help/editStoryline';
 import { HelpDeleteStorylinePage } from './app/pages/help/deleteStoryline';
 import { HelpDeleteScriptPage } from './app/pages/help/deleteScript';
 import { HelpScripListPage } from './app/pages/help/ScriptList';
+import { HelpAddScriptPage } from './app/pages/help/addScript';
+import { HelpEditScriptPage } from './app/pages/help/editScript';
 
 export const appRoutes: Routes = [
     {
@@ -130,6 +132,8 @@ export const appRoutes: Routes = [
             { path: 'editStoryline', component: HelpEditStorylinePage },
             { path: 'deleteStoryline', component: HelpDeleteStorylinePage },
             { path: 'scriptList', component: HelpScripListPage },
+            { path: 'addScript', component: HelpAddScriptPage },
+            { path: 'editScript', component: HelpEditScriptPage },
             { path: 'deleteScript', component: HelpDeleteScriptPage }
         ]
     },

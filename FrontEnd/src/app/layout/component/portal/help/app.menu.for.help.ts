@@ -89,7 +89,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                     {
                         label: '创建剧本',
                         icon: 'pi pi-fw pi-plus',
-                        routerLink: ['/help/createScript']
+                        routerLink: ['/help/addScript']
                     },
                     {
                         label: '编辑剧本',
