@@ -55,7 +55,7 @@ import { Select } from 'primeng/select';
                     <span>剧本名称（必填）</span>
                     <input pInputText type="text" [(ngModel)]="Script.ScriptName" placeholder="剧本名称"
                            style="width: 32rem;">
-                    <span>剧本描述</span>
+                    <span>剧本描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="Script.ScriptDescription" placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>封面图片url</span>

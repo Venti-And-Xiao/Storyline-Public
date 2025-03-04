@@ -47,10 +47,10 @@ import { Menu } from 'primeng/menu';
                   [style]="{width: '38rem', height: '50%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
-                    <span>分镜表名称</span>
+                    <span>分镜表名称（必填）</span>
                     <input pInputText type="text" [(ngModel)]="storyboard.StoryboardName" placeholder="分镜表名称"
                            style="width: 32rem;">
-                    <span>分镜表描述</span>
+                    <span>分镜表描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>封面图片url</span>
@@ -117,14 +117,14 @@ import { Menu } from 'primeng/menu';
         <p-dialog header="修改分镜" [(visible)]="EditStoryboardNodeWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
             <div class="flex flex-col gap-4">
-                <span>镜号</span>
+                <span>镜号（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜号" [(ngModel)]="NewStoryboardNode.ShotNumber" />
-                <span>镜头运动</span>
+                <span>镜头运动（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜头运动"
                        [(ngModel)]="NewStoryboardNode.CameraMotion" />
-                <span>镜头景别</span>
+                <span>镜头景别（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜头景别" [(ngModel)]="NewStoryboardNode.Shots" />
-                <span>时长（hh:mm:ss）</span>
+                <span>时长（hh:mm:ss）（必填）</span>
                 <input pInputText type="text" placeholder="请输入时长" [(ngModel)]="NewStoryboardNode.LengthOfTime" />
                 <span>音乐音响</span>
                 <input pInputText type="text" placeholder="请输入音乐音响" [(ngModel)]="NewStoryboardNode.Music" />

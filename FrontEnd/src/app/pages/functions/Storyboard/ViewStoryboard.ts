@@ -42,10 +42,10 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                   [style]="{width: '38rem', height: '50%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
-                    <span>分镜表名称</span>
+                    <span>分镜表名称（必填）</span>
                     <input pInputText type="text" [(ngModel)]="storyboard.StoryboardName" placeholder="分镜表名称"
                            style="width: 32rem;">
-                    <span>分镜表描述</span>
+                    <span>分镜表描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>封面图片url</span>
