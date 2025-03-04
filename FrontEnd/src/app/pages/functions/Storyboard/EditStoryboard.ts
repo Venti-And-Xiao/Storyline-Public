@@ -610,7 +610,6 @@ export class EditStoryboard implements OnInit {
                             DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
                         });
                     }
-                    console.log(this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor);
                     if (this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor === '-1') {
                         this.ThePrecursorOfNewStoryboardNode = {
                             precursor: '-1',
