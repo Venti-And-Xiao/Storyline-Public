@@ -123,10 +123,11 @@ import { Title } from '@angular/platform-browser';
             <div class="flex gap-4 w-full">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="username1">用户名</label>
-                    <input pInputText id="username1" type="text" [(ngModel)]=username disabled />
+                    <input pInputText id="username1" class="displayTextarea" type="text" [(ngModel)]=username
+                           disabled />
                 </div>
                 <div class="flex flex-col gap-2 w-full">
-                    <label for="name1">艺名</label>
+                    <label for="name1">艺名（必填）</label>
                     <input pInputText id="name1" type="text" [(ngModel)]=name/>
                 </div>
             </div>
@@ -181,7 +182,7 @@ import { Title } from '@angular/platform-browser';
             <div class="flex gap-4 w-1/2">
                 <div class="flex flex-col gap-2 w-full">
                     <label for="email1">邮箱</label>
-                    <input pInputText id="email1" type="text" [(ngModel)]=email disabled />
+                    <input pInputText id="email1" class="displayTextarea" type="text" [(ngModel)]=email disabled />
                 </div>
                 <div class="flex flex-col gap-2 w-full">
                     <label for="displayEmail1">是否公开邮箱</label>
@@ -276,6 +277,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     newUsername: any;
     verifyCode: any;
     newEmail: any;
+    originalEmail: any;
 
     constructor(private service: MessageService, private titleService: Title) {
     }
@@ -313,6 +315,34 @@ export class UserInfo implements AfterViewInit, OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
+    getUserInfo() {
+        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            this.username = data.username;
+            this.name = data.name;
+            this.email = data.email;
+            this.phone = data.phone;
+            this.WeChat = data.wechat;
+            this.QQ = data.QQ;
+            this.sex = data.sex;
+            this.age = data.age;
+            this.avatar = data.avatar;
+            this.location = data.location;
+            this.displayEmail = data.displayEmail;
+            this.displayPhone = data.displayPhone;
+            this.displayWeChat = data.displayWechat;
+            this.displayQQ = data.displayQQ;
+            this.originalEmail = data.email;
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
 
     ngAfterViewInit(): void {
         fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
@@ -336,6 +366,7 @@ export class UserInfo implements AfterViewInit, OnInit {
             this.displayPhone = data.displayPhone;
             this.displayWeChat = data.displayWechat;
             this.displayQQ = data.displayQQ;
+            this.originalEmail = data.email;
         }).catch(error => {
             console.error('Error:', error);
         });
@@ -354,7 +385,7 @@ export class UserInfo implements AfterViewInit, OnInit {
             },
             body: JSON.stringify({
                 name: this.name,
-                email: this.email,
+                email: this.originalEmail,
                 phone: this.phone,
                 WeChat: this.WeChat,
                 QQ: this.QQ,
@@ -370,6 +401,7 @@ export class UserInfo implements AfterViewInit, OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('保存成功', '用户信息已保存');
+                this.getUserInfo();
             } else {
                 this.showErrorViaToast('保存失败', data.message);
             }
