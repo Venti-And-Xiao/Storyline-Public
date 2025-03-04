@@ -99,7 +99,8 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                         <p-inputicon>
                             <i class="pi pi-search"></i>
                         </p-inputicon>
-                        <input pInputText placeholder="Search" (input)="filterStoryboards($event)" />
+                        <input pInputText placeholder="搜索镜号或分镜描述" (input)="filterStoryboards($event)"
+                               style="width: 14rem">
                     </p-iconfield>
                 </ng-template>
 
