@@ -28,3 +28,10 @@
         background-color: var(--surface-overlay);
     }
 }
+
+.displayTextarea {
+    &:disabled {
+        background-color: #faf9f9 !important; /* Change the background color */
+        color: var(--p-inputtext-color); /* Change the text color */
+    }
+}
