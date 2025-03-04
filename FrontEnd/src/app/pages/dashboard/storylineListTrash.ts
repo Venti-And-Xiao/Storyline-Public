@@ -71,7 +71,7 @@ import { Title } from '@angular/platform-browser';
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
+                                                      [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StorylineListTrash'}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>

@@ -71,7 +71,7 @@ import { Title } from '@angular/platform-browser';
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/functions/viewScript']"
-                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
+                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptListTrash'}"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item.id, item.type)"
                                                       *ngIf="item.isAdminInTeam || item.isOwner || item.PermissionName === '编剧'"></p-button>
