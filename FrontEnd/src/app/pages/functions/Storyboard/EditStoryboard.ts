@@ -571,10 +571,18 @@ export class EditStoryboard implements OnInit {
                     console.log(tmp);
                     this.storyboardNodeList = [];
                     if (tmp.length == 0) {
-                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.storyboardNodeList.push({
+                            precursor: '-1',
+                            ShotNumber: '-1',
+                            DescriptionOfTheShots: '前面没有镜头，目前添加的是第一个镜头'
+                        });
                         this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
                     } else {
-                        this.storyboardNodeList.push({ precursor: '-1', ShotNumber: '-1' });
+                        this.storyboardNodeList.push({
+                            precursor: '-1',
+                            ShotNumber: '-1',
+                            DescriptionOfTheShots: '前面没有镜头，目前添加的是第一个镜头'
+                        });
                         this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
                         let theBeginStoryboardNode = tmp[0];
                         for (let i = 0; i < tmp.length; i++) {
@@ -602,9 +610,13 @@ export class EditStoryboard implements OnInit {
                             DescriptionOfTheShots: tmpStoryboardNode.DescriptionOfTheShots
                         });
                     }
+                    console.log(this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor);
                     if (this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor === '-1') {
-                        this.ThePrecursorOfNewStoryboardNode.precursor = '-1';
-                        this.ThePrecursorOfNewStoryboardNode.ShotNumber = '-1';
+                        this.ThePrecursorOfNewStoryboardNode = {
+                            precursor: '-1',
+                            ShotNumber: '-1',
+                            DescriptionOfTheShots: '前面没有镜头，目前添加的是第一个镜头'
+                        };
                     } else {
                         let precursorStoryboardNodeId = this.mpStoryboardNode.get(this.selectedStoryboardNodeId).precursor;
                         this.ThePrecursorOfNewStoryboardNode = {
