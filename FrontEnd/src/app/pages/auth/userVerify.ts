@@ -48,7 +48,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '未提交' || !status || status === '' || status === '不通过'">
-            <div class="font-semibold text-xl">基本的个人信息</div>
+            <div class="font-semibold text-xl">基本的个人信息（所有的都要填）</div>
             <div class="flex gap-4">
                 <!-- 真实姓名 -->
                 <input pInputText type="text" [(ngModel)]="name" placeholder="真实姓名" class="w-full"
@@ -81,7 +81,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '等待审核'">
-            <div class="font-semibold text-xl">基本的个人信息</div>
+            <div class="font-semibold text-xl">基本的个人信息（所有的都要填）</div>
             <div class="flex gap-4">
                 <!-- 真实姓名 -->
                 <input pInputText type="text" [(ngModel)]="name" placeholder="真实姓名" class="w-full"
@@ -140,7 +140,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '未提交' || !status || status === '' || status === '不通过'">
-            <div class="font-semibold text-xl">工作经历</div>
+            <div class="font-semibold text-xl">工作经历（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
@@ -155,7 +155,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '等待审核'">
-            <div class="font-semibold text-xl">工作经历</div>
+            <div class="font-semibold text-xl">工作经历（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
@@ -174,7 +174,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '未提交' || !status || status === '' || status === '不通过'">
-            <div class="font-semibold text-xl">教育背景</div>
+            <div class="font-semibold text-xl">教育背景（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
@@ -189,7 +189,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '等待审核'">
-            <div class="font-semibold text-xl">教育背景</div>
+            <div class="font-semibold text-xl">教育背景（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
@@ -208,7 +208,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '未提交' || !status || status === '' || status === '不通过'">
-            <div class="font-semibold text-xl">代表作</div>
+            <div class="font-semibold text-xl">代表作（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
@@ -223,7 +223,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '等待审核'">
-            <div class="font-semibold text-xl">代表作</div>
+            <div class="font-semibold text-xl">代表作（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
                 <textarea pInputTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
