@@ -36,7 +36,7 @@ import { Title } from '@angular/platform-browser';
             <div class="flex flex-col gap-4">
                 <label for="teamName">剧组名称（必填）</label>
                 <input pInputText placeholder="剧组名称" class="w-3/5" [(ngModel)]="teamName" />
-                <label for="teamIntro">剧组简介</label>
+                <label for="teamIntro">剧组简介（必填）</label>
                 <input pInputText placeholder="剧组简介" class="w-3/5" [(ngModel)]="teamDescription" />
                 <p-button label="创建" icon="pi pi-check" (click)="createTeam()"></p-button>
             </div>
