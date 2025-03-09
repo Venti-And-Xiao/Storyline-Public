@@ -191,14 +191,8 @@ export class EditScript implements OnInit {
             this.ScriptType = params['type'];         // 个人剧本或者团队剧本
             this.reference = params['reference'];
         });
-        this.loadScript();
-        this.loadScriptInfo();
 
-        // 定时保存（三十秒一次）
-        setInterval(() => {
-            this.saveScript(false);
-            console.log('自动保存');
-        }, 30000);
+        this.loadScriptInfo();
     }
 
     closeConfirmation() {
@@ -476,5 +470,11 @@ export class EditScript implements OnInit {
             }
         `;
         document.head.appendChild(style);
+        this.loadScript();
+        // 定时保存（三十秒一次）
+        setInterval(() => {
+            this.saveScript(false);
+            console.log('自动保存');
+        }, 30000);
     }
 }

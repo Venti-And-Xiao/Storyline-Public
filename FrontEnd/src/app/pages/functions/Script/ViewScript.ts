@@ -10,10 +10,11 @@ import { Script } from '../../service/script.service';
 import { NgIf } from '@angular/common';
 import { DataViewModule } from 'primeng/dataview';
 import { FormsModule } from '@angular/forms';
-import { Textarea } from 'primeng/textarea';
 import { InputText } from 'primeng/inputtext';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { Select } from 'primeng/select';
+import Quill from 'quill';
+import { QuillEditorComponent } from 'ngx-quill';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -27,10 +28,10 @@ import { Select } from 'primeng/select';
         NgIf,
         FormsModule,
         DataViewModule,
-        Textarea,
         InputText,
         InputTextarea,
-        Select
+        Select,
+        QuillEditorComponent
     ],
     template: `
         <p-toast />
@@ -107,8 +108,11 @@ import { Select } from 'primeng/select';
                 </ng-template>
             </p-toolbar>
             <div style="height: 0.1em"></div>
-            <textarea pTextarea rows="40" cols="30" [(ngModel)]="Script.ScriptContent" disabled
-                      placeholder="要写些什么内容好呢？……"></textarea>
+            <!--            <textarea pTextarea rows="40" cols="30" [(ngModel)]="Script.ScriptContent" disabled-->
+            <!--                      placeholder="要写些什么内容好呢？……"></textarea>-->
+            <quill-editor (onEditorCreated)="editorCreated($event)"
+                          placeholder=""
+                          [modules]="quillConfig" [readOnly]="true" [theme]="'bubble'"></quill-editor>
         </div>
     `,
     providers: [MessageService]
@@ -137,6 +141,31 @@ export class ViewScript implements OnInit {
     PermissionName: any;
     isAdminInTeam: any;
     isOwner: any;
+    quill: any;
+    quillConfig = {
+        toolbar: [
+            ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
+            ['blockquote', 'code-block'],
+            [{ 'header': 1 }, { 'header': 2 }],               // custom button values
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            //[{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
+            //[{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
+            //[{ 'direction': 'rtl' }],                         // text directio
+            [{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
+            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+            [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
+            [{ 'font': [] }],
+            //[{ 'align': [] }],
+            ['clean']                                         // remove formatting button
+            // ['link', 'image', 'video']                         // link and image, video
+        ],
+        styles: {
+            'ql-editor': {
+                'font-size': '15px' // 设置默认字体大小
+            }
+        }
+    };
+    editor: Quill | undefined;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -163,8 +192,6 @@ export class ViewScript implements OnInit {
             this.ScriptType = params['type'];         // 个人剧本或者团队剧本
             this.reference = params['reference'];
         });
-
-        this.loadScript();
         this.loadScriptInfo();
     }
 
@@ -284,7 +311,7 @@ export class ViewScript implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.Script.ScriptContent = data.data;
+                    this.editor.root.innerHTML = data.data;
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
@@ -300,7 +327,7 @@ export class ViewScript implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.Script.ScriptContent = data.data;
+                    this.editor.root.innerHTML = data.data;
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
@@ -420,5 +447,17 @@ export class ViewScript implements OnInit {
                 this.showErrorViaToast('加载失败', '剧本信息加载失败');
             });
         }
+    }
+
+    editorCreated(editor: Quill) {
+        this.editor = editor;
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .ql-editor {
+                font-size: 15px; /* 设置默认字体大小 */
+            }
+        `;
+        document.head.appendChild(style);
+        this.loadScript();
     }
 }
