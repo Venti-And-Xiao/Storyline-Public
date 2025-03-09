@@ -10,10 +10,11 @@ import { Script } from '../../service/script.service';
 import { NgIf } from '@angular/common';
 import { DataViewModule } from 'primeng/dataview';
 import { FormsModule } from '@angular/forms';
-import { Textarea } from 'primeng/textarea';
 import { InputText } from 'primeng/inputtext';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { Select } from 'primeng/select';
+import { QuillModule } from 'ngx-quill';
+import Quill from 'quill';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -27,10 +28,10 @@ import { Select } from 'primeng/select';
         NgIf,
         FormsModule,
         DataViewModule,
-        Textarea,
         InputText,
         InputTextarea,
-        Select
+        Select,
+        QuillModule
     ],
     template: `
         <p-toast />
@@ -107,8 +108,12 @@ import { Select } from 'primeng/select';
                 </ng-template>
             </p-toolbar>
             <div style="height: 0.1em"></div>
-            <textarea pTextarea rows="40" cols="30" [(ngModel)]="Script.ScriptContent"
-                      placeholder="要写些什么内容好呢？……"></textarea>
+            <!--            <textarea pTextarea rows="40" cols="30" [(ngModel)]="Script.ScriptContent"-->
+            <!--                      placeholder="要写些什么内容好呢？……"></textarea>-->
+            <quill-editor (onEditorCreated)="editorCreated($event)"
+                          placeholder="该写些什么好呢.....\n"
+                          [modules]="quillConfig">
+            </quill-editor>
         </div>
     `,
     providers: [MessageService]
@@ -128,12 +133,38 @@ export class EditScript implements OnInit {
         isPublic: false,
         ScriptContent: ''
     };
+    editor: Quill | undefined;
     showScriptInfoWindow: boolean = false;
     tempIsScriptFinished: { status: string; value: number; } = { status: '', value: 0 };
     tempIsScriptPublic: { status: string; value: number; } = { status: '', value: 0 };
     finishedOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
     publicOptions: any[] | undefined = [{ status: '否', value: 0 }, { status: '是', value: 1 }];
     reference: any;
+    quill: any;
+    quillConfig = {
+        toolbar: [
+            ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
+            ['blockquote', 'code-block'],
+            [{ 'header': 1 }, { 'header': 2 }],               // custom button values
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            //[{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
+            //[{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
+            //[{ 'direction': 'rtl' }],                         // text directio
+            [{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
+            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+            [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
+            [{ 'font': [] }],
+            //[{ 'align': [] }],
+            ['clean']                                         // remove formatting button
+            // ['link', 'image', 'video']                         // link and image, video
+        ],
+        styles: {
+            'ql-editor': {
+                'font-size': '15px' // 设置默认字体大小
+            }
+        }
+    };
+    scriptContent: any;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -160,7 +191,6 @@ export class EditScript implements OnInit {
             this.ScriptType = params['type'];         // 个人剧本或者团队剧本
             this.reference = params['reference'];
         });
-
         this.loadScript();
         this.loadScriptInfo();
 
@@ -232,7 +262,8 @@ export class EditScript implements OnInit {
     }
 
     saveScript(isShowToast: boolean = true) {
-        if (this.Script.ScriptContent == undefined || this.Script.ScriptContent === '') {
+        console.log(this.editor.root.innerHTML);
+        if (this.editor.root.innerHTML == undefined || this.editor.root.innerHTML === '') {
             if (isShowToast) {
                 this.showInfoViaToast('信息', '剧本内容为空');
             }
@@ -247,7 +278,7 @@ export class EditScript implements OnInit {
                 },
                 body: JSON.stringify({
                     scriptId: this.ScriptId,
-                    Content: this.Script.ScriptContent
+                    Content: this.editor.root.innerHTML.toString()
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
@@ -269,7 +300,7 @@ export class EditScript implements OnInit {
                 },
                 body: JSON.stringify({
                     scriptId: this.ScriptId,
-                    Content: this.Script.ScriptContent
+                    Content: this.editor.root.innerHTML.toString()
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
@@ -295,7 +326,7 @@ export class EditScript implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.Script.ScriptContent = data.data;
+                    this.editor.root.innerHTML = data.data;
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
@@ -311,7 +342,7 @@ export class EditScript implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.Script.ScriptContent = data.data;
+                    this.editor.root.innerHTML = data.data;
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
@@ -433,5 +464,17 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('加载失败', '剧本信息加载失败');
             });
         }
+    }
+
+
+    editorCreated(editor: Quill) {
+        this.editor = editor;
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .ql-editor {
+                font-size: 15px; /* 设置默认字体大小 */
+            }
+        `;
+        document.head.appendChild(style);
     }
 }
