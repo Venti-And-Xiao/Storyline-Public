@@ -34,12 +34,12 @@ def judgingUserApprove():
         return jsonify({'status': 'fail', 'massage': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        'select * from judgingUserVerified where ApplicationId = ' + ApplicationId + ' and uid = ' + uid + ' and ApplicationStatus = \'等待审核\'')
+        'select * from judgingUserVerified where uid = ' + uid + ' and ApplicationStatus = \'等待审核\'')
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '申请不存在'})
     # 修改申请状态
     sql.executeUpdate(
-        'update judgingUserVerified set ApplicationStatus = \'通过\' where ApplicationId = ' + ApplicationId)
+        'update judgingUserVerified set ApplicationStatus = \'通过\' where uid = ' + uid)
     return jsonify({'status': 'success', 'massage': '操作成功'})
 
 
@@ -67,13 +67,14 @@ def judgingUserReject():
         return jsonify({'status': 'fail', 'massage': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        'select * from judgingUserVerified where ApplicationId = ' + ApplicationId + ' and uid = ' + uid + ' and ApplicationStatus = \'等待审核\'')
+        'select * from judgingUserVerified where uid = ' + uid + ' and ApplicationStatus = \'等待审核\'')
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '申请不存在'})
     # 修改申请状态
     sql.executeUpdate(
-        'update judgingUserVerified set ApplicationStatus = \'不通过\', Reason = \'' + data.get('rejectedReason',
-                                                                                                '') + '\' where ApplicationId = ' + ApplicationId)
+        'update judgingUserVerified set ApplicationStatus = \'不通过\', rejectedReason = \'' + data.get(
+            'rejectedReason',
+            '') + '\' where uid = ' + uid)
 
 
 @judgingUserOpApi.route('/api/judgingUser/add', methods=['POST'])
