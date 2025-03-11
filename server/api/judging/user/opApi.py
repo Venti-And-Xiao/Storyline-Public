@@ -22,7 +22,7 @@ def judgingUserApprove():
     # 判断用户是否登录
     if token is None:
         return jsonify({'status': 'fail', 'massage': '请先登录'})
-    res = sql.executeQuery('select * from OnlienUser where token = ' + token)
+    res = sql.executeQuery('select * from OnlineUser where token = ' + token)
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': 'token已过期'})
     # 获得uid
@@ -55,7 +55,7 @@ def judgingUserReject():
     # 判断用户是否登录
     if token is None:
         return jsonify({'status': 'fail', 'massage': '请先登录'})
-    res = sql.executeQuery('select * from OnlienUser where token = ' + token)
+    res = sql.executeQuery('select * from OnlineUser where token = ' + token)
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': 'token已过期'})
     # 获得uid
@@ -118,7 +118,7 @@ def judgingUserAdd():
     EducationBackground = data.get('educationBackground', None)
     if EducationBackground is None or EducationBackground == '':
         return jsonify({'status': 'failed', 'message': '教育背景不能为空'})
-    res = sql.executeQuery('select uid from onlineuser where token = \'' + token + '\'')
+    res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': 'token已过期'})
     uid = res[0][0]
@@ -151,7 +151,7 @@ def judgingUserSave():
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
     else:
-        res = sql.executeQuery('select uid from onlineuser where token = \'' + token + '\'')
+        res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
         if res is None or len(res) == 0:
             return jsonify({'status': 'failed', 'message': 'token已过期'})
         uid = res[0][0]
