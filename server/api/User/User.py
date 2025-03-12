@@ -748,10 +748,10 @@ def givePermission():
     resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
     if len(resultSet) != 0:
         sql.executeUpdate(
-            "delete from permissionGiven where uid = " + str(uid) + " and ROUId = " + str(resultSet[0][0]))
+            "delete from permissionGiven where uid = " + str(uid))
     if ROUId == 4:
         sql.executeUpdate(
-            "delete from permissionGiven where uid = " + str(uid) + " and ROUId = " + str(resultSet[0][0]))
+            "delete from permissionGiven where uid = " + str(uid))
         return jsonify({'status': 'success', 'message': '取消成功'})
     sql.executeUpdate(
         "insert into permissionGiven (uid, ROUId, Description, GivenDate, expireTime, OperatorId) values (" + str(

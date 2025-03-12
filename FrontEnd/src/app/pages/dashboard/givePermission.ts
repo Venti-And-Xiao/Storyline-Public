@@ -217,7 +217,7 @@ export class GivePermission implements OnInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('授权成功', '授权成功');
+                this.showSuccessViaToast('授权成功', data.message);
                 this.displayGivePermissionDialog = false;
             } else {
                 this.showErrorViaToast('授权失败', data.message);
