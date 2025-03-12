@@ -113,3 +113,18 @@ def delete_team():
     sql.executeUpdate("delete from ThePermissionsOfTheUserInTheTeam where teamId = " + str(teamId))
     sql.executeUpdate("delete from teams where teamId = " + str(teamId))
     return jsonify({'status': 'success', 'message': '删除成功'})
+
+@teamList.route('/api/teams/search', methods=['POST'])
+def search_team():
+    data = request.get_json()
+    keyword = data.get('keyword')
+    resultSet = sql.executeQuery(
+        "select distinct teamId, teamName, teamAvatar from teams where teamName LIKE '%" + keyword + "%'")
+    result = []
+    for i in resultSet:
+        result.append({
+            'teamId': i[0],
+            'teamName': i[1],
+            'teamAvatar': i[2],
+        })
+    return jsonify({'status': 'success', 'result': result})

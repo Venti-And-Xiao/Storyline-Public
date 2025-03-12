@@ -66,6 +66,7 @@ interface expandedRows {
                     </tr>
                 </ng-template>
 
+                <ng-container *ngIf="selectedItem === 'user'">
                 <ng-template pTemplate="body" let-user>
                     <tr>
                         <td>{{ user.uid }}</td>
@@ -82,6 +83,26 @@ interface expandedRows {
                         </td>
                     </tr>
                 </ng-template>
+                </ng-container>
+
+                <ng-container *ngIf="selectedItem === 'crew'">
+                <ng-template pTemplate="body" let-crew>
+                    <tr>
+                        <td>{{ crew.teamId }}</td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <img src="{{ crew.teamAvatar }}" alt="avatar"
+                                     style="width: 2rem; height: 2rem; border-radius: 50%;">
+                                <span>{{ crew.teamName }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <p-button label="查看" icon="pi pi-eye"
+                                      class="p-button-rounded p-button-success" (click)="viewTeam(crew)"></p-button>
+                        </td>
+                    </tr>
+                </ng-template>
+                </ng-container>
 
             </p-table>
         </div>
@@ -94,7 +115,13 @@ export class Search implements OnInit {
     searchUser1: any;
     message: string = '';
     userOptions = [
-        { label: '用户', value: 'user' }
+        { label: '用户', value: 'user' },
+        { label: '剧组', value:'crew' },
+        { label: '灵感', value:'inspiration' },
+        { label: '故事线', value:'storyline' },
+        { label: '剧本', value:'script' },
+        { label: '分镜', value:'storyboard' },
+        { label: '物品', value:'goods' }
     ];
     selectedItem: any = 'user';
     msgWindow: boolean | WritableSignal<boolean> = false;
@@ -112,9 +139,26 @@ export class Search implements OnInit {
         if (event.value === 'user') {
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索用户';
-        } else {
+            this.selectedItem = 'user';
+        } else if(event.value === 'crew'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索剧组';
+            this.selectedItem = 'crew';
+        } else if(event.value === 'inspiration'){
+            // @ts-ignore
+            document.getElementById('searchUser1').placeholder = '搜索灵感';
+        } else if(event.value === 'storyline'){
+            // @ts-ignore
+            document.getElementById('searchUser1').placeholder = '搜索故事线';
+        } else if(event.value === 'script'){
+            // @ts-ignore
+            document.getElementById('searchUser1').placeholder = '搜索剧本';
+        } else if(event.value === 'storyboard'){
+            // @ts-ignore
+            document.getElementById('searchUser1').placeholder = '搜索分镜';
+        } else if(event.value === 'goods'){
+            // @ts-ignore
+            document.getElementById('searchUser1').placeholder = '搜索物品';
         }
     }
 
@@ -169,20 +213,49 @@ export class Search implements OnInit {
                 });
             }
         } else if (this.selectedItem === 'crew') {
-            console.log('search crew');
-            this.columns = [
-                { header: 'Team ID' },
-                { header: '剧组名' },
-                { header: '操作' }
-            ];
-
             // @ts-ignore
-            document.getElementById('resTable').style.display = 'block';
+            this.searchUser1 = document.getElementById('searchUser1').value;
+            //.searchUser1 = document.getElementById('searchUser1').value;
+            this.searchUser1 = this.searchUser1.trim();
+            if (this.searchUser1 === '' || this.searchUser1 === null) {
+                this.showWarnViaToast('提示', '请输入搜索关键字');
+                console.log(this.searchUser1 === '');
+                return;
+            } else {
+                fetch('http://127.0.0.1:5000/api/teams/search', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    },
+                    body: JSON.stringify({
+                        keyword: this.searchUser1
+                    })
+                }).then(response => response.json()).then(data => {
+                    console.log('后端返回的数据:', data);
+                    if (data.status === 'success') {
+                        this.userResult = data.result;
+                    }
+                    this.columns = [
+                        { header: 'Team ID' },
+                        { header: '剧组名' },
+                        { header: '操作' }
+                    ];
+                    // @ts-ignore
+                    document.getElementById('resTable').style.display = 'block';
+                });
+            }
         }
+        console.log(this.selectedItem);
     }
 
 
     viewUser(user: any) {
         window.location.href = '/details/UsrDetail?userId=' + user.uid;
+    }
+
+    viewTeam(user: any) {
+        
     }
 }
