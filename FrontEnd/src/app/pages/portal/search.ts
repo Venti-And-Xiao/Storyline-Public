@@ -18,6 +18,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { Title } from '@angular/platform-browser';
+import { NgIf } from '@angular/common';
 
 interface expandedRows {
     [key: string]: boolean;
@@ -43,7 +44,8 @@ interface expandedRows {
         RippleModule,
         IconFieldModule,
         MessageModule,
-        ToastModule
+        ToastModule,
+        NgIf
     ],
     template: `
         <p-toast />
@@ -57,7 +59,7 @@ interface expandedRows {
         <div class="card flex flex-col gap-4" id="resTable" style="display: none;">
             <div class="font-semibold text-xl">搜索结果</div>
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true">
+                     [responsive]="true" [scrollable]="true" *ngIf="selectedItem === 'user'">
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">
@@ -66,26 +68,38 @@ interface expandedRows {
                     </tr>
                 </ng-template>
 
-                <ng-container *ngIf="selectedItem === 'user'">
-                <ng-template pTemplate="body" let-user>
-                    <tr>
-                        <td>{{ user.uid }}</td>
-                        <td>
-                            <div class="flex items-center gap-2">
-                                <img src="{{ user.avatar }}" alt="avatar"
-                                     style="width: 2rem; height: 2rem; border-radius: 50%;">
-                                <span>{{ user.username }}</span>
-                            </div>
-                        </td>
-                        <td>
-                            <p-button label="查看" icon="pi pi-eye"
-                                      class="p-button-rounded p-button-success" (click)="viewUser(user)"></p-button>
-                        </td>
-                    </tr>
-                </ng-template>
+                <ng-container>
+                    <ng-template pTemplate="body" let-user>
+                        <tr>
+                            <td>{{ user.uid }}</td>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <img src="{{ user.avatar }}" alt="avatar"
+                                         style="width: 2rem; height: 2rem; border-radius: 50%;">
+                                    <span>{{ user.username }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <p-button label="查看" icon="pi pi-eye"
+                                          class="p-button-rounded p-button-success" (click)="viewUser(user)"></p-button>
+                            </td>
+                        </tr>
+                    </ng-template>
                 </ng-container>
 
-                <ng-container *ngIf="selectedItem === 'crew'">
+            </p-table>
+
+            <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
+                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'crew'">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th *ngFor="let col of columns">
+                            {{ col.header }}
+                        </th>
+                    </tr>
+                </ng-template>
+
+                <ng-container>
                 <ng-template pTemplate="body" let-crew>
                     <tr>
                         <td>{{ crew.teamId }}</td>
@@ -140,10 +154,12 @@ export class Search implements OnInit {
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索用户';
             this.selectedItem = 'user';
+            this.userResult = [];
         } else if(event.value === 'crew'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索剧组';
             this.selectedItem = 'crew';
+            this.userResult = [];
         } else if(event.value === 'inspiration'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索灵感';
@@ -256,6 +272,6 @@ export class Search implements OnInit {
     }
 
     viewTeam(user: any) {
-        
+
     }
 }
