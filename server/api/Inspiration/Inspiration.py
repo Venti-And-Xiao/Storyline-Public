@@ -1,5 +1,5 @@
 from datetime import datetime
-
+from flask import Blueprint, request, jsonify
 import pytz
 from flask import Blueprint, request
 from flask_cors import CORS
@@ -137,6 +137,39 @@ def deleteinspiration():
     sql.executeUpdate("delete from Inspiration_Tag_inspirationText_relationship where InspirationId = " + str(
         textid) + " and uid = " + str(uid))
     return {'status': 'success'}
+
+
+@inspiration.route('/api/user/inspiration/search', methods=['POST'])
+def searchinspiration():
+    cookies = request.headers.get('Cookies')
+    islogin, uid = verifyUserLogin(cookies)
+    if not islogin:
+        return {'status': 'failed', 'message': '未登录'}
+    data = request.json
+    data = request.get_json()
+    keyword = data.get('keyword')
+    resultSet = sql.executeQuery(
+        "select distinct inspirationText.inspirationTextId, 1, 1, inspirationText.topic, inspirationText.content, inspirationText.uid from inspirationText where inspirationText.uid = " + str(
+            uid ) + " and inspirationText.topic LIKE '%" + keyword + "%'")
+    result = []
+    for i in resultSet:
+        result.append({
+            'textid': i[0],
+            'topic': i[3],
+            'content': i[4],
+            'uid': i[5]
+        })
+    for i in result:
+        resultSet = sql.executeQuery(
+            "select Inspiration_Tag.TagId, Inspiration_Tag.TagName from Inspiration_Tag, Inspiration_Tag_inspirationText_relationship where Inspiration_Tag_inspirationText_relationship.InspirationId=" + str(
+                i['textid']) + " and Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId")
+        i['tags'] = []
+        for j in resultSet:
+            i['tags'] += [{
+                'tagid': j[0],
+                'tag': j[1]
+            }]
+    return jsonify({'status': 'success', 'result': result})
 
 
 @inspiration.route('/api/user/inspirationTag/list', methods=['GET'])

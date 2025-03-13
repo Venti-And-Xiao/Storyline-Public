@@ -19,6 +19,9 @@ import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { Title } from '@angular/platform-browser';
 import { NgIf } from '@angular/common';
+import { NgForOf } from '@angular/common';
+import { Tag } from 'primeng/tag';
+import { Dialog } from 'primeng/dialog';
 
 interface expandedRows {
     [key: string]: boolean;
@@ -45,7 +48,10 @@ interface expandedRows {
         IconFieldModule,
         MessageModule,
         ToastModule,
-        NgIf
+        NgIf,
+        Tag,
+        NgForOf,
+        Dialog
     ],
     template: `
         <p-toast />
@@ -116,8 +122,62 @@ interface expandedRows {
                     </tr>
                 </ng-template>
                 </ng-container>
-
             </p-table>
+
+            <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
+                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'inspiration'">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th *ngFor="let col of columns">
+                            {{ col.header }}
+                        </th>
+                    </tr>
+                </ng-template>
+
+                <ng-container>
+                <ng-template pTemplate="body" let-inspiration>
+                    <tr>
+                        <td>{{ inspiration.topic }}</td>
+                        <td>
+                            <p-tag value="{{ tag.tag }}" class="cursor-pointer"
+                               *ngFor="let tag of inspiration.tags"></p-tag>
+                        </td>
+                        <td>
+                            <div style="width:350px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                <span>{{ inspiration.content }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <p-button label="查看" icon="pi pi-eye"
+                                      class="p-button-rounded p-button-success" (click)="initViewInspirationWindow(inspiration)"></p-button>
+                        </td>
+                    </tr>
+                </ng-template>
+                </ng-container>
+            </p-table>
+
+            <p-dialog header="浏览灵感" [(visible)]="displayViewInspirationDialog"
+                  [style]="{ width: '450px', height: '470px' }"
+                  [modal]="true" [resizable]="true">
+            <div class="flex gap-2 flex-col">
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardName" class="p-d-block text-lg">标题</label>
+                    <input pInputText type="text" class="w-3/5" [(ngModel)]="editInspirationTopic" disabled>
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardDescription" class="p-d-block text-lg">内容</label>
+                    <textarea pInputText type="text" class="w-3/5" [(ngModel)]="editInspirationContent" disabled
+                              [style]="{ height: '6vw' }"></textarea>
+                </div>
+                <div class="flex gap-2 flex-col">
+                    <label for="StoryboardTags" class="p-d-block text-lg">标签</label>
+                    <div class="flex gap-2">
+                        <p-tag value="{{ tag.tag }}" class="cursor-pointer"
+                               *ngFor="let tag of editInspirationTags"></p-tag>
+                    </div>
+                </div>
+            </div>
+            </p-dialog>
         </div>
     `,
     providers: [MessageService]
@@ -127,6 +187,14 @@ export class Search implements OnInit {
 
     searchUser1: any;
     message: string = '';
+
+    editInspirationId: number = 0;
+    editInspirationTags: any[] = [];
+    editInspirationTopic: string = '';
+    editInspirationContent: string = '';
+    displayViewInspirationDialog: boolean = false;
+    multiselectYourTags: { tagid: number, tag: string }[] = [];
+
     userOptions = [
         { label: '用户', value: 'user' },
         { label: '剧组', value:'crew' },
@@ -162,6 +230,8 @@ export class Search implements OnInit {
         } else if(event.value === 'inspiration'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索灵感';
+            this.selectedItem = 'inspiration';
+            this.userResult = [];
         } else if(event.value === 'storyline'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索故事线';
@@ -271,7 +341,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/inspiration/search', {
+                fetch('http://127.0.0.1:5000/api/user/inspiration/search', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {
@@ -287,8 +357,9 @@ export class Search implements OnInit {
                         this.userResult = data.result;
                     }
                     this.columns = [
-                        { header: 'Team ID' },
-                        { header: '剧组名' },
+                        { header: '灵感名字' },
+                        { header: '灵感标签' },
+                        { header: '内容' },
                         { header: '操作' }
                     ];
                     // @ts-ignore
@@ -296,7 +367,6 @@ export class Search implements OnInit {
                 });
             }
         }
-        console.log(this.selectedItem);
     }
 
 
@@ -304,7 +374,33 @@ export class Search implements OnInit {
         window.location.href = '/details/UsrDetail?userId=' + user.uid;
     }
 
-    viewTeam(user: any) {
+    viewTeam(crew: any) {
+        window.location.href = '/details/teamDetails?teamid=' + crew.teamId;
+    }
 
+    initViewInspirationWindow(item: any) {
+        this.listInspirationType();
+        this.displayViewInspirationDialog = true;
+        this.editInspirationId = item.textid;
+        this.editInspirationTags = item.tags;
+        this.editInspirationTopic = item.topic;
+        this.editInspirationContent = item.content;
+    }
+
+    listInspirationType() {
+        fetch('http://127.0.0.1:5000/api/user/inspirationTag/list', {
+            method: 'GET',
+            headers: {
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.multiselectYourTags = data.data;
+            } else {
+                this.showErrorViaToast('获取标签失败', data.message);
+            }
+        }).catch((error) => {
+            this.showErrorViaToast('获取标签失败', error);
+        });
     }
 }
