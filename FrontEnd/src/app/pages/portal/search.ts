@@ -86,7 +86,6 @@ interface expandedRows {
                         </tr>
                     </ng-template>
                 </ng-container>
-
             </p-table>
 
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
@@ -239,6 +238,40 @@ export class Search implements OnInit {
                 return;
             } else {
                 fetch('http://127.0.0.1:5000/api/teams/search', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    },
+                    body: JSON.stringify({
+                        keyword: this.searchUser1
+                    })
+                }).then(response => response.json()).then(data => {
+                    console.log('后端返回的数据:', data);
+                    if (data.status === 'success') {
+                        this.userResult = data.result;
+                    }
+                    this.columns = [
+                        { header: 'Team ID' },
+                        { header: '剧组名' },
+                        { header: '操作' }
+                    ];
+                    // @ts-ignore
+                    document.getElementById('resTable').style.display = 'block';
+                });
+            }
+        } else if (this.selectedItem === 'inspiration') {
+            // @ts-ignore
+            this.searchUser1 = document.getElementById('searchUser1').value;
+            //.searchUser1 = document.getElementById('searchUser1').value;
+            this.searchUser1 = this.searchUser1.trim();
+            if (this.searchUser1 === '' || this.searchUser1 === null) {
+                this.showWarnViaToast('提示', '请输入搜索关键字');
+                console.log(this.searchUser1 === '');
+                return;
+            } else {
+                fetch('http://127.0.0.1:5000/api/inspiration/search', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {

@@ -779,7 +779,7 @@ def uploadAvatar():
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
     files = request.files.getlist('avatar[]')
-    print(file)
+    print(files)
 
 
 @user.route('/api/user/forgetPassword/getRecoverycode', methods=['POST'])
