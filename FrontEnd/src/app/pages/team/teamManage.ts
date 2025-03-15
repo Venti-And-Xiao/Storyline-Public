@@ -19,6 +19,7 @@ import { Dialog } from 'primeng/dialog';
 import { timeout } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { Select } from 'primeng/select';
+import { ToggleSwitchChangeEvent, ToggleSwitchModule } from 'primeng/toggleswitch';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -44,7 +45,8 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         InputTextarea,
         ToastModule,
         Dialog,
-        Select
+        Select,
+        ToggleSwitchModule
     ],
     template: `
         <p-toast />
@@ -628,6 +630,13 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
                     <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
                         <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-lg">可见性</span>
+                            <div class="flex gap-4 w-full items-center">
+                                <span>是否对外可见</span>
+                                <p-toggleswitch [(ngModel)]="switchValue" (onChange)="onVisibilityChange($event)" />
+                            </div>
+                        </div>
+                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
                             <span class="font-semibold text-lg">危险区</span>
                             <p-button label="退出团队" icon="pi pi-trash" (click)="displayExitTeamDialog = true"
                                       severity="danger"></p-button>
@@ -705,6 +714,7 @@ export class teamManagement implements OnInit {
         'isAMemberOfTeam': false
     };
     showUpdateTalentsdemand1Window: boolean;
+    switchValue: any;
 
     clear(table: Table) {
         table.clear();
@@ -735,16 +745,27 @@ export class teamManagement implements OnInit {
 
     onTabChange($event: MouseEvent) {
         if (this.selectedTab === 5) {
-            // todo: 跳转到团队设置页面
             window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
             this.loadTalentsdemand1();
+        } else if (this.selectedTab === 4) {
+            fetch('http://127.0.0.1:5000/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.switchValue = data.data === 1 ? true : false;
+                } else {
+                    this.showErrorViaToast('获取成员信息失败', data.message);
+                }
+            });
         } else if (this.selectedTab === 2) {
 
         }
     }
-
-    // todo: 最开始时候要加载概况数据
 
     constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
     }
@@ -772,6 +793,19 @@ export class teamManagement implements OnInit {
                 this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
                 this.showWarnViaToast('获取剧组信息失败', data.message);
+            }
+        });
+        fetch('http://127.0.0.1:5000/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.switchValue = data.data === 1 ? true : false;
+            } else {
+                this.showErrorViaToast('获取成员信息失败', data.message);
             }
         });
         this.transformIntroduce();
@@ -823,20 +857,6 @@ export class teamManagement implements OnInit {
         }).catch(error => {
             console.error('Error:', error);
         });
-    }
-
-    // todo: 以下四个方法需要实现
-
-    onGlobalFilterStoryboards($event: Event) {
-
-    }
-
-    onGlobalFilterScripts($event: Event) {
-
-    }
-
-    onGlobalFilterStorylines($event: Event) {
-
     }
 
     deleteTeam() {
@@ -1002,5 +1022,32 @@ export class teamManagement implements OnInit {
     initDeleteTalentsdemand1Window(id) {
         this.selectedToDeleteTalentsdemandId = id;
         this.displayDeleteTalentsdemandDialog = true;
+    }
+
+    onVisibilityChange($event: ToggleSwitchChangeEvent) {
+        console.log($event.checked);
+        fetch('http://127.0.0.1:5000/api/team/teamMember/setshowYouInThisTeam', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                show: $event.checked,
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                if ($event.checked) {
+                    this.showSuccessViaToast('修改成功', '您在团队中的可见性已经修改为对外可见');
+                } else {
+                    this.showSuccessViaToast('修改成功', '您在团队中的可见性已经修改为对外不可见');
+                }
+            } else {
+                this.showErrorViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '请检查网络连接');
+        });
     }
 }

@@ -57,7 +57,6 @@ def overview_team():
     resultSet = sql.executeQuery(
         "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
             teamId))
-    res['memberCount'] = len(resultSet)
     res['isInTeam'] = False
     for i in resultSet:
         if i[1] == uid:
@@ -69,6 +68,11 @@ def overview_team():
             res['isInTeam'] = True
             break
     if res['isInTeam']:
+        # 统计所有的成员
+        resultSet = sql.executeQuery(
+            "select ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
+                teamId))
+        res['memberCount'] = len(resultSet)
         # 统计所有的storyboard
         resultSet = sql.executeQuery(
             "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and storyboard_team.teamId = " + str(
@@ -130,6 +134,11 @@ def overview_team():
             elif i['isInTrashBin'] == 1:
                 res['scriptCountTrash'] += 1
     else:
+        # 统计公开的成员
+        resultSet = sql.executeQuery(
+            "select ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
+                teamId) + " and ThePermissionsOfTheUserInTheTeam.showYouInThisTeam = 1")
+        res['memberCount'] = len(resultSet)
         # 统计公开的storyboard
         resultSet = sql.executeQuery(
             "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and storyboard_team.teamId = " + str(

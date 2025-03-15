@@ -93,6 +93,22 @@ import { User } from '../service/user.service';
             </div>
         </p-dialog>
 
+        <p-dialog header="提示" [(visible)]="displayConfirmation" [style]="{ width: '350px' }"
+                  [modal]="true">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除该用户</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
+                          severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check"
+                          (click)="closeConfirmationIfYes(selectedUser)"
+                          severity="danger"
+                          outlined />
+            </ng-template>
+        </p-dialog>
+
         <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal" [responsive]="true"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
@@ -549,21 +565,6 @@ import { User } from '../service/user.service';
                     <div *ngIf="selectedTab === 1" class="w-full">
                         <p-menu #menu [popup]="true" [model]="overlayMenuItems"
                                 (click)="processOptionsMenu($event)"></p-menu>
-                        <p-dialog header="提示" [(visible)]="displayConfirmation" [style]="{ width: '350px' }"
-                                  [modal]="true">
-                            <div class="flex items-center justify-center">
-                                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
-                                <span>是否确定删除该用户</span>
-                            </div>
-                            <ng-template #footer>
-                                <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
-                                          severity="secondary" />
-                                <p-button label="Yes" icon="pi pi-check"
-                                          (click)="closeConfirmationIfYes(selectedUser)"
-                                          severity="danger"
-                                          outlined />
-                            </ng-template>
-                        </p-dialog>
                         <p-table
                             #dt1
                             [value]="members"

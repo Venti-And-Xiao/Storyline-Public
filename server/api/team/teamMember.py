@@ -270,3 +270,51 @@ def team_members_modify():
         return {'status': 'success', 'message': '修改成功'}
     else:
         return {'status': 'failed', 'message': '您没有权限'}
+
+
+@teamMember.route('/api/team/teamMember/setshowYouInThisTeam', methods=['POST'])
+def setshowYouInThisTeam():
+    data = request.get_json()
+    teamId = data.get('teamId')
+    showYouInThisTeam = data.get('show')
+    Cookies = request.headers.get('Cookies')
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    if token is None:
+        return {'status': 'failed', 'message': '请先登录'}
+    resultSet = sql.executeQuery("select uid from OnlineUser where token = '" + token + "'")
+    uid = resultSet[0][0]
+    if resultSet is None or len(resultSet) == 0:
+        return {'status': 'failed', 'message': '请先登录'}
+    IsTheUserInTeam = sql.executeQuery(
+        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = '" + str(teamId) + "' and uid = '" + str(
+            uid) + "'")
+    if len(IsTheUserInTeam) == 0:
+        return {'status': 'failed', 'message': '您不在该团队中'}
+    sql.executeUpdate(
+        "update ThePermissionsOfTheUserInTheTeam set showYouInThisTeam = " + str(
+            showYouInThisTeam) + " where teamId = '" + str(teamId) + "' and uid = '" + str(
+            uid) + "'")
+    return {'status': 'success', 'message': '设置成功'}
+
+
+@teamMember.route('/api/team/teamMember/getShowYouInThisTeam', methods=['GET'])
+def getShowYouInThisTeam():
+    teamId = request.args.get('teamId')
+    Cookies = request.headers.get('Cookies')
+    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    if token is None:
+        return {'status': 'failed', 'message': '请先登录'}
+    resultSet = sql.executeQuery("select uid from OnlineUser where token = '" + token + "'")
+    uid = resultSet[0][0]
+    if resultSet is None or len(resultSet) == 0:
+        return {'status': 'failed', 'message': '请先登录'}
+    IsTheUserInTeam = sql.executeQuery(
+        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = '" + str(teamId) + "' and uid = '" + str(
+            uid) + "'")
+    if len(IsTheUserInTeam) == 0:
+        return {'status': 'failed', 'message': '您不在该团队中'}
+    resultSet = sql.executeQuery(
+        "select showYouInThisTeam from ThePermissionsOfTheUserInTheTeam where teamId = '" + str(
+            teamId) + "' and uid = '" + str(
+            uid) + "'")
+    return {'status': 'success', 'data': resultSet[0][0]}
