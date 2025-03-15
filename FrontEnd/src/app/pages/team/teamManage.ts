@@ -575,38 +575,34 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <!--                    </div>-->
 
                     <div *ngIf="selectedTab === 3" class="w-full flex flex-col gap-4">
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">团队信息</span>
+                        <div class="p-6 w-full flex flex-col gap-2">
+                            <span class="font-semibold text-xl">团队信息</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
                             <div class="flex gap-4 flex-col w-full">
-                                <div class="flex gap-4 w-full items-center">
-                                    <span>团队名称</span>
-                                    <input pInputText [(ngModel)]="data['teamName']" />
-                                    <span>团队描述</span>
-                                    <input pInputText [(ngModel)]="data['teamDescription']" />
-                                    <span>团队邮箱</span>
-                                    <input pInputText [(ngModel)]="data['theEmailOfTeam']" />
-                                </div>
-                                <div class="flex gap-4 w-full items-center">
-                                    <span>团队电话</span>
-                                    <input pInputText [(ngModel)]="data['thePhoneOfTeam']" />
-                                    <span>团队微信</span>
-                                    <input pInputText [(ngModel)]="data['theWechatOfTeam']" />
-                                    <span>团队位置</span>
-                                    <input pInputText [(ngModel)]="data['location']" />
-                                </div>
-                                <div class="flex gap-4 w-full items-center">
-                                    <span>团队Logo</span>
-                                    <input pInputText [(ngModel)]="data['teamAvatar']" [class]="['w-1/2']" />
-                                </div>
-                            </div>
-                            <div class="flex gap-4">
+                                <span class="font-semibold text-base">名称</span>
+                                <input pInputText [(ngModel)]="data['teamName']" class="w-1/2" />
+                                <span class="font-semibold text-base">描述</span>
+                                <input pInputText [(ngModel)]="data['teamDescription']" class="w-1/2" />
+                                <span class="font-semibold text-base">联系邮箱</span>
+                                <input pInputText [(ngModel)]="data['theEmailOfTeam']" class="w-1/2" />
+                                <span class="font-semibold text-base">联系电话</span>
+                                <input pInputText [(ngModel)]="data['thePhoneOfTeam']" class="w-1/2" />
+                                <span class="font-semibold text-base">联系微信</span>
+                                <input pInputText [(ngModel)]="data['theWechatOfTeam']" class="w-1/2" />
+                                <span class="font-semibold text-base">位置</span>
+                                <input pInputText [(ngModel)]="data['location']" class="w-1/2" />
+                                <span class="font-semibold text-base">Logo</span>
+                                <input pInputText [(ngModel)]="data['teamAvatar']" [class]="['w-1/2']" />
                                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
                             </div>
                         </div>
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">团队介绍</span>
-                            <span>请用<a
-                                href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl">团队介绍</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">请用<a
+                                href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入您的团队介绍
+                            </span>
+                            <span class="text-base">如果您觉得这很不方便，可以直接输入，对于分段要用两个空行分开</span>
                             <div class="flex">
                                 <div class="auto-resize-div">
                                     <textarea pInputTextarea type="text" [(ngModel)]="teamIntro"
@@ -621,8 +617,10 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
                             </div>
                         </div>
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">危险区</span>
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl text-orange-700">危险区</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">解散团队操作不可逆，请谨慎操作</span>
                             <p-button label="解散剧组" icon="pi pi-trash" (click)="displayDeleteTeamDialog = true"
                                       severity="danger"></p-button>
                         </div>
