@@ -1,13 +1,17 @@
 const WebSocket = require('ws');
+const http = require('http');
+const { setupWSConnection } = require('y-websocket/bin/utils');
 
-const wss = new WebSocket.Server({ port: 8080 });
+const port = 1234;
+const server = http.createServer();
 
-wss.on('connection', function connection(ws) {
-    ws.on('message', function incoming(message) {
-        console.log('received: %s', message);
-        // Echo the received message back to the client
-        ws.send(`You said: ${message}`);
-    });
+const wss = new WebSocket.Server({ server });
 
-    ws.send('Welcome to the WebSocket server!');
+wss.on('connection', (ws, req) => {
+    const docName = req.url.slice(1);
+    setupWSConnection(ws, req, { docName });
+});
+
+server.listen(port, () => {
+    console.log(`WebSocket server is running on ws://localhost:${port}`);
 });
