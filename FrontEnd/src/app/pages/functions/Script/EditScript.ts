@@ -111,7 +111,7 @@ import Quill from 'quill';
             <!--            <textarea pTextarea rows="40" cols="30" [(ngModel)]="Script.ScriptContent"-->
             <!--                      placeholder="要写些什么内容好呢？……"></textarea>-->
             <quill-editor (onEditorCreated)="editorCreated($event)"
-                          placeholder="该写些什么好呢.....\n"
+                          placeholder=""
                           [modules]="quillConfig">
             </quill-editor>
         </div>
@@ -161,6 +161,20 @@ export class EditScript implements OnInit {
         styles: {
             'ql-editor': {
                 'font-size': '15px' // 设置默认字体大小
+            }
+        },
+        keyboard: {
+            bindings: {
+                handleEnter: {
+                    key: 13,
+                    handler: function(range, context) {
+                        const quill = this.quill;
+                        const currentFormat = quill.getFormat(range.index);
+                        quill.insertText(range.index, '\n', currentFormat);
+                        quill.setSelection(range.index + 1);
+                        return false;
+                    }
+                }
             }
         }
     };
