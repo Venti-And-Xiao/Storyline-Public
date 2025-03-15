@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { MessageServiceForComponent } from '../../service/sendMessage';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Button } from 'primeng/button';
 import { Toolbar } from 'primeng/toolbar';
 import { Dialog } from 'primeng/dialog';
@@ -21,7 +21,6 @@ import Quill from 'quill';
     standalone: true,
     imports: [
         ToastModule,
-        RouterLink,
         Button,
         Toolbar,
         Dialog,
@@ -101,8 +100,7 @@ import Quill from 'quill';
                               (click)="displayRemoveScriptConfirmationWindow = true"
                               *ngIf="!Script.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
-                              [routerLink]="['/functions/viewScript']"
-                              [queryParams]="{ ScriptId: ScriptId, type: ScriptType, reference: reference }" />
+                              (click)="saveScriptAndGoToViewScript()" />
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
                               (click)="saveScript()" />
                 </ng-template>
@@ -490,5 +488,49 @@ export class EditScript implements OnInit {
             this.saveScript(false);
             console.log('自动保存');
         }, 30000);
+    }
+
+    saveScriptAndGoToViewScript() {
+        if (this.ScriptType === 'personal') {
+            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptContent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    Content: this.editor.root.innerHTML.toString()
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    window.location.href = '/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference;
+                } else {
+                    this.showErrorViaToast('保存失败', '剧本内容保存失败');
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本内容保存失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch('http://127.0.0.1:5000/api/script/team/updateScriptContent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    Content: this.editor.root.innerHTML.toString()
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    window.location.href = '/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference;
+                } else {
+                    this.showErrorViaToast('保存失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本内容保存失败');
+            });
+        }
     }
 }
