@@ -1200,3 +1200,37 @@ def update_storyboard_node_content_team():
             ShotNumber) + "', CameraMotion = '" + CameraMotion + "', Shots = '" + Shots + "', LengthOfTime = '" + LengthOfTime + "', Music = '" + Music + "', DescriptionOfTheShots = '" + DescriptionOfTheShots + "', HumanAudio = '" + HumanAudio + "', VideoUrl = '" + VideoUrl + "' where StoryboardId = " + str(
             storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
     return jsonify({'status': 'success'})
+
+@storyboardView.route('/api/storyboard/search', methods=['POST'])
+def search_script():
+    cookies = request.headers.get('Cookies')
+    islogin, uid = verifyUserLogin(cookies)
+    if not islogin:
+        return {'status': 'failed', 'message': '未登录'}
+    data = request.json
+    data = request.get_json()
+    keyword = data.get('keyword')
+    resultSet = sql.executeQuery(
+        "select distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, storyboard.StoryboardId from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard.StoryboardName LIKE '%" + keyword + "%' " + 
+        "and (storyboard.StoryboardId=storyboard_team.StoryboardId and ThePermissionsOfTheUserInTheTeam.teamId=storyboard_team.teamId and ThePermissionsOfTheUserInTheTeam.uid=" + str(uid) + ")")
+    result = []
+    for i in resultSet:
+        result.append({
+            'StoryboardName': i[0],
+            'cover': i[1],
+            'Description': i[2],
+            'StoryboardId': i[3],
+            'type': 'team'
+        })
+    resultSet = sql.executeQuery(
+        "select distinct distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, storyboard.StoryboardId from storyboard, storyboard_personal where storyboard.StoryboardName LIKE '%" + keyword + "%' " + 
+        "and (storyboard.StoryboardId=storyboard_personal.StoryboardId and storyboard_personal.uid=" + str(uid) + ")" )
+    for i in resultSet:
+        result.append({
+            'StoryboardName': i[0],
+            'cover': i[1],
+            'Description': i[2],
+            'StoryboardId': i[3],
+            'type': 'person'
+        })
+    return jsonify({'status': 'success', 'result': result})

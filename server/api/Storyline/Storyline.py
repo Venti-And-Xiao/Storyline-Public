@@ -599,3 +599,37 @@ def delete_storyline():
         return jsonify({'status': 'success'})
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
+
+@storylineView.route('/api/storyline/search', methods=['POST'])
+def search_storyline():
+    cookies = request.headers.get('Cookies')
+    islogin, uid = verifyUserLogin(cookies)
+    if not islogin:
+        return {'status': 'failed', 'message': '未登录'}
+    data = request.json
+    data = request.get_json()
+    keyword = data.get('keyword')
+    resultSet = sql.executeQuery(
+        "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, Storyline.StorylineId from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline.StorylineName LIKE '%" + keyword + "%' " + 
+        "and (Storyline.StorylineId=Storyline_team.StorylineId and ThePermissionsOfTheUserInTheTeam.teamId=Storyline_team.teamId and ThePermissionsOfTheUserInTheTeam.uid=" + str(uid) + ")")
+    result = []
+    for i in resultSet:
+        result.append({
+            'StorylineName': i[0],
+            'cover': i[1],
+            'StorylineDescription': i[2],
+            'StorylineId': i[3],
+            'type': 'team'
+        })
+    resultSet = sql.executeQuery(
+        "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, Storyline.StorylineId from Storyline, Storyline_personal where Storyline.StorylineName LIKE '%" + keyword + "%' " + 
+        "and (Storyline.StorylineId=Storyline_personal.StorylineId and Storyline_personal.uid=" + str(uid) + ")" )
+    for i in resultSet:
+        result.append({
+            'StorylineName': i[0],
+            'cover': i[1],
+            'StorylineDescription': i[2],
+            'StorylineId': i[3],
+            'type': 'person'
+        })
+    return jsonify({'status': 'success', 'result': result})

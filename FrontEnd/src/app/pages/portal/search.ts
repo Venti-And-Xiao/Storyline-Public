@@ -18,10 +18,13 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { Title } from '@angular/platform-browser';
-import { NgIf } from '@angular/common';
-import { NgForOf } from '@angular/common';
 import { Tag } from 'primeng/tag';
 import { Dialog } from 'primeng/dialog';
+import { Button } from 'primeng/button';
+import { NgForOf, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { InputText } from 'primeng/inputtext';
+
 
 interface expandedRows {
     [key: string]: boolean;
@@ -51,7 +54,11 @@ interface expandedRows {
         NgIf,
         Tag,
         NgForOf,
-        Dialog
+        Button,
+        Dialog,
+        FormsModule,
+        RouterLink,
+        InputText
     ],
     template: `
         <p-toast />
@@ -178,6 +185,110 @@ interface expandedRows {
                 </div>
             </div>
             </p-dialog>
+
+            <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
+                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'storyline'">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th *ngFor="let col of columns">
+                            {{ col.header }}
+                        </th>
+                    </tr>
+                </ng-template>
+
+                <ng-container>
+                <ng-template pTemplate="body" let-storyline>
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <img src="{{ storyline.cover }}" alt="avatar"
+                                     style="width: 2rem; height: 2rem; border-radius: 50%;">
+                                <span>{{ storyline.StorylineName }}</span>
+                            </div>
+                        </td>
+                        <td>{{ storyline.StorylineDescription }}</td>
+                        <td>
+                            <p-button label="查看" icon="pi pi-eye"
+                                    class="p-button-rounded p-button-success" [routerLink]="['/functions/ViewStoryline']"
+                                    [queryParams]="{storylineId: storyline.StorylineId, type: storyline.type, reference: '/dashboard/StorylineList'}">
+                            </p-button>
+                        </td>
+                    </tr>
+                </ng-template>
+                </ng-container>
+            </p-table>
+
+            <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
+                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'script'">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th *ngFor="let col of columns">
+                            {{ col.header }}
+                        </th>
+                    </tr>
+                </ng-template>
+
+                <ng-container>
+                <ng-template pTemplate="body" let-script>
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <img src="{{ script.cover }}" alt="avatar"
+                                     style="width: 2rem; height: 2rem; border-radius: 50%;">
+                                <span>{{ script.ScriptName }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div style="width:350px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                <span>{{ script.Description }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <p-button label="查看" icon="pi pi-eye"
+                                [routerLink]="['/functions/viewScript']"
+                                [queryParams]="{ScriptId: script.ScriptId, type: script.type, reference: '/dashboard/ScriptList'}">
+                            </p-button>
+                        </td>
+                    </tr>
+                </ng-template>
+                </ng-container>
+            </p-table>
+
+            <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
+                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'storyboard'">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th *ngFor="let col of columns">
+                            {{ col.header }}
+                        </th>
+                    </tr>
+                </ng-template>
+
+                <ng-container>
+                <ng-template pTemplate="body" let-storyboard>
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <img src="{{ storyboard.cover }}" alt="avatar"
+                                     style="width: 2rem; height: 2rem; border-radius: 50%;">
+                                <span>{{ storyboard.StoryboardName }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div style="width:350px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                <span>{{ storyboard.Description }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <p-button label="查看" icon="pi pi-eye"
+                                [routerLink]="['/functions/ViewStoryboard']"
+                                [queryParams]="{id: storyboard.id, type: storyboard.type, reference: '/dashboard/StoryboardList'}">
+                            </p-button>
+                        </td>
+                    </tr>
+                </ng-template>
+                </ng-container>
+            </p-table>
         </div>
     `,
     providers: [MessageService]
@@ -235,15 +346,23 @@ export class Search implements OnInit {
         } else if(event.value === 'storyline'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索故事线';
+            this.selectedItem = 'storyline';
+            this.userResult = [];
         } else if(event.value === 'script'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索剧本';
+            this.selectedItem = 'script';
+            this.userResult = [];
         } else if(event.value === 'storyboard'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索分镜';
+            this.selectedItem = 'storyboard';
+            this.userResult = [];
         } else if(event.value === 'goods'){
             // @ts-ignore
             document.getElementById('searchUser1').placeholder = '搜索物品';
+            this.selectedItem = 'goods';
+            this.userResult = [];
         }
     }
 
@@ -366,6 +485,108 @@ export class Search implements OnInit {
                     document.getElementById('resTable').style.display = 'block';
                 });
             }
+        } else if (this.selectedItem === 'storyline') {
+            // @ts-ignore
+            this.searchUser1 = document.getElementById('searchUser1').value;
+            //.searchUser1 = document.getElementById('searchUser1').value;
+            this.searchUser1 = this.searchUser1.trim();
+            if (this.searchUser1 === '' || this.searchUser1 === null) {
+                this.showWarnViaToast('提示', '请输入搜索关键字');
+                console.log(this.searchUser1 === '');
+                return;
+            } else {
+                fetch('http://127.0.0.1:5000/api/storyline/search', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    },
+                    body: JSON.stringify({
+                        keyword: this.searchUser1
+                    })
+                }).then(response => response.json()).then(data => {
+                    console.log('后端返回的数据:', data);
+                    if (data.status === 'success') {
+                        this.userResult = data.result;
+                    }
+                    this.columns = [
+                        { header: '故事线名称' },
+                        { header: '内容' },
+                        { header: '操作' }
+                    ];
+                    // @ts-ignore
+                    document.getElementById('resTable').style.display = 'block';
+                });
+            }
+        } else if (this.selectedItem === 'script') {
+            // @ts-ignore
+            this.searchUser1 = document.getElementById('searchUser1').value;
+            //.searchUser1 = document.getElementById('searchUser1').value;
+            this.searchUser1 = this.searchUser1.trim();
+            if (this.searchUser1 === '' || this.searchUser1 === null) {
+                this.showWarnViaToast('提示', '请输入搜索关键字');
+                console.log(this.searchUser1 === '');
+                return;
+            } else {
+                fetch('http://127.0.0.1:5000/api/script/search', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    },
+                    body: JSON.stringify({
+                        keyword: this.searchUser1
+                    })
+                }).then(response => response.json()).then(data => {
+                    console.log('后端返回的数据:', data);
+                    if (data.status === 'success') {
+                        this.userResult = data.result;
+                    }
+                    this.columns = [
+                        { header: '剧本名称' },
+                        { header: '剧本内容' },
+                        { header: '操作' }
+                    ];
+                    // @ts-ignore
+                    document.getElementById('resTable').style.display = 'block';
+                });
+            }
+        } else if (this.selectedItem === 'storyboard') {
+            // @ts-ignore
+            this.searchUser1 = document.getElementById('searchUser1').value;
+            //.searchUser1 = document.getElementById('searchUser1').value;
+            this.searchUser1 = this.searchUser1.trim();
+            if (this.searchUser1 === '' || this.searchUser1 === null) {
+                this.showWarnViaToast('提示', '请输入搜索关键字');
+                console.log(this.searchUser1 === '');
+                return;
+            } else {
+                fetch('http://127.0.0.1:5000/api/storyboard/search', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    },
+                    body: JSON.stringify({
+                        keyword: this.searchUser1
+                    })
+                }).then(response => response.json()).then(data => {
+                    console.log('后端返回的数据:', data);
+                    if (data.status === 'success') {
+                        this.userResult = data.result;
+                    }
+                    this.columns = [
+                        { header: '分镜名称' },
+                        { header: '分镜内容' },
+                        { header: '操作' }
+                    ];
+                    // @ts-ignore
+                    document.getElementById('resTable').style.display = 'block';
+                });
+            }
         }
     }
 
@@ -402,5 +623,9 @@ export class Search implements OnInit {
         }).catch((error) => {
             this.showErrorViaToast('获取标签失败', error);
         });
+    }
+
+    viewStoryline(storyline: any) {
+        window.location.href = '/functions/ViewStoryline?storylineId=4' + storyline.teamId;
     }
 }

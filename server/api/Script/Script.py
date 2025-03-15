@@ -792,3 +792,37 @@ def update_team_Script_Info():
         return jsonify({'status': 'success', 'message': '修改成功'})
     else:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
+
+@scriptView.route('/api/script/search', methods=['POST'])
+def search_script():
+    cookies = request.headers.get('Cookies')
+    islogin, uid = verifyUserLogin(cookies)
+    if not islogin:
+        return {'status': 'failed', 'message': '未登录'}
+    data = request.json
+    data = request.get_json()
+    keyword = data.get('keyword')
+    resultSet = sql.executeQuery(
+        "select distinct Script.ScriptName, Script.cover, Script.ScriptDescription, Script.ScriptId from Script, script_team, ThePermissionsOfTheUserInTheTeam where Script.ScriptName LIKE '%" + keyword + "%' " + 
+        "and (Script.ScriptId=script_team.ScriptId and ThePermissionsOfTheUserInTheTeam.teamId=script_team.teamId and ThePermissionsOfTheUserInTheTeam.uid=" + str(uid) + ")")
+    result = []
+    for i in resultSet:
+        result.append({
+            'ScriptName': i[0],
+            'cover': i[1],
+            'Description': i[2],
+            'ScriptId': i[3],
+            'type': 'team'
+        })
+    resultSet = sql.executeQuery(
+        "select distinct Script.ScriptName, Script.cover, Script.ScriptDescription, Script.ScriptId from Script, script_personal where  Script.ScriptName LIKE '%" + keyword + "%' " + 
+        "and (Script.ScriptId=script_personal.ScriptId and script_personal.uid=" + str(uid) + ")" )
+    for i in resultSet:
+        result.append({
+            'ScriptName': i[0],
+            'cover': i[1],
+            'Description': i[2],
+            'ScriptId': i[3],
+            'type': 'person'
+        })
+    return jsonify({'status': 'success', 'result': result})
