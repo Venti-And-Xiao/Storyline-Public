@@ -1,9 +1,13 @@
+const fs = require('fs');
+const https = require('https');
 const WebSocket = require('ws');
-const http = require('http');
 const { setupWSConnection } = require('y-websocket/bin/utils');
 
 const port = 1234;
-const server = http.createServer();
+const server = https.createServer({
+    cert: fs.readFileSync('server.cert'),
+    key: fs.readFileSync('server.key')
+});
 
 const wss = new WebSocket.Server({ server });
 
@@ -13,5 +17,5 @@ wss.on('connection', (ws, req) => {
 });
 
 server.listen(port, () => {
-    console.log(`WebSocket server is running on ws://localhost:${port}`);
+    console.log(`Secure WebSocket server is running on wss://localhost:${port}`);
 });
