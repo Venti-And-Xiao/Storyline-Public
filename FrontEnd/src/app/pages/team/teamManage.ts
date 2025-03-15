@@ -19,7 +19,7 @@ import { Dialog } from 'primeng/dialog';
 import { timeout } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { Select } from 'primeng/select';
-import { ToggleSwitchChangeEvent, ToggleSwitchModule } from 'primeng/toggleswitch';
+import { CheckboxChangeEvent, CheckboxModule } from 'primeng/checkbox';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -46,7 +46,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         ToastModule,
         Dialog,
         Select,
-        ToggleSwitchModule
+        CheckboxModule
     ],
     template: `
         <p-toast />
@@ -629,16 +629,24 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     </div>
 
                     <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">可见性</span>
-                            <div class="flex gap-4 w-full items-center">
-                                <span>是否对外可见</span>
-                                <p-toggleswitch [(ngModel)]="switchValue" (onChange)="onVisibilityChange($event)" />
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl">隐私设置</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">所谓隐私设置，就是你在团队中的信息等是否对团队之外的人员可见</span>
+                            <div class="flex gap-3 w-full">
+                                <p-checkbox id="checkOption1" name="option" value="Chicago" [binary]="true"
+                                            (onChange)="onVisibilityChange($event)" [(ngModel)]="switchValue" />
+                                <div class="flex flex-col gap-2">
+                                    <span class="font-semibold text-base">公开自己在团队的身份</span>
+                                    <span class="text-sm">开启后，团队之外的人员也可以看到你在团队的身份</span>
+                                </div>
                             </div>
                         </div>
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">危险区</span>
-                            <p-button label="退出团队" icon="pi pi-trash" (click)="displayExitTeamDialog = true"
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl text-orange-700">危险区</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">退出团队操作不可逆，请谨慎操作</span>
+                            <p-button label="退出团队" (click)="displayExitTeamDialog = true"
                                       severity="danger"></p-button>
                         </div>
                     </div>
@@ -1024,7 +1032,7 @@ export class teamManagement implements OnInit {
         this.displayDeleteTalentsdemandDialog = true;
     }
 
-    onVisibilityChange($event: ToggleSwitchChangeEvent) {
+    onVisibilityChange($event: CheckboxChangeEvent) {
         console.log($event.checked);
         fetch('http://127.0.0.1:5000/api/team/teamMember/setshowYouInThisTeam', {
             method: 'POST',
