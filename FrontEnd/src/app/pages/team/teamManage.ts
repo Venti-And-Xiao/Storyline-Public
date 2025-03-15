@@ -580,19 +580,33 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                             <div class="w-full border-b border-surface h-1/6"></div>
                             <div class="flex gap-4 flex-col w-full">
                                 <span class="font-semibold text-base">名称</span>
-                                <input pInputText [(ngModel)]="data['teamName']" class="w-1/2" />
+                                <input pInputText [(ngModel)]="data['teamName']" style="width: 52%" />
                                 <span class="font-semibold text-base">描述</span>
-                                <input pInputText [(ngModel)]="data['teamDescription']" class="w-1/2" />
+                                <input pInputText [(ngModel)]="data['teamDescription']" style="width: 52%" />
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
+                        </div>
+                        <div class="p-6 w-full flex flex-col gap-2">
+                            <span class="font-semibold text-xl">联系方式</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <div class="flex gap-4 flex-col w-full">
                                 <span class="font-semibold text-base">联系邮箱</span>
-                                <input pInputText [(ngModel)]="data['theEmailOfTeam']" class="w-1/2" />
+                                <input pInputText [(ngModel)]="data['theEmailOfTeam']" style="width: 52%" />
                                 <span class="font-semibold text-base">联系电话</span>
-                                <input pInputText [(ngModel)]="data['thePhoneOfTeam']" class="w-1/2" />
+                                <input pInputText [(ngModel)]="data['thePhoneOfTeam']" style="width: 52%" />
                                 <span class="font-semibold text-base">联系微信</span>
-                                <input pInputText [(ngModel)]="data['theWechatOfTeam']" class="w-1/2" />
+                                <input pInputText [(ngModel)]="data['theWechatOfTeam']" style="width: 52%" />
                                 <span class="font-semibold text-base">位置</span>
-                                <input pInputText [(ngModel)]="data['location']" class="w-1/2" />
+                                <input pInputText [(ngModel)]="data['location']" style="width: 52%" />
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
+                        </div>
+                        <div class="p-6 w-full flex flex-col gap-2">
+                            <span class="font-semibold text-xl">团队标志</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <div class="flex gap-4 flex-col w-full">
                                 <span class="font-semibold text-base">Logo</span>
-                                <input pInputText [(ngModel)]="data['teamAvatar']" [class]="['w-1/2']" />
+                                <input pInputText [(ngModel)]="data['teamAvatar']" [style]="{width: '52%'}" />
                                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
                             </div>
                         </div>
