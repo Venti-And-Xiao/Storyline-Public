@@ -1,6 +1,6 @@
 const WebSocket = require('ws');
 
-const ws = new WebSocket('ws://localhost:8080');
+const ws = new WebSocket('wss://localhost:1234');
 
 ws.on('open', function open() {
     console.log('Connected to the server');
