@@ -1,21 +1,15 @@
-const fs = require('fs');
-const https = require('https');
-const WebSocket = require('ws');
-const { setupWSConnection } = require('y-websocket/bin/utils');
+module.exports = () => {
+    console.log('等待初始化 WS 服务...');
+    // 搭建ws服务器
+    const { WebSocketServer } = require('ws');
+    const wss = new WebSocketServer({
+        port: 9000
+    });
 
-const port = 1234;
-const server = https.createServer({
-    cert: fs.readFileSync('server.cert'),
-    key: fs.readFileSync('server.key')
-});
+    console.log(' WS 服务初始化成功，连接地址：ws://localhost:9000');
 
-const wss = new WebSocket.Server({ server });
-
-wss.on('connection', (ws, req) => {
-    const docName = req.url.slice(1);
-    setupWSConnection(ws, req, { docName });
-});
-
-server.listen(port, () => {
-    console.log(`Secure WebSocket server is running on wss://localhost:${port}`);
-});
+    wss.on('connection', (ws, req) => {
+        console.log('Yjs 客户端连接 ws 服务');
+        // ws.send("我是服务端"); // 向当前客户端发送消息
+    });
+};
