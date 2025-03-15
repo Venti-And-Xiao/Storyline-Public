@@ -268,9 +268,15 @@ import { User } from '../service/user.service';
                 </p-tabs>
                 <div style="padding-top: 2rem;"></div>
                 <div class="flex flex-col w-full items-center">
-                    <div class="flex flex-col gap-4 w-full" *ngIf="selectedTab === 0">
-                        <div class="flex gap-4">
-                            <div class="rounded-border border border-surface p-6 w-4/12">
+                    <div class="flex gap-4 w-full" *ngIf="selectedTab === 0">
+                        <div class="rounded-border border border-surface p-6 w-9/12">
+                            <span class="font-semibold text-lg">团队介绍</span>
+                            <div style="padding-top: 1rem;"></div>
+                            <div [innerHTML]="parseMarkdown(Base64.decodeBase64(data.teamIntroduce))"
+                                 *ngIf="data.teamIntroduce"></div>
+                        </div>
+                        <div class="flex flex-col gap-4">
+                            <div class="rounded-border border border-surface p-6 w-full">
                                 <span class="font-semibold text-lg">故事线</span>
                                 <div style="padding-top: 1rem;"></div>
                                 <ul class="list-none p-0 m-0">
@@ -357,7 +363,7 @@ import { User } from '../service/user.service';
                                     </li>
                                 </ul>
                             </div>
-                            <div class="rounded-border border border-surface p-6 w-4/12">
+                            <div class="rounded-border border border-surface p-6 w-full">
                                 <span class="font-semibold text-lg">分镜表</span>
                                 <div style="padding-top: 1rem;"></div>
                                 <ul class="list-none p-0 m-0">
@@ -444,7 +450,7 @@ import { User } from '../service/user.service';
                                     </li>
                                 </ul>
                             </div>
-                            <div class="rounded-border border border-surface p-6 w-4/12">
+                            <div class="rounded-border border border-surface p-6 w-full">
                                 <span class="font-semibold text-lg">剧本</span>
                                 <div style="padding-top: 1rem;"></div>
                                 <ul class="list-none p-0 m-0">
@@ -531,12 +537,6 @@ import { User } from '../service/user.service';
                                     </li>
                                 </ul>
                             </div>
-                        </div>
-                        <div class="rounded-border border border-surface p-6 w-full">
-                            <span class="font-semibold text-lg">团队介绍</span>
-                            <div style="padding-top: 1rem;"></div>
-                            <div [innerHTML]="parseMarkdown(Base64.decodeBase64(data.teamIntroduce))"
-                                 *ngIf="data.teamIntroduce"></div>
                         </div>
                     </div>
 
