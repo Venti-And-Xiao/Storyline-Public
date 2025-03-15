@@ -1,20 +1,9 @@
-const WebSocket = require('ws');
+import * as Y from 'yjs';
+import { WebsocketProvider } from 'y-websocket';
 
-const ws = new WebSocket('wss://localhost:1234');
+const doc = new Y.Doc();
+const wsProvider = new WebsocketProvider('ws://localhost:9000', 'my-roomname', doc);
 
-ws.on('open', function open() {
-    console.log('Connected to the server');
-    ws.send('Hello Server!');
-});
-
-ws.on('message', function incoming(data) {
-    console.log('Received from server: %s', data);
-});
-
-ws.on('close', function close() {
-    console.log('Disconnected from the server');
-});
-
-ws.on('error', function error(err) {
-    console.error('WebSocket error: %s', err.message);
+wsProvider.on('status', event => {
+    console.log(event.status); // logs "connected" or "disconnected"
 });
