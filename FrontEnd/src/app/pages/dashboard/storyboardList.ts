@@ -4,7 +4,6 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -23,7 +22,6 @@ import { Title } from '@angular/platform-browser';
         NgForOf,
         DataView,
         NgClass,
-        RouterLink,
         IconField,
         InputIcon,
         InputText,
@@ -97,13 +95,11 @@ import { Title } from '@angular/platform-browser';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStoryboard']"
-                                                      [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"
+                                                      severity="primary" (click)="editStoryboard1(item)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryboard']"
-                                                      [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"></p-button>
+                                                      (click)="viewStoryboard1(item)" />
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
                                                       (click)="deleteStoryboard(item)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
@@ -319,5 +315,17 @@ export class StoryboardList implements OnInit {
                 console.error('Error:', error);
             });
         }
+    }
+
+    viewStoryboard1(item: any) {
+        // [routerLink]="['/functions/ViewStoryboard']"
+        // [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"
+        window.location.href = '/functions/ViewStoryboard?id=' + item.id + '&type=' + item.type + '&reference=/dashboard/StoryboardList';
+    }
+
+    editStoryboard1(item: any) {
+        // [routerLink]="['/functions/editStoryboard']"
+        // [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardList'}"
+        window.location.href = '/functions/editStoryboard?id=' + item.id + '&type=' + item.type + '&reference=/dashboard/StoryboardList';
     }
 }

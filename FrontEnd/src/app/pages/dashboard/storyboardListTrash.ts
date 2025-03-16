@@ -4,7 +4,6 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -22,7 +21,6 @@ import { Title } from '@angular/platform-browser';
         NgForOf,
         DataView,
         NgClass,
-        RouterLink,
         IconField,
         InputIcon,
         InputText,
@@ -70,8 +68,7 @@ import { Title } from '@angular/platform-browser';
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryboard']"
-                                                      [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardListTrash'}"></p-button>
+                                                      (click)="viewStoryboard(item)"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
@@ -248,5 +245,11 @@ export class StoryboardListTrash implements OnInit {
                 console.error('Error:', error);
             });
         }
+    }
+
+    viewStoryboard(item: any) {
+        // [routerLink]="['/functions/ViewStoryboard']"
+        // [queryParams]="{id: item.id, type: item.type, reference: '/dashboard/StoryboardListTrash'}"
+        window.location.href = '/functions/ViewStoryboard?id=' + item.id + '&type=' + item.type + '&reference=/dashboard/StoryboardListTrash';
     }
 }

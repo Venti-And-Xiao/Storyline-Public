@@ -564,7 +564,7 @@ import { User } from '../service/user.service';
 
                     <div *ngIf="selectedTab === 1" class="w-full">
                         <p-menu #menu [popup]="true" [model]="overlayMenuItems"
-                                (click)="processOptionsMenu($event)"></p-menu>
+                                (click)="processOptionsMenu($event)" />
                         <p-table
                             #dt1
                             [value]="members"
@@ -1665,7 +1665,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     processOptionsMenu($event: MouseEvent) {
-
+        console.log($event);
     }
 
     onGlobalFilterUser($event: Event) {
@@ -1676,6 +1676,93 @@ export class teamInfoDetail implements OnInit {
 
     displayOverlayMenu(menu: Menu, $event: MouseEvent, user: any) {
         this.selectedUser = user.uid;
+        if (this.selectedUser === this.data['uid']) {
+            this.overlayMenuItems = [
+                {
+                    label: '查看详细信息',
+                    icon: 'pi pi-id-card',
+                    command: (event: any) => {
+                        this.showUserWindow = true;
+                        fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Cookies': document.cookie
+                            }
+                        }).then(response => response.json()).then(data => {
+                            if (data.status === 'success') {
+                                this.user.avatar = data.avatar;
+                                this.user.email = data.email;
+                                this.user.name = data.name;
+                                this.user.phone = data.phone;
+                                this.user.QQ = data.QQ;
+                                this.user.role = data.role;
+                                this.user.username = data.username;
+                                this.user.wechat = data.wechat;
+                                this.user.isVerified = data.isVerified;
+                            } else {
+                                this.showWarnViaToast('警告', data.message);
+                            }
+                        }).catch(error => {
+                            this.showErrorViaToast('失败', error);
+                        });
+                    }
+                },
+                {
+                    label: '设置可见性',
+                    icon: 'pi pi-eye',
+                    command: (event: any) => {
+                    }
+                },
+                {
+                    label: '删除用户',
+                    icon: 'pi pi-user-minus',
+                    command: (event: any) => {
+                        this.openConfirmation();
+                    }
+                }
+            ];
+        } else {
+            this.overlayMenuItems = [
+                {
+                    label: '查看详细信息',
+                    icon: 'pi pi-id-card',
+                    command: (event: any) => {
+                        this.showUserWindow = true;
+                        fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Cookies': document.cookie
+                            }
+                        }).then(response => response.json()).then(data => {
+                            if (data.status === 'success') {
+                                this.user.avatar = data.avatar;
+                                this.user.email = data.email;
+                                this.user.name = data.name;
+                                this.user.phone = data.phone;
+                                this.user.QQ = data.QQ;
+                                this.user.role = data.role;
+                                this.user.username = data.username;
+                                this.user.wechat = data.wechat;
+                                this.user.isVerified = data.isVerified;
+                            } else {
+                                this.showWarnViaToast('警告', data.message);
+                            }
+                        }).catch(error => {
+                            this.showErrorViaToast('失败', error);
+                        });
+                    }
+                },
+                {
+                    label: '删除用户',
+                    icon: 'pi pi-user-minus',
+                    command: (event: any) => {
+                        this.openConfirmation();
+                    }
+                }
+            ];
+        }
         menu.toggle($event);
     }
 

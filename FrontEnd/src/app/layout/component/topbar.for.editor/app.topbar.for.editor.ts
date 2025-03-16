@@ -14,7 +14,7 @@ import { LayoutService } from '../../service/layout.service';
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container">
                 <div class="layout-menu-button"></div>
-                <a class="layout-topbar-logo" routerLink="/portal">
+                <a class="layout-topbar-logo" (click)="onLogoClick($event)">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
                          viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
@@ -1347,5 +1347,9 @@ export class AppTopbarForEditor implements AfterViewInit, OnInit {
             document.getElementById('topbar-menu').className = 'layout-topbar-menu lg:block';
             this.isTheMoreMenuShown = true;
         }
+    }
+
+    onLogoClick($event: MouseEvent) {
+        window.location.href = '/portal';
     }
 }

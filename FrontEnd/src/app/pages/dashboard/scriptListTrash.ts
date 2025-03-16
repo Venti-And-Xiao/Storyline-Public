@@ -4,7 +4,6 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -22,7 +21,6 @@ import { Title } from '@angular/platform-browser';
         NgForOf,
         DataView,
         NgClass,
-        RouterLink,
         IconField,
         InputIcon,
         InputText,
@@ -70,8 +68,7 @@ import { Title } from '@angular/platform-browser';
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/viewScript']"
-                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptListTrash'}"></p-button>
+                                                      (click)="viewScripts(item.id, item.type)"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item.id, item.type)"
                                                       *ngIf="item.isAdminInTeam || item.isOwner || item.PermissionName === '编剧'"></p-button>
@@ -250,5 +247,11 @@ export class ScriptListTrash implements OnInit {
                 this.showErrorViaToast('错误', '恢复失败');
             });
         }
+    }
+
+    viewScripts(id, type) {
+        // [routerLink]="['/functions/viewScript']"
+        // [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptList'}"
+        window.location.href = `/functions/viewScript?ScriptId=${id}&type=${type}&reference=/dashboard/ScriptListTrash`;
     }
 }

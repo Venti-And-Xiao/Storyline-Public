@@ -18,7 +18,7 @@ import { MessageServiceForComponent } from '../../pages/service/sendMessage';
                         (click)="processMenuClick($event)">
                     <i class="pi pi-bars"></i>
                 </button>
-                <a class="layout-topbar-logo" routerLink="/portal">
+                <a class="layout-topbar-logo" (click)="navigateToPortal()">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
                          viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
@@ -1369,5 +1369,9 @@ export class AppTopbar implements AfterViewInit, OnInit {
             this.sendMessage('show menu');
             this.isMenuActive = true;
         }
+    }
+
+    navigateToPortal() {
+        window.location.href = '/portal';
     }
 }

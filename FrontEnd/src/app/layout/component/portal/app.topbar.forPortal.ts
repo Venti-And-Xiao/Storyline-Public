@@ -13,7 +13,7 @@ import { LayoutService } from '../../service/layout.service';
     template: `
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container-for-portal">
-                <a class="layout-topbar-logo" routerLink="/portal" style="height: 4rem;">
+                <a class="layout-topbar-logo" style="height: 4rem;" (click)="onLogoClick()">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
                          viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
@@ -1193,11 +1193,11 @@ import { LayoutService } from '../../service/layout.service';
 
             <div class="flex">
                 <div style="width: 1em"></div>
-                <a routerLink="/portal">
+                <a (click)="GoToHome()">
                     <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
                 </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                <a routerLink="/help">
+                <a (click)="GoToDocs()">
                     <span class="underline-animation bettweenText-baseAndText-lg">文档</span>
                 </a>
             </div>
@@ -1328,7 +1328,7 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     openSearch() {
-        window.location.href = 'portal/search';
+        window.location.href = '/portal/search';
     }
 
     GoToProfile() {
@@ -1340,7 +1340,7 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     GoToDashboard() {
-        window.location.href = 'dashboard';
+        window.location.href = '/dashboard';
     }
 
     Logout() {
@@ -1374,5 +1374,18 @@ export class AppTopbarForPortal implements AfterViewInit {
             document.getElementById('topbar-menu').className = 'layout-topbar-menu lg:block';
             this.isTheMoreMenuShown = true;
         }
+    }
+
+    onLogoClick() {
+        window.location.href = '/portal';
+    }
+
+    GoToHome() {
+        window.location.href = '/portal';
+    }
+
+    GoToDocs() {
+        // routerLink="/help"
+        window.location.href = '/help';
     }
 }

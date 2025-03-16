@@ -112,8 +112,7 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                               (click)="displayRemoveStoryboardConfirmationWindow = true"
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
-                              [routerLink]="['/functions/editStoryboard']"
-                              [queryParams]="{ id: storyboardId, type: type, reference: reference }"
+                              (click)="editStoryboard2()"
                               *ngIf="!storyboard.isInTrashBin" />
                 </ng-template>
             </p-toolbar>
@@ -583,5 +582,13 @@ export class ViewStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         }
+    }
+
+    editStoryboard2() {
+        /**
+         * [routerLink]="['/functions/editStoryboard']"
+         * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
+         */
+        window.location.href = '/functions/editStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference;
     }
 }

@@ -226,8 +226,7 @@ import { Menu } from 'primeng/menu';
                               (click)="displayRemoveStoryboardConfirmationWindow = true"
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
-                              [routerLink]="['/functions/ViewStoryboard']"
-                              [queryParams]="{ id: storyboardId, type: type, reference: reference }" />
+                              (click)="previewStoryboard()" />
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
                               (click)="showInfoViaToast('小提示', '从你插入分镜的那一刻起，系统已经自动保存了你的分镜表')" />
                 </ng-template>
@@ -1489,5 +1488,13 @@ export class EditStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         }
+    }
+
+    previewStoryboard() {
+        /**
+         * [routerLink]="['/functions/ViewStoryboard']"
+         * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
+         */
+        window.location.href = '/functions/ViewStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference;
     }
 }
