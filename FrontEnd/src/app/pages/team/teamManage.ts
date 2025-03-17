@@ -20,6 +20,8 @@ import { timeout } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { Select } from 'primeng/select';
 import { CheckboxChangeEvent, CheckboxModule } from 'primeng/checkbox';
+import { QuillEditorComponent } from 'ngx-quill';
+import Quill from 'quill';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -46,7 +48,8 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         ToastModule,
         Dialog,
         Select,
-        CheckboxModule
+        CheckboxModule,
+        QuillEditorComponent
     ],
     template: `
         <p-toast />
@@ -232,7 +235,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <path fill="currentColor"
                                       d="M4 21q-.825 0-1.412-.587T2 19V8q0-.825.588-1.412T4 6h4V4q0-.825.588-1.412T10 2h4q.825 0 1.413.588T16 4v2h4q.825 0 1.413.588T22 8v11q0 .825-.587 1.413T20 21zm0-2h16V8H4zm6-13h4V4h-4zM4 19V8z" />
                             </svg>
-                            人才需求管理
+                            人才需求
                         </p-tab>
                         <!--                        <p-tab [value]="2">-->
                         <!--                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">-->
@@ -246,16 +249,23 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <path fill="currentColor"
                                       d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
                             </svg>
-                            团队信息设置
+                            团队信息
                         </p-tab>
                         <p-tab [value]="4">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M10 12q-1.65 0-2.825-1.175T6 8t1.175-2.825T10 4t2.825 1.175T14 8t-1.175 2.825T10 12m-8 6v-.8q0-.825.425-1.55t1.175-1.1q1.45-.725 3-1.138T9.775 13q.425 0 .713.3t.287.725t-.288.713t-.712.287q-1.4 0-2.713.35T4.5 16.35q-.25.125-.375.35T4 17.2v.8h5.775q.425 0 .713.288t.287.712t-.288.713t-.712.287H4q-.825 0-1.412-.587T2 18m13.85 2.2l-.15-.7q-.3-.125-.562-.262T14.6 18.9l-.725.225q-.325.1-.637-.025t-.488-.4l-.2-.35q-.175-.3-.125-.65t.325-.575l.55-.475q-.05-.35-.05-.65t.05-.65l-.55-.475q-.275-.225-.325-.563t.125-.637l.225-.375q.175-.275.475-.4t.625-.025l.725.225q.275-.2.538-.338t.562-.262l.15-.725q.075-.35.338-.562T16.8 11h.4q.35 0 .613.225t.337.575l.15.7q.3.125.562.275t.538.375l.675-.225q.35-.125.675 0t.5.425l.2.35q.175.3.125.65t-.325.575l-.55.475q.05.3.05.625t-.05.625l.55.475q.275.225.325.563t-.125.637l-.225.375q-.175.275-.475.4t-.625.025L19.4 18.9q-.275.2-.538.337t-.562.263l-.15.725q-.075.35-.337.563T17.2 21h-.4q-.35 0-.612-.225t-.338-.575M17 18q.825 0 1.413-.587T19 16t-.587-1.412T17 14t-1.412.588T15 16t.588 1.413T17 18m-7-8q.825 0 1.413-.587T12 8t-.587-1.412T10 6t-1.412.588T8 8t.588 1.413T10 10m.3 8" />
                             </svg>
-                            与我相关的设置
+                            与我相关的
                         </p-tab>
                         <p-tab [value]="5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8.83c0-.53-.21-1.04-.59-1.41l-4.83-4.83c-.37-.38-.88-.59-1.41-.59zm7 6V3.5L18.5 9H14c-.55 0-1-.45-1-1" />
+                            </svg>
+                            剧组资质
+                        </p-tab>
+                        <p-tab [value]="6">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M8 19q-.425 0-.712-.288T7 18t.288-.712T8 17h6.1q1.575 0 2.738-1T18 13.5T16.838 11T14.1 10H7.8l1.9 1.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L4.7 9.7q-.15-.15-.213-.325T4.426 9t.063-.375T4.7 8.3l3.6-3.6q.275-.275.7-.275t.7.275t.275.7t-.275.7L7.8 8h6.3q2.425 0 4.163 1.575T20 13.5t-1.737 3.925T14.1 19z" />
@@ -662,6 +672,68 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                       severity="danger"></p-button>
                         </div>
                     </div>
+
+                    <div *ngIf="selectedTab === 5" class="w-full flex flex-col gap-3">
+                        <span class="font-semibold text-xl">申请表状态</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <p-tag value="未提交" severity="info" *ngIf="status === '未提交' || !status || status === ''"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <p-tag value="审核中" severity="warn" *ngIf="status === '审核中' || status === '等待审核'"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <p-tag value="已通过" severity="success" *ngIf="status === '通过'"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <p-tag value="未通过" severity="danger" *ngIf="status === '不通过'"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <div></div>
+                        <span class="font-semibold text-xl">基础信息（请到团队信息中修改）</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <!-- 分为两栏，用于显示团队的基本信息，团队名称、团队描述、联系邮箱、联系电话、联系微信、位置、团队标志 -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="flex flex-col gap-4">
+                                <span class="font-semibold text-base">团队名称</span>
+                                <p>{{ data['teamName'] }}</p>
+                                <span class="font-semibold text-base">团队描述</span>
+                                <p>{{ data['teamDescription'] }}</p>
+                                <span class="font-semibold text-base">联系邮箱</span>
+                                <p>{{ data['theEmailOfTeam'] }}</p>
+                                <span class="font-semibold text-base">联系电话</span>
+                                <p>{{ data['thePhoneOfTeam'] }}</p>
+                            </div>
+                            <div class="flex flex-col gap-4">
+                                <span class="font-semibold text-base">联系微信</span>
+                                <p>{{ data['theWechatOfTeam'] }}</p>
+                                <span class="font-semibold text-base">位置</span>
+                                <p>{{ data['location'] }}</p>
+                                <span class="font-semibold text-base">团队标志</span>
+                                <p>{{ data['teamAvatar'] }}</p>
+                            </div>
+                        </div>
+                        <div></div>
+                        <span class="font-semibold text-xl">代表作</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <quill-editor (onEditorCreated)="onRepresentativesEditorCreated($event)"
+                                      placeholder=""
+                                      [modules]="quillConfig">
+                        </quill-editor>
+                        <div></div>
+                        <span class="font-semibold text-xl">团队历史</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <quill-editor (onEditorCreated)="onThisTeamHistoryEditorCreated($event)"
+                                      placeholder=""
+                                      [modules]="quillConfig">
+                        </quill-editor>
+                        <div></div>
+                        <span class="font-semibold text-xl">团队的媒体</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <quill-editor (onEditorCreated)="onThisTeamMediaEditorCreated($event)"
+                                      placeholder=""
+                                      [modules]="quillConfig">
+                        </quill-editor>
+                        <div class="flex gap-4">
+                            <p-button label="保存" icon="pi pi-check"></p-button>
+                            <p-button label="清空" icon="pi pi-times"></p-button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -674,7 +746,7 @@ export class teamManagement implements OnInit {
 
     teamId: string = '';
     teamIntro: string = '请写上团队介绍';
-
+    status: any;
     ViewTeamIntroduce: any;
 
     selectedTab = 1;
@@ -735,6 +807,43 @@ export class teamManagement implements OnInit {
     };
     showUpdateTalentsdemand1Window: boolean;
     switchValue: any;
+    quillConfig = {
+        toolbar: [
+            ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
+            ['blockquote', 'code-block'],
+            [{ 'header': 1 }, { 'header': 2 }],               // custom button values
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            //[{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
+            //[{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
+            //[{ 'direction': 'rtl' }],                         // text directio
+            [{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
+            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+            [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
+            [{ 'font': [] }],
+            //[{ 'align': [] }],
+            ['clean']                                         // remove formatting button
+            // ['link', 'image', 'video']                         // link and image, video
+        ],
+        styles: {
+            'ql-editor': {
+                'font-size': '15px' // 设置默认字体大小
+            }
+        },
+        keyboard: {
+            bindings: {
+                handleEnter: {
+                    key: 13,
+                    handler: function(range, context) {
+                        const quill = this.quill;
+                        const currentFormat = quill.getFormat(range.index);
+                        quill.insertText(range.index, '\n', currentFormat);
+                        quill.setSelection(range.index + 1);
+                        return false;
+                    }
+                }
+            }
+        }
+    };
 
     clear(table: Table) {
         table.clear();
@@ -764,7 +873,7 @@ export class teamManagement implements OnInit {
     }
 
     onTabChange($event: MouseEvent) {
-        if (this.selectedTab === 5) {
+        if (this.selectedTab === 6) {
             window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
             this.loadTalentsdemand1();
@@ -1069,5 +1178,17 @@ export class teamManagement implements OnInit {
         }).catch(error => {
             this.showErrorViaToast('修改失败', '请检查网络连接');
         });
+    }
+
+    onRepresentativesEditorCreated($event: Quill) {
+
+    }
+
+    onThisTeamHistoryEditorCreated($event: Quill) {
+
+    }
+
+    onThisTeamMediaEditorCreated($event: Quill) {
+
     }
 }
