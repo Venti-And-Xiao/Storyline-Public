@@ -40,6 +40,11 @@ export class AppMenu implements AfterViewInit, OnInit {
                         command: () => {
                             window.history.back();
                         }
+                    },
+                    {
+                        label: '反馈中心', icon: 'pi pi-fw pi-comment', command: () => {
+                            window.open('https://github.com/Venti-And-Xiao/Storyline-Public/issues');
+                        }
                     }
                 ]
             },
