@@ -15,6 +15,9 @@ import { InputTextarea } from 'primeng/inputtextarea';
 import { Select } from 'primeng/select';
 import { QuillModule } from 'ngx-quill';
 import Quill from 'quill';
+import * as Y from 'yjs';
+import { QuillBinding } from 'y-quill';
+import { WebsocketProvider } from 'y-websocket';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -121,6 +124,9 @@ export class EditScript implements OnInit {
     ScriptType: any;
     displayRemoveScriptConfirmationWindow: boolean = false;
     showScriptWindow: boolean;
+    ydoc: any;
+    ytext: any;
+    binding: any;
     Script: Script = {
         ScriptId: BigInt(0),
         ScriptName: '',
@@ -482,7 +488,54 @@ export class EditScript implements OnInit {
             }
         `;
         document.head.appendChild(style);
+        this.ydoc = new Y.Doc();
+        this.ytext = this.ydoc.getText('quill');
         this.loadScript();
+        if (this.ScriptType === 'personal') {
+            fetch('http://127.0.0.1:5000/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    const ScriptName = data.data.ScriptName;
+                    const provider = new WebsocketProvider(
+                        'ws://localhost:9000',
+                        ScriptName.toString(),
+                        this.ydoc
+                    );
+                    this.binding = new QuillBinding(this.ytext, this.editor, provider.awareness);
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本信息加载失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch('http://127.0.0.1:5000/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    const ScriptName = data.data.ScriptName;
+                    const provider = new WebsocketProvider(
+                        'ws://localhost:9000',
+                        ScriptName.toString(),
+                        this.ydoc
+                    );
+                    this.binding = new QuillBinding(this.ytext, this.editor, provider.awareness);
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本信息加载失败');
+            });
+        }
         // 定时保存（三十秒一次）
         setInterval(() => {
             this.saveScript(false);
