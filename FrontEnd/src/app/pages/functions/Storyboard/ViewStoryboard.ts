@@ -246,7 +246,7 @@ export class ViewStoryboard implements OnInit {
             }).then(data => {
                 if (data.status == 'success') {
                     this.storyboard = data.data;
-                    this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
+                    this.titleService.setTitle('正在预览分镜表：' + data.data.StoryboardName + ' - Storyline');
                 } else {
                     this.titleService.setTitle('好像出了点问题 - Storyline');
                 }
@@ -271,7 +271,7 @@ export class ViewStoryboard implements OnInit {
             }).then(data => {
                 if (data.status == 'success') {
                     this.storyboard = data.data;
-                    this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
+                    this.titleService.setTitle('正在预览分镜表：' + data.data.StoryboardName + ' - Storyline');
                 } else {
                     this.titleService.setTitle('好像出了点问题 - Storyline');
                 }
