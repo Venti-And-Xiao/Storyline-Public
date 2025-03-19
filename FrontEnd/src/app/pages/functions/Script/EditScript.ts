@@ -504,7 +504,7 @@ export class EditScript implements OnInit {
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    window.location.href = '/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference;
+                    window.location.replace('/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference);
                 } else {
                     this.showErrorViaToast('保存失败', '剧本内容保存失败');
                 }

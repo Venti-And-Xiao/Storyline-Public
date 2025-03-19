@@ -1495,6 +1495,6 @@ export class EditStoryboard implements OnInit {
          * [routerLink]="['/functions/ViewStoryboard']"
          * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
          */
-        window.location.href = '/functions/ViewStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference;
+        window.location.replace('/functions/ViewStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference);
     }
 }
