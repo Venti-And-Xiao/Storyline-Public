@@ -18,6 +18,7 @@ import Quill from 'quill';
 import * as Y from 'yjs';
 import { QuillBinding } from 'y-quill';
 import { WebsocketProvider } from 'y-websocket';
+import QuillCursors from 'quill-cursors';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -162,6 +163,12 @@ export class EditScript implements OnInit {
             ['clean']                                         // remove formatting button
             // ['link', 'image', 'video']                         // link and image, video
         ],
+        cursors: true,
+        history: {
+            // Local undo shouldn't undo changes
+            // from remote users
+            userOnly: true
+        },
         styles: {
             'ql-editor': {
                 'font-size': '15px' // 设置默认字体大小
@@ -183,6 +190,9 @@ export class EditScript implements OnInit {
         }
     };
     scriptContent: any;
+    avatar: string;
+    uid: any;
+    private username: any;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -209,7 +219,7 @@ export class EditScript implements OnInit {
             this.ScriptType = params['type'];         // 个人剧本或者团队剧本
             this.reference = params['reference'];
         });
-
+        Quill.register('modules/cursors', QuillCursors);
         this.loadScriptInfo();
     }
 
@@ -490,6 +500,25 @@ export class EditScript implements OnInit {
         document.head.appendChild(style);
         this.ydoc = new Y.Doc();
         this.ytext = this.ydoc.getText('quill');
+        // fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        //     method: 'GET',
+        //     headers: {
+        //         'Content-Type': 'application/json',
+        //         'Cookies': document.cookie
+        //     }
+        // }).then(response => response.json()).then(data => {
+        //     if (data.status === 'failed' && data.message === '未登录') {
+        //         window.location.href = '/login?redirectUrl=' + window.location.href;
+        //     } else {
+        //         this.uid = data.uid.toString();
+        //         this.username = data.username;
+        //         const cursorsModule = editor.getModule('cursors') as any;
+        //         cursorsModule.createCursor(this.uid, this.username, 'blue');
+        //     }
+        //     console.log('Avatar:', this.avatar);
+        // }).catch(error => {
+        //     console.error('Error:', error);
+        // });
         this.loadScript();
         if (this.ScriptType === 'personal') {
             fetch('http://127.0.0.1:5000/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
