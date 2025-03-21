@@ -1332,7 +1332,7 @@ export class Login implements AfterViewInit, OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                if (this.referer.includes('auth')) {
+                if (this.referer.includes('auth') || this.referer.includes('login') || this.referer === '' || this.referer.includes('register') || this.referer.includes('forgetPassword')) {
                     window.location.href = '/portal';
                 } else {
                     window.location.href = this.referer;
@@ -1408,7 +1408,7 @@ export class Login implements AfterViewInit, OnInit {
                     document.cookie = 'token=' + data.token + '; path=/; max-age=' + 60 * 60 * 24 * 7;
                     document.cookie = 'username=' + username + '; path=/; max-age' + 60 * 60 * 24 * 7;
                     // 跳转到首页
-                    if (this.referer.includes('auth')) {
+                    if (this.referer.includes('auth') || this.referer.includes('login') || this.referer === '' || this.referer.includes('register') || this.referer.includes('forgetPassword')) {
                         window.location.href = '/portal';
                     } else {
                         window.location.href = this.referer;
