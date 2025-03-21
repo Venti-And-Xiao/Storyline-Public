@@ -1225,6 +1225,10 @@ import { MessageServiceForComponent } from '../../pages/service/sendMessage';
 
                 <div class="layout-topbar-menu hidden lg:block" id="topbar-menu">
                     <div class="layout-topbar-menu-content">
+                        <button type="button" class="layout-topbar-action">
+                            <i class="pi pi-inbox"></i>
+                            <span>消息</span>
+                        </button>
                         <button type="button" class="layout-topbar-action" (click)="openSearch()">
                             <i class="pi pi-search"></i>
                             <span>搜索</span>

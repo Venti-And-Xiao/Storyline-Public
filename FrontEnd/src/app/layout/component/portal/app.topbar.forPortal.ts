@@ -1243,6 +1243,10 @@ import { LayoutService } from '../../service/layout.service';
                         <!--                            <i class="pi pi-inbox"></i>-->
                         <!--                            <span>Messages</span>-->
                         <!--                        </button>-->
+                        <button type="button" class="layout-topbar-action">
+                            <i class="pi pi-inbox"></i>
+                            <span>消息</span>
+                        </button>
                         <button type="button" class="layout-topbar-action" (click)="GoToDashboard()">
                             <i class="pi pi-cog"></i>
                             <span>个人面板</span>
