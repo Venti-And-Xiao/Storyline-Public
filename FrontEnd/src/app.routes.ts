@@ -62,6 +62,7 @@ import { HelpStoryboardListPage } from './app/pages/help/StoryboardList';
 import { HelpAddStoryboardPage } from './app/pages/help/addStoryboard';
 import { HelpEditStoryboardPage } from './app/pages/help/editStoryboard';
 import { HelpAddTeamPage } from './app/pages/help/addTeam';
+import { MessageIndex } from './app/pages/portal/messageIndex';
 
 export const appRoutes: Routes = [
     {
@@ -109,6 +110,7 @@ export const appRoutes: Routes = [
         component: AppLayoutOnlyAppTopbar,      // AppLayout 包含了 AppTopbar
         children: [
             { path: '', component: Portal },
+            { path: 'messageindex', component: MessageIndex },
             { path: 'search', component: Search },
             {
                 path: 'staffacquisition',

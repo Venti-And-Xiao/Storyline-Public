@@ -2,72 +2,50 @@ import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { LayoutService } from '../../layout/service/layout.service';
+import { DataView } from 'primeng/dataview';
+import { SelectButton } from 'primeng/selectbutton';
+import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'app-portal',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, DataView, SelectButton, FormsModule],
     template: `
-        <div class="grid grid-cols-12 gap-8" *ngIf="isLogin">
-            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
-                <div class="card mb-0">
-                    <div class="flex justify-between mb-4">
-                        <div>
-                            <span class="block text-muted-color font-medium mb-4">剧本</span>
-                            <div class="text-surface-900 dark:text-surface-0 font-medium text-xl">{{ scriptCountAll }}
+        <div class="flex items-center justify-center w-full" *ngIf="isLogin">
+            <div class="card flex w-11/12 h-full" style="margin: 0 auto;">
+                <p-dataView [value]="messages" [layout]="'list'" [rows]="10" [paginator]="true"
+                            [rowsPerPageOptions]="[5,10,20]" [class]="'w-full'">
+                    <ng-template #header>
+                        <div class="flex justify-end">
+                            <p-select-button [(ngModel)]="MessageType" [options]="MessageTypeOtions"
+                                             [allowEmpty]="false">
+                                <ng-template #item let-option>
+                                    <i class="pi "
+                                       [ngClass]="{ 'pi-megaphone': option === 'system', 'pi-envelope': option === 'invitation' }"></i>
+                                </ng-template>
+                            </p-select-button>
+                        </div>
+                    </ng-template>
+                    <ng-template #list let-messages>
+                        <div class=" flex flex-col">
+                            <div *ngFor="let message of messages; let i = index">
+
                             </div>
                         </div>
-                        <div class="flex items-center justify-center bg-orange-100 dark:bg-orange-400/10 rounded-border"
-                             style="width: 2.5rem; height: 2.5rem">
-                            <i class="pi pi-list text-orange-500 !text-xl"></i>
+                    </ng-template>
+                    <ng-template #emptymessage>
+                        <div class="flex flex-col items-center justify-center w-full h-full">
+                            <div style="height: 1rem"></div>
+                            <span class="text-lg">没有消息</span>
+                            <div style="height: 1rem"></div>
                         </div>
-                    </div>
-                    <span class="text-muted-color">还有</span>
-                    <span class="text-primary font-medium"> {{ scriptCountUnfinished }} </span>
-                    <span class="text-muted-color">份剧本待完成</span>
-                </div>
-            </div>
-            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
-                <div class="card mb-0">
-                    <div class="flex justify-between mb-4">
-                        <div>
-                            <span class="block text-muted-color font-medium mb-4">分镜表</span>
-                            <div
-                                class="text-surface-900 dark:text-surface-0 font-medium text-xl">{{ storyboardCountAll }}
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-center bg-cyan-100 dark:bg-cyan-400/10 rounded-border"
-                             style="width: 2.5rem; height: 2.5rem">
-                            <i class="pi pi-table text-cyan-500 !text-xl"></i>
-                        </div>
-                    </div>
-                    <span class="text-muted-color">还有</span>
-                    <span class="text-primary font-medium"> {{ storyboardCountUnfinished }} </span>
-                    <span class="text-muted-color">份未完成</span>
-                </div>
-            </div>
-            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
-                <div class="card mb-0">
-                    <div class="flex justify-between mb-4">
-                        <div>
-                            <span class="block text-muted-color font-medium mb-4">故事线</span>
-                            <div
-                                class="text-surface-900 dark:text-surface-0 font-medium text-xl">{{ storylineCountAll }}
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-center bg-purple-100 dark:bg-purple-400/10 rounded-border"
-                             style="width: 2.5rem; height: 2.5rem">
-                            <i class="pi pi-fw pi-align-right text-purple-500 !text-xl"></i>
-                        </div>
-                    </div>
-                    <span class="text-muted-color">还有</span>
-                    <span class="text-primary font-medium"> {{ storylineCountUnfinished }} </span>
-                    <span class="text-muted-color">未完成</span>
-                </div>
+                    </ng-template>
+                </p-dataView>
             </div>
         </div>
         <!-- 使下面的图像在整个页面中居中 -->
-        <div class="flex items-center justify-center w-full" *ngIf="!isLogin" id="not-login">
+        <div class=" flex items-center justify-center w-full
+                " *ngIf="!isLogin" id="not-login">
             <div class="card flex flex-col items-center justify-center h-full" style="width: 97%">
                 <!-- 如果是日间模式 -->
                 <img
@@ -84,7 +62,7 @@ import { LayoutService } from '../../layout/service/layout.service';
         </div>
     `
 })
-export class Portal implements AfterViewInit, OnInit {
+export class MessageIndex implements AfterViewInit, OnInit {
     storyboardCountAll: any;
     storyboardCountUnfinished: any;
     scriptCountAll: any;
@@ -92,6 +70,9 @@ export class Portal implements AfterViewInit, OnInit {
     storylineCountAll: any;
     storylineCountUnfinished: any;
     isLogin: boolean = false;
+    messages: any[];
+    MessageType: any = 'system';
+    MessageTypeOtions: any[] = ['system', 'invitation'];
 
     constructor(private titleService: Title, public layoutService: LayoutService) {
     }
