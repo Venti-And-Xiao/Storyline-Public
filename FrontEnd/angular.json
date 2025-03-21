@@ -29,6 +29,11 @@
                             {
                                 "glob": "**/*",
                                 "input": "public"
+                            },
+                            {
+                                "glob": "**/*",
+                                "input": "src/assets",
+                                "output": "/assets"
                             }
                         ],
                         "styles": [
@@ -38,6 +43,7 @@
                     },
                     "configurations": {
                         "production": {
+                            "aot": true,
                             "budgets": [
                                 {
                                     "type": "initial",

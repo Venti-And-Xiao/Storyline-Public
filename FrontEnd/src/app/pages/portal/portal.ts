@@ -71,11 +71,11 @@ import { LayoutService } from '../../layout/service/layout.service';
             <div class="card flex flex-col items-center justify-center h-full" style="width: 97%">
                 <!-- 如果是日间模式 -->
                 <img
-                    src="/favicon.png"
+                    src="/assets/img/emoji_light.png"
                     alt="Storyline" class="w-fit" *ngIf="!layoutService.isDarkTheme()" />
                 <!-- 如果是夜间模式 -->
                 <img
-                    src="/favicon.png"
+                    src="/assets/img/emoji_dark.png"
                     alt="Storyline" class="w-fit" *ngIf="layoutService.isDarkTheme()" />
                 <div class="text-center mt-4">
                     <span class="text-2xl">等会儿，你还没有登录呢！</span>
