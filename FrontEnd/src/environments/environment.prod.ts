@@ -1,5 +1,5 @@
 // Production environment
 export const environment = {
     production: true,
-    apiUrl: 'https://localhost/api'
+    apiUrl: 'http://localhost:5000'
 };
