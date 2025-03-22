@@ -12,6 +12,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { Tag } from 'primeng/tag';
 import { NgIf } from '@angular/common';
+import { ApiService } from '../../layout/service/api.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
