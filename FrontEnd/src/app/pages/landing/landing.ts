@@ -25,7 +25,9 @@ import { Title } from '@angular/platform-browser';
                 <pricing-widget />
                 <!--                <footer-widget />-->
             </div>
-            
+            <div class="layout-footer w-full bg-surface-0 dark:bg-surface-900">
+                
+            </div>
         </div>
 
     `
