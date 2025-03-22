@@ -274,6 +274,13 @@ import { ApiService } from '../../layout/service/api.service';
                             </svg>
                             人才需求
                         </p-tab>
+                        <p-tab [value]="6">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />
+                            </svg>
+                            物品需求
+                        </p-tab>
                         <p-tab [value]="7">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
@@ -1095,19 +1102,9 @@ import { ApiService } from '../../layout/service/api.service';
                                         需要的数量
                                     </div>
                                 </th>
-                                <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                <th style="min-width: 10rem">
                                     <div class="flex justify-between items-center">
-                                        电话号码
-                                    </div>
-                                </th>
-                                <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
-                                    <div class="flex justify-between items-center">
-                                        邮箱
-                                    </div>
-                                </th>
-                                <th style="min-width: 8rem">
-                                    <div class="flex justify-between items-center">
-                                        微信号
+                                        联系方式
                                     </div>
                                 </th>
                             </tr>
@@ -1126,13 +1123,7 @@ import { ApiService } from '../../layout/service/api.service';
                                     <span>{{ item.TheNumberOfRequestItem }}</span>
                                 </td>
                                 <td>
-                                    <span>{{ item.contactPhone }}</span>
-                                </td>
-                                <td>
-                                    <span>{{ item.contactEmail }}</span>
-                                </td>
-                                <td>
-                                    <span>{{ item.contactWechat }}</span>
+                                    <span>{{ item.contact }}</span>
                                 </td>
                             </tr>
                         </ng-template>
