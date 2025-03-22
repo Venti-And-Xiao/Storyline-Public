@@ -1,3 +1,4 @@
+import argparse
 import multiprocessing
 import os
 import sys
@@ -11,6 +12,9 @@ from flask_cors import CORS
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
+
+parser = argparse.ArgumentParser(description='Process some arguments.')
+parser.add_argument('--host', type=str, default='127.0.0.1', help='The host address')
 
 from server import SQL
 from server.api.Inspiration.Inspiration import inspiration
@@ -60,7 +64,9 @@ cache = Cache(app)
 
 
 def run():
-    app.run(threaded=True)
+    args = parser.parse_args()
+    host = args.host
+    app.run(threaded=True, host=host, port=5000)
 
 
 def removeExpiringToken():
