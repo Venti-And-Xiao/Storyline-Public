@@ -128,7 +128,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
     }
 
     loadStorylineInfo() {
-        fetch('http://localhost:5000/api/storyline/get/info?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/get/info?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -162,7 +162,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         } else {
             this.storyline.isStorylinePublic = 0;
         }
-        fetch('http://localhost:5000/api/storyline/save/info', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/save/info', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -186,7 +186,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
     }
 
     deleteStoryline() {
-        fetch('http://localhost:5000/api/storyline/delete?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/delete?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

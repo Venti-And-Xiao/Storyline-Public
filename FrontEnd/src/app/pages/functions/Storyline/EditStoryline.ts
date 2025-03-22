@@ -201,7 +201,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
     }
 
     loadStorylineInfo() {
-        fetch('http://localhost:5000/api/storyline/get/info?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/get/info?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -692,7 +692,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
     }
 
     deleteStoryline() {
-        fetch('http://localhost:5000/api/storyline/delete?StorylineId=' + this.storylineId + '&StorylineType=' + this.storyline.StorylineType, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/delete?StorylineId=' + this.storylineId + '&StorylineType=' + this.storyline.StorylineType, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -731,7 +731,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
         } else {
             this.storyline.isStorylineInTrashBin = 0;
         }
-        fetch('http://localhost:5000/api/storyline/save/info', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/save/info', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
