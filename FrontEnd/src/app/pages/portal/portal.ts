@@ -2,6 +2,7 @@ import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { LayoutService } from '../../layout/service/layout.service';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-portal',
@@ -98,7 +99,7 @@ export class Portal implements AfterViewInit, OnInit {
 
     ngOnInit() {
         this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
-        fetch('http://127.0.0.1:5000/api/user/countAllThings', {
+        fetch(ApiService.getApiUrl() + '/api/user/countAllThings', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -126,7 +127,7 @@ export class Portal implements AfterViewInit, OnInit {
             }
         });
         if (cookieMap.has('token')) {
-            fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',

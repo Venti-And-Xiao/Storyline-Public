@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { StyleClassModule } from 'primeng/styleclass';
 import { AppConfigurator } from '../app.configurator';
 import { LayoutService } from '../../service/layout.service';
+import { ApiService } from '../../service/api.service';
 
 @Component({
     selector: 'app-topbar',
@@ -1302,7 +1303,7 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     ngAfterViewInit() {
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1348,7 +1349,7 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     Logout() {
-        fetch('http://127.0.0.1:5000/api/user/logout', {
+        fetch(ApiService.getApiUrl() + '/api/user/logout', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

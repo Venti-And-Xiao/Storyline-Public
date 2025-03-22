@@ -10,6 +10,7 @@ import { AppFloatingConfigurator } from '../../layout/component/app.floatingconf
 import { md5 } from 'js-md5';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-register',
@@ -1328,7 +1329,7 @@ export class Register implements AfterViewInit, OnInit {
 
     ngAfterViewInit() {
         // 如果存在token，则跳转到首页
-        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+        fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
             credentials: 'include',
             headers: {
@@ -1394,8 +1395,8 @@ export class Register implements AfterViewInit, OnInit {
         passwordConfirm = md5(passwordConfirm);
         password = md5(password + salt);
         passwordConfirm = md5(passwordConfirm + salt);
-        // 发送POST请求到http://127.0.0.1:5000/api/user/register，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
-        fetch('http://127.0.0.1:5000/api/user/register', {
+        // 发送POST请求到ApiService.getApiUrl()/api/user/register，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
+        fetch(ApiService.getApiUrl() + '/api/user/register', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1410,7 +1411,7 @@ export class Register implements AfterViewInit, OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 // 注册成功
-                fetch('http://127.0.0.1:5000/api/user/login', {
+                fetch(ApiService.getApiUrl() + '/api/user/login', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'

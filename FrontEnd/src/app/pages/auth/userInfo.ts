@@ -9,6 +9,7 @@ import { MessageService } from 'primeng/api';
 import { md5 } from 'js-md5';
 import { HttpHeaders } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-userInfo',
@@ -161,7 +162,7 @@ import { Title } from '@angular/platform-browser';
                 <!--                <p-fileupload name="avatar[]" (onUpload)="onUpload($event)" [multiple]="true" accept="image/*"-->
                 <!--                              method="post" (onBeforeUpload)="onBeforeSend($event)" [headers]="httpHeaders"-->
                 <!--                              [withCredentials]="true"-->
-                <!--                              maxFileSize="1000000" mode="advanced" url="http://127.0.0.1:5000/api/user/uploadAvatar">-->
+                <!--                              maxFileSize="1000000" mode="advanced" url="ApiService.getApiUrl()/api/user/uploadAvatar">-->
                 <!--                    <ng-template #empty>-->
                 <!--                        <div>Drag and drop files to here to upload.</div>-->
                 <!--                    </ng-template>-->
@@ -316,7 +317,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     getUserInfo() {
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -345,7 +346,7 @@ export class UserInfo implements AfterViewInit, OnInit {
 
 
     ngAfterViewInit(): void {
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -377,7 +378,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     saveUserInfo() {
-        fetch('http://127.0.0.1:5000/api/user/saveUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/saveUserInfo', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -411,7 +412,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     logout() {
-        fetch('http://127.0.0.1:5000/api/user/logout', {
+        fetch(ApiService.getApiUrl() + '/api/user/logout', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -438,7 +439,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     runDeleteUser() {
-        fetch('http://127.0.0.1:5000/api/user/remove', {
+        fetch(ApiService.getApiUrl() + '/api/user/remove', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -475,7 +476,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     runChangeEmail() {
-        fetch('http://127.0.0.1:5000/api/user/updateEmail', {
+        fetch(ApiService.getApiUrl() + '/api/user/updateEmail', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -498,7 +499,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     runChangeUsername() {
-        fetch('http://127.0.0.1:5000/api/user/changeUsername', {
+        fetch(ApiService.getApiUrl() + '/api/user/changeUsername', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -525,7 +526,7 @@ export class UserInfo implements AfterViewInit, OnInit {
             this.showWarnViaToast('密码格式错误', '密码必须包含字母和数字，且长度不得小于6位');
             return;
         }
-        fetch('http://127.0.0.1:5000/api/user/changePassword', {
+        fetch(ApiService.getApiUrl() + '/api/user/changePassword', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -549,7 +550,7 @@ export class UserInfo implements AfterViewInit, OnInit {
     }
 
     sendVerifyCode() {
-        fetch('http://127.0.0.1:5000/api/user/sendVerifyCode', {
+        fetch(ApiService.getApiUrl() + '/api/user/sendVerifyCode', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

@@ -22,6 +22,7 @@ import { timeout } from 'rxjs';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { ItemsRequirement } from '../service/ItemsRequirement.service';
 import { User } from '../service/user.service';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -1274,7 +1275,7 @@ export class teamInfoDetail implements OnInit {
             icon: 'pi pi-id-card',
             command: (event: any) => {
                 this.showUserWindow = true;
-                fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1320,7 +1321,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadTeamMembers() {
-        fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/members?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1335,7 +1336,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team&teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1354,7 +1355,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScriptsStatusDoing() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1373,7 +1374,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScriptsStatusDone() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1392,7 +1393,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStoryboards() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=team&teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1411,7 +1412,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStoryboardsStatusDoing() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=doing', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=doing', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1430,7 +1431,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStoryboardsStatusDone() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=done', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=done', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1449,7 +1450,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team&teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1468,7 +1469,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylinesStatusDoing() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=doing', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team&teamId=' + this.teamId + '&status=doing', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1487,7 +1488,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylinesStatusDone() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=done', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team&teamId=' + this.teamId + '&status=done', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1521,7 +1522,7 @@ export class teamInfoDetail implements OnInit {
             this.selectedOptionCreateStoryboard = 'all';
             this.loadStoryboards();
         } else if (this.selectedTab === 0) {
-            fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
+            fetch(ApiService.getApiUrl() + '/api/team/overview?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1536,7 +1537,7 @@ export class teamInfoDetail implements OnInit {
                 }
             });
         } else if (this.selectedTab === 5) {
-            fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
+            fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1560,7 +1561,7 @@ export class teamInfoDetail implements OnInit {
         this.route.queryParams.subscribe(params => {
             this.teamId = params['teamid'];
         });
-        fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/overview?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1573,7 +1574,7 @@ export class teamInfoDetail implements OnInit {
                 this.isAdminInTeam = this.data['isAdminInTeam'];
             }
         });
-        fetch('http://127.0.0.1:5000/api/team/getPermission', {
+        fetch(ApiService.getApiUrl() + '/api/team/getPermission', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json'
@@ -1615,7 +1616,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     closeConfirmationIfYes(uid: any) {
-        fetch('http://127.0.0.1:5000/api/team/members/delete', {
+        fetch(ApiService.getApiUrl() + '/api/team/members/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1683,7 +1684,7 @@ export class teamInfoDetail implements OnInit {
                     icon: 'pi pi-id-card',
                     command: (event: any) => {
                         this.showUserWindow = true;
-                        fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
                             method: 'GET',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -1729,7 +1730,7 @@ export class teamInfoDetail implements OnInit {
                     icon: 'pi pi-id-card',
                     command: (event: any) => {
                         this.showUserWindow = true;
-                        fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
                             method: 'GET',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -1767,7 +1768,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     addMemberProcess() {
-        fetch('http://127.0.0.1:5000/api/team/members/add', {
+        fetch(ApiService.getApiUrl() + '/api/team/members/add', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1809,7 +1810,7 @@ export class teamInfoDetail implements OnInit {
         if (this.storylineCover === '') {
             this.storylineCover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/storylines/team/create', {
+        fetch(ApiService.getApiUrl() + '/api/storylines/team/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1850,7 +1851,7 @@ export class teamInfoDetail implements OnInit {
             this.showErrorViaToast('失败', '剧本名称不能为空');
             return;
         }
-        fetch('http://127.0.0.1:5000/api/scripts/team/create', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/team/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1887,7 +1888,7 @@ export class teamInfoDetail implements OnInit {
         if (this.storyboardCover === '') {
             this.storyboardCover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/storyboard/team/create', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/team/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1962,7 +1963,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     saveUser() {
-        fetch('http://127.0.0.1:5000/api/team/members/modify', {
+        fetch(ApiService.getApiUrl() + '/api/team/members/modify', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1988,7 +1989,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScriptsStatusTrash() {
-        fetch('http://127.0.0.1:5000/api/scripts/list/team/trash?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list/team/trash?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -2007,7 +2008,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylinesStatusTrash() {
-        fetch('http://127.0.0.1:5000/api/storyline/list/trash?teamId=' + this.teamId + '&type=team', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list/trash?teamId=' + this.teamId + '&type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -2026,7 +2027,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     private loadStoryboardsStatusTrash() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list/trash?teamId=' + this.teamId + '&type=team', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list/trash?teamId=' + this.teamId + '&type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -2046,7 +2047,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     restoreStoryboard(item: any, team: string) {
-        fetch('http://127.0.0.1:5000/api/storyboard/team/restore', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/team/restore', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2066,7 +2067,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     deleteStoryboard(item: any, team: string) {
-        fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/team/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2092,7 +2093,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     deleteStoryline(id) {
-        fetch('http://127.0.0.1:5000/api/storyline/delete', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2121,7 +2122,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     deleteScript(id) {
-        fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/team/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2149,7 +2150,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     restoreScript(item: any) {
-        fetch('http://127.0.0.1:5000/api/scripts/team/restore', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/team/restore', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2169,7 +2170,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     restoreStoryline(item: any) {
-        fetch('http://127.0.0.1:5000/api/storyline/team/restore', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/team/restore', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

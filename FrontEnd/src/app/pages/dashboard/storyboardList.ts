@@ -11,6 +11,7 @@ import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-storyboard-list',
@@ -157,7 +158,7 @@ export class StoryboardList implements OnInit {
     }
 
     showPersonalStoryboard() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=personal', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -171,7 +172,7 @@ export class StoryboardList implements OnInit {
     }
 
     showAllStoryboard() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -185,7 +186,7 @@ export class StoryboardList implements OnInit {
     }
 
     showTeamStoryboard() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -199,7 +200,7 @@ export class StoryboardList implements OnInit {
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -253,7 +254,7 @@ export class StoryboardList implements OnInit {
         if (this.Cover === '') {
             this.Cover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/storyboard/user/create', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/user/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -279,7 +280,7 @@ export class StoryboardList implements OnInit {
 
     deleteStoryboard(item: any) {
         if (item.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -297,7 +298,7 @@ export class StoryboardList implements OnInit {
                 console.error('Error:', error);
             });
         } else if (item.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

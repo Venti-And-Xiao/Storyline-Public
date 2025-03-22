@@ -41,7 +41,7 @@ export class Landing implements OnInit {
     }
 
     ngOnInit() {
-        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+        fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
             credentials: 'include',
             headers: {

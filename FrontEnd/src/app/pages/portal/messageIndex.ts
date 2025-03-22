@@ -5,6 +5,7 @@ import { LayoutService } from '../../layout/service/layout.service';
 import { DataView } from 'primeng/dataview';
 import { SelectButton } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-portal',
@@ -79,7 +80,7 @@ export class MessageIndex implements AfterViewInit, OnInit {
 
     ngOnInit() {
         this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
-        fetch('http://127.0.0.1:5000/api/user/countAllThings', {
+        fetch(ApiService.getApiUrl() + '/api/user/countAllThings', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -107,7 +108,7 @@ export class MessageIndex implements AfterViewInit, OnInit {
             }
         });
         if (cookieMap.has('token')) {
-            fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',

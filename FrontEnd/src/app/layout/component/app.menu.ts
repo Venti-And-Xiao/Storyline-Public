@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { AppMenuitem } from './app.menuitem';
+import { ApiService } from '../service/api.service';
 
 @Component({
     selector: 'app-menu',
@@ -22,7 +23,7 @@ export class AppMenu {
     currentUid: any;
 
     ngOnInit() {
-        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+        fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -38,7 +39,7 @@ export class AppMenu {
         }).catch((error) => {
             console.error('Error:', error);
         });
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

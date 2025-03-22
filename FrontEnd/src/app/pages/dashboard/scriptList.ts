@@ -11,6 +11,7 @@ import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-script-list',
@@ -156,7 +157,7 @@ export class ScriptList implements OnInit {
     }
 
     showPersonalScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=personal', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -170,7 +171,7 @@ export class ScriptList implements OnInit {
     }
 
     showAllScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -184,7 +185,7 @@ export class ScriptList implements OnInit {
     }
 
     showTeamScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -198,7 +199,7 @@ export class ScriptList implements OnInit {
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -252,7 +253,7 @@ export class ScriptList implements OnInit {
         if (this.Cover === '') {
             this.Cover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/scripts/user/create', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/user/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -278,7 +279,7 @@ export class ScriptList implements OnInit {
 
     deleteScripts(id: any, type: any) {
         if (type == 'personal') {
-            fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/user/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -296,7 +297,7 @@ export class ScriptList implements OnInit {
                 this.showErrorViaToast('失败', error);
             });
         } else {
-            fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/team/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

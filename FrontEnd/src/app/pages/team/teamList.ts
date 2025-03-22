@@ -12,6 +12,7 @@ import { Dialog } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-teamlist',
@@ -143,7 +144,7 @@ export class TeamList implements OnInit {
     }
 
     showCreatedTeams() {
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=created', {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=created', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -158,7 +159,7 @@ export class TeamList implements OnInit {
     }
 
     showAllTeams() {
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=all', {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -173,7 +174,7 @@ export class TeamList implements OnInit {
     }
 
     showJoinedTeams() {
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=joined', {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=joined', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -189,7 +190,7 @@ export class TeamList implements OnInit {
 
     ngOnInit(): void {
         this.titleService.setTitle('剧组列表 - Storyline');
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=all', {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -234,7 +235,7 @@ export class TeamList implements OnInit {
 
     createTeam() {
         this.displayDialog = false;
-        fetch('http://127.0.0.1:5000/api/teams/create', {
+        fetch(ApiService.getApiUrl() + '/api/teams/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

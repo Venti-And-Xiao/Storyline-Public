@@ -7,6 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-givePermission',
@@ -138,7 +139,7 @@ export class GivePermission implements OnInit {
     }
 
     ngOnInit() {
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -153,7 +154,7 @@ export class GivePermission implements OnInit {
         }).catch(error => {
             this.showErrorViaToast('获取用户信息失败', '网络错误');
         });
-        fetch('http://127.0.0.1:5000/api/user/list', {
+        fetch(ApiService.getApiUrl() + '/api/user/list', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -165,7 +166,7 @@ export class GivePermission implements OnInit {
                 this.originalMembers = data.result;
             }
         });
-        fetch('http://127.0.0.1:5000/api/user/permissionList', {
+        fetch(ApiService.getApiUrl() + '/api/user/permissionList', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -202,7 +203,7 @@ export class GivePermission implements OnInit {
         }
         let now = new Date();
         let giveTime = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate() + ' ' + now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
-        fetch('http://127.0.0.1:5000/api/user/givePermission', {
+        fetch(ApiService.getApiUrl() + '/api/user/givePermission', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

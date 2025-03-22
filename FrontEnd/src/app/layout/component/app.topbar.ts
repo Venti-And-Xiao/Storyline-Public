@@ -6,6 +6,7 @@ import { StyleClassModule } from 'primeng/styleclass';
 import { AppConfigurator } from './app.configurator';
 import { LayoutService } from '../service/layout.service';
 import { MessageServiceForComponent } from '../../pages/service/sendMessage';
+import { ApiService } from '../service/api.service';
 
 @Component({
     selector: 'app-topbar',
@@ -1295,7 +1296,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
     }
 
     ngAfterViewInit() {
-        fetch('http://127.0.0.1:5000/api/user/avatar', {
+        fetch(ApiService.getApiUrl() + '/api/user/avatar', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie
@@ -1327,7 +1328,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
     }
 
     Logout() {
-        fetch('http://127.0.0.1:5000/api/user/logout', {
+        fetch(ApiService.getApiUrl() + '/api/user/logout', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

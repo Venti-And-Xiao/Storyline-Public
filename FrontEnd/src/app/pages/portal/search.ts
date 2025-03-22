@@ -18,6 +18,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 interface expandedRows {
     [key: string]: boolean;
@@ -144,7 +145,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/user/SearchUser', {
+                fetch(ApiService.getApiUrl() + '/api/user/SearchUser', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {

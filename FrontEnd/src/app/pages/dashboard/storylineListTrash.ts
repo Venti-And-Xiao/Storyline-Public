@@ -10,6 +10,7 @@ import { InputText } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-storyline-list-trash',
@@ -122,7 +123,7 @@ export class StorylineListTrash implements OnInit {
     }
 
     showPersonalStoryboard() {
-        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=personal', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list/trash?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -136,7 +137,7 @@ export class StorylineListTrash implements OnInit {
     }
 
     showAllStoryboard() {
-        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list/trash?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -150,7 +151,7 @@ export class StorylineListTrash implements OnInit {
     }
 
     showTeamStoryboard() {
-        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=team', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list/trash?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -164,7 +165,7 @@ export class StorylineListTrash implements OnInit {
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/storyline/list/trash?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list/trash?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -209,7 +210,7 @@ export class StorylineListTrash implements OnInit {
 
     restoreStoryboard(item) {
         if (item.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyline/user/restore', {
+            fetch(ApiService.getApiUrl() + '/api/storyline/user/restore', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -227,7 +228,7 @@ export class StorylineListTrash implements OnInit {
                 console.error('Error:', error);
             });
         } else if (item.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyline/team/restore', {
+            fetch(ApiService.getApiUrl() + '/api/storyline/team/restore', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

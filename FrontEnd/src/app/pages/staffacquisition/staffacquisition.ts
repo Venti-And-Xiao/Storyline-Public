@@ -1,15 +1,16 @@
-import { AppSidebarStaffacquisition } from '../../layout/component/Storyline/app.sidebar.for.Staffacquisition'
+import { AppSidebarStaffacquisition } from '../../layout/component/Storyline/app.sidebar.for.Staffacquisition';
 import { Table, TableModule } from 'primeng/table';
-import { ActivatedRoute, RouterLink,RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterLink, RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
-import { Component, OnInit,AfterViewInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ViewChild, ElementRef } from '@angular/core';
 import { TalentsDemand } from '../service/talentsdemand.service';
 import { NgModule } from '@angular/core';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-staffacquisition',
     standalone: true,
-    imports: [AppSidebarStaffacquisition,RouterModule,TableModule],
+    imports: [AppSidebarStaffacquisition, RouterModule, TableModule],
     template: `
         <app-sidebar></app-sidebar>
         <div class="layout-main-center" style="margin-left:25% ;margin-right:3%">
@@ -22,12 +23,12 @@ import { NgModule } from '@angular/core';
         </div>
     `
 })
-export class Staffacquisition implements AfterViewInit{
+export class Staffacquisition implements AfterViewInit {
     @ViewChild('filter') filter!: ElementRef;
     model: MenuItem[] = [];
     selectedTabChange: string = 'jobPostings';
     talentsdemand1: TalentsDemand[] = [];
-    
+
     constructor(private route: ActivatedRoute) {
     }
 
@@ -41,7 +42,7 @@ export class Staffacquisition implements AfterViewInit{
             }
         });
         if (cookieMap.has('token')) {
-            fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',

@@ -21,6 +21,7 @@ import { Export } from '@antv/x6-plugin-export';
 import { InputText } from 'primeng/inputtext';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { Storyline } from '../../service/Storyline.service';
+import { ApiService } from '../../../layout/service/api.service';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -627,7 +628,7 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         }
 
         // 加载数据
-        fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.type, {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie

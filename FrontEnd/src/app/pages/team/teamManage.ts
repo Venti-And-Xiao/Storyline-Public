@@ -22,6 +22,7 @@ import { Select } from 'primeng/select';
 import { CheckboxChangeEvent, CheckboxModule } from 'primeng/checkbox';
 import { QuillEditorComponent } from 'ngx-quill';
 import Quill from 'quill';
+import { ApiService } from '../../layout/service/api.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -878,7 +879,7 @@ export class teamManagement implements OnInit {
         } else if (this.selectedTab === 1) {
             this.loadTalentsdemand1();
         } else if (this.selectedTab === 4) {
-            fetch('http://127.0.0.1:5000/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
+            fetch(ApiService.getApiUrl() + '/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -907,7 +908,7 @@ export class teamManagement implements OnInit {
             }
         });
         this.loadTalentsdemand1();
-        fetch('http://127.0.0.1:5000/api/team/teamInfo?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/teamInfo?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -924,7 +925,7 @@ export class teamManagement implements OnInit {
                 this.showWarnViaToast('获取剧组信息失败', data.message);
             }
         });
-        fetch('http://127.0.0.1:5000/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -941,7 +942,7 @@ export class teamManagement implements OnInit {
     }
 
     loadTalentsdemand1() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -961,7 +962,7 @@ export class teamManagement implements OnInit {
 
     saveIntroduce() {
         let base64Introduce = Base64.encodeBase64(this.teamIntro);
-        fetch('http://127.0.0.1:5000/api/team/saveTeamInfo?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/saveTeamInfo?teamId=' + this.teamId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -989,7 +990,7 @@ export class teamManagement implements OnInit {
     }
 
     deleteTeam() {
-        fetch('http://127.0.0.1:5000/api/teams/delete', {
+        fetch(ApiService.getApiUrl() + '/api/teams/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1012,7 +1013,7 @@ export class teamManagement implements OnInit {
     }
 
     exitTeam() {
-        fetch('http://127.0.0.1:5000/api/team/members/exit', {
+        fetch(ApiService.getApiUrl() + '/api/team/members/exit', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1040,7 +1041,7 @@ export class teamManagement implements OnInit {
     }
 
     submitTalentsdemand() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/add?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/add?teamId=' + this.teamId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1070,7 +1071,7 @@ export class teamManagement implements OnInit {
     }
 
     getTalentsdemand1(id) {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/getTalentsdemand?teamId=' + this.teamId + '&id=' + id, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/getTalentsdemand?teamId=' + this.teamId + '&id=' + id, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1099,7 +1100,7 @@ export class teamManagement implements OnInit {
     }
 
     updateTalentsdemand() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1129,7 +1130,7 @@ export class teamManagement implements OnInit {
     }
 
     deleteTalentsdemand() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/delete?teamId=' + this.teamId + '&id=' + this.selectedToDeleteTalentsdemandId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/delete?teamId=' + this.teamId + '&id=' + this.selectedToDeleteTalentsdemandId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1155,7 +1156,7 @@ export class teamManagement implements OnInit {
 
     onVisibilityChange($event: CheckboxChangeEvent) {
         console.log($event.checked);
-        fetch('http://127.0.0.1:5000/api/team/teamMember/setshowYouInThisTeam', {
+        fetch(ApiService.getApiUrl() + '/api/team/teamMember/setshowYouInThisTeam', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

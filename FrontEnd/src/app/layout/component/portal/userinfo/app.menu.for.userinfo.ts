@@ -5,6 +5,7 @@ import { MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { visible } from 'ansi-colors';
 import { ToastModule } from 'primeng/toast';
+import { ApiService } from '../../../service/api.service';
 
 
 @Component({
@@ -155,7 +156,7 @@ export class AppMenu implements AfterViewInit, OnInit {
         this.route.queryParams.subscribe(params => {
             this.userId = params['userId'];
         });
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -169,7 +170,7 @@ export class AppMenu implements AfterViewInit, OnInit {
             }
             console.log(this.yourId);
             if (this.yourId !== '-1') {
-                fetch('http://127.0.0.1:5000/api/user/getFollowing?uid=' + this.userId, {
+                fetch(ApiService.getApiUrl() + '/api/user/getFollowing?uid=' + this.userId, {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
@@ -181,7 +182,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                     }
                 });
             }
-            fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
+            fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.userId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -229,7 +230,7 @@ export class AppMenu implements AfterViewInit, OnInit {
             alert('不能关注自己');
             return;
         }
-        fetch('http://127.0.0.1:5000/api/user/follow?uid=' + this.userId, {
+        fetch(ApiService.getApiUrl() + '/api/user/follow?uid=' + this.userId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -250,7 +251,7 @@ export class AppMenu implements AfterViewInit, OnInit {
             this.showErrorViaToast('错误', '不能取消关注自己');
             return;
         }
-        fetch('http://127.0.0.1:5000/api/user/unfollow?uid=' + this.userId, {
+        fetch(ApiService.getApiUrl() + '/api/user/unfollow?uid=' + this.userId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

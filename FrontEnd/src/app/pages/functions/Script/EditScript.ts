@@ -19,6 +19,7 @@ import * as Y from 'yjs';
 import { QuillBinding } from 'y-quill';
 import { WebsocketProvider } from 'y-websocket';
 import QuillCursors from 'quill-cursors';
+import { ApiService } from '../../../layout/service/api.service';
 
 @Component({
     selector: 'app-edit-storyline',
@@ -229,7 +230,7 @@ export class EditScript implements OnInit {
 
     deleteTheScript() {
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/user/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -250,7 +251,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('删除失败', '剧本删除失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/team/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -292,7 +293,7 @@ export class EditScript implements OnInit {
             return;
         }
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptContent', {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -314,7 +315,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('保存失败', '剧本内容保存失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/updateScriptContent', {
+            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -340,7 +341,7 @@ export class EditScript implements OnInit {
 
     loadScript() {
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/getScriptContent?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptContent?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -356,7 +357,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('加载失败', '剧本内容加载失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/getScriptContent?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptContent?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -385,7 +386,7 @@ export class EditScript implements OnInit {
             return;
         }
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptInfo', {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptInfo', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -410,7 +411,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('保存失败', '剧本信息保存失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/updateScriptInfo', {
+            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptInfo', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -439,7 +440,7 @@ export class EditScript implements OnInit {
 
     loadScriptInfo() {
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -463,7 +464,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('加载失败', '剧本信息加载失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -500,7 +501,7 @@ export class EditScript implements OnInit {
         document.head.appendChild(style);
         this.ydoc = new Y.Doc();
         this.ytext = this.ydoc.getText('quill');
-        // fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        // fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
         //     method: 'GET',
         //     headers: {
         //         'Content-Type': 'application/json',
@@ -521,7 +522,7 @@ export class EditScript implements OnInit {
         // });
         this.loadScript();
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -543,7 +544,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('加载失败', '剧本信息加载失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -574,7 +575,7 @@ export class EditScript implements OnInit {
 
     saveScriptAndGoToViewScript() {
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptContent', {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -594,7 +595,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('保存失败', '剧本内容保存失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/updateScriptContent', {
+            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

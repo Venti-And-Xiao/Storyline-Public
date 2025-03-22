@@ -11,6 +11,7 @@ import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-storyline-list',
@@ -156,7 +157,7 @@ export class StorylineList implements OnInit {
     }
 
     showPersonalStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=personal', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -170,7 +171,7 @@ export class StorylineList implements OnInit {
     }
 
     showAllStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -184,7 +185,7 @@ export class StorylineList implements OnInit {
     }
 
     showTeamStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -198,7 +199,7 @@ export class StorylineList implements OnInit {
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -253,7 +254,7 @@ export class StorylineList implements OnInit {
         if (this.Cover === '') {
             this.Cover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/storylines/user/create', {
+        fetch(ApiService.getApiUrl() + '/api/storylines/user/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -279,7 +280,7 @@ export class StorylineList implements OnInit {
 
     deleteStorylines(item) {
         console.log(item);
-        fetch('http://127.0.0.1:5000/api/storyline/delete', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
