@@ -63,6 +63,7 @@ import { HelpAddStoryboardPage } from './app/pages/help/addStoryboard';
 import { HelpEditStoryboardPage } from './app/pages/help/editStoryboard';
 import { HelpAddTeamPage } from './app/pages/help/addTeam';
 import { MessageIndex } from './app/pages/portal/messageIndex';
+import { usersPage } from './app/pages/dashboard/users';
 
 export const appRoutes: Routes = [
     {
@@ -81,7 +82,8 @@ export const appRoutes: Routes = [
             { path: 'StoryboardList', component: StoryboardList },
             { path: 'CopyrightPage', component: CopyrightPage },
             { path: 'givePermission', component: GivePermission },
-            { path: 'StoryboardListTrash', component: StoryboardListTrash }
+            { path: 'StoryboardListTrash', component: StoryboardListTrash },
+            { path: 'users', component: usersPage }
         ]
     },
     {

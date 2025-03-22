@@ -146,6 +146,11 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user-plus',
                         items: [
                             {
+                                label: '用户列表',
+                                icon: 'pi pi-fw pi-users',
+                                routerLink: ['/dashboard/users']
+                            },
+                            {
                                 label: '给予用户权限',
                                 icon: 'pi pi-fw pi-user-plus',
                                 routerLink: ['/dashboard/givePermission']
