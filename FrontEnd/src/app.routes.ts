@@ -71,6 +71,7 @@ export const appRoutes: Routes = [
         component: AppLayout,
         children: [
             { path: '', component: Dashboard },
+            { path: 'messageindex', component: MessageIndex },
             { path: 'search', component: Search },
             { path: 'StorylineList', component: StorylineList },
             { path: 'StorylineListTrash', component: StorylineListTrash },
