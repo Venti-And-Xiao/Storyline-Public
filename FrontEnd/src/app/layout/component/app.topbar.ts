@@ -1226,7 +1226,8 @@ import { ApiService } from '../service/api.service';
 
                 <div class="layout-topbar-menu hidden lg:block" id="topbar-menu">
                     <div class="layout-topbar-menu-content">
-                        <button type="button" class="layout-topbar-action">
+                        <button type="button" class="layout-topbar-action"
+                                (click)="GoToMessageIndex()">
                             <i class="pi pi-inbox"></i>
                             <span>消息</span>
                         </button>
@@ -1293,6 +1294,10 @@ export class AppTopbar implements AfterViewInit, OnInit {
             document.getElementById('topbar-menu').className = 'layout-topbar-menu lg:block';
             this.isTheMoreMenuShown = true;
         }
+    }
+
+    GoToMessageIndex() {
+        window.location.href = '/dashboard/messageindex';
     }
 
     ngAfterViewInit() {
@@ -1379,4 +1384,6 @@ export class AppTopbar implements AfterViewInit, OnInit {
     navigateToPortal() {
         window.location.href = '/portal';
     }
+
+    protected readonly window = window;
 }
