@@ -26,6 +26,7 @@ import { Title } from '@angular/platform-browser';
                 <!--                <footer-widget />-->
             </div>
             <div class="layout-footer w-full bg-surface-0 dark:bg-surface-900">
+                Storyline 产品的所有权和运营权归“基于flask的影视故事线设计系统”团队所有。
                 
             </div>
         </div>
