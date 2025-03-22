@@ -15,6 +15,7 @@ sys.path.insert(0, BASE_DIR)
 
 parser = argparse.ArgumentParser(description='Process some arguments.')
 parser.add_argument('--host', type=str, default='127.0.0.1', help='The host address')
+parser.add_argument('--ssl', type=bool, default=False, help='Using ssl or not')
 
 from server import SQL
 from server.api.Inspiration.Inspiration import inspiration
@@ -66,7 +67,11 @@ cache = Cache(app)
 def run():
     args = parser.parse_args()
     host = args.host
-    app.run(threaded=True, host=host, port=5000)
+    ssl = args.ssl
+    if ssl:
+        app.run(threaded=True, host=host, port=5000, ssl_context=('/ssl/cert.pem', '/ssl/key.pem'))
+    else:
+        app.run(threaded=True, host=host, port=5000)
 
 
 def removeExpiringToken():
