@@ -26,6 +26,7 @@ import { Title } from '@angular/platform-browser';
                 <!--                <footer-widget />-->
             </div>
         </div>
+        
     `
 })
 export class Landing implements OnInit {
