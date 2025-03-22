@@ -69,7 +69,7 @@ def run():
     host = args.host
     ssl = args.ssl
     if ssl:
-        app.run(threaded=True, host=host, port=5000, ssl_context=('/ssl/cert.pem', '/ssl/key.pem'))
+        app.run(threaded=True, host=host, port=5000, ssl_context=('/ssl/cert.pem', '/ssl/cert.key'))
     else:
         app.run(threaded=True, host=host, port=5000)
 
