@@ -133,7 +133,7 @@ export class AppMenu {
                         label: '用户',
                         icon: 'pi pi-fw pi-user',
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',
@@ -252,7 +252,7 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',
@@ -366,7 +366,7 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',
@@ -489,7 +489,7 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',
