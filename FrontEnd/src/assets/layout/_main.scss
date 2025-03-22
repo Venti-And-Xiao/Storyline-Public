@@ -35,3 +35,34 @@
         color: var(--p-inputtext-color); /* Change the text color */
     }
 }
+
+/* 更全面的控件隐藏方案 */
+.custom-video-player {
+    /* 基本控件隐藏 */
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+/* 隐藏所有默认控件 - Webkit浏览器 (Chrome, Safari) */
+.custom-video-player::-webkit-media-controls {
+    display: none !important;
+}
+
+.custom-video-player::-webkit-media-controls-start-playback-button {
+    display: none !important;
+}
+
+.custom-video-player::-webkit-media-controls-play-button {
+    display: none !important;
+}
+
+/* 隐藏Firefox视频控件 */
+.custom-video-player::-moz-media-controls {
+    display: none !important;
+}
+
+/* 确保不显示默认控件 */
+.custom-video-player:not([controls]) {
+    display: inline-block;
+}

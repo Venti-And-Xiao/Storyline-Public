@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { TableModule } from 'primeng/table';
 import { Button, ButtonDirective } from 'primeng/button';
@@ -91,8 +91,9 @@ import { ApiService } from '../../../layout/service/api.service';
                        [(ngModel)]="NewStoryboardNode.DescriptionOfTheShots" />
                 <span>人声</span>
                 <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="NewStoryboardNode.HumanAudio" />
-                <span>视频url</span>
-                <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
+                <span>视频或图片的url</span>
+                <input pInputText type="text" placeholder="请输入视频或图片的url"
+                       [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <span>它的前一个镜头（必填）</span>
                 <!--                <select pInputText type="text" placeholder="请输入它的前一个镜头"-->
                 <!--                        [(ngModel)]="ThePrecursorOfNewStoryboardNode" (click)="showStoryboardNodeDescription($event)">-->
@@ -134,8 +135,9 @@ import { ApiService } from '../../../layout/service/api.service';
                        [(ngModel)]="NewStoryboardNode.DescriptionOfTheShots" />
                 <span>人声</span>
                 <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="NewStoryboardNode.HumanAudio" />
-                <span>视频url</span>
-                <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
+                <span>视频或图片的url</span>
+                <input pInputText type="text" placeholder="请输入视频或图片的url"
+                       [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
                               (click)="updateStoryboardNodeContent()"></p-button>
@@ -178,6 +180,14 @@ import { ApiService } from '../../../layout/service/api.service';
                 <p-button label="确定" icon="pi pi-check" (click)="deleteTheStoryboard()" severity="danger" outlined
                           autofocus />
             </ng-template>
+        </p-dialog>
+
+        <p-dialog header="预览" [(visible)]="displayImageViewer" [modal]="true" [style]="{width: '70%'}"
+                  (onHide)="processHidePreviewVideo()" (onShow)="processShowPreviewVideo()">
+            <img src="{{ imageUrl }}" alt="Image" style="width: 100%;" *ngIf="!isVideoFile(imageUrl)" />
+            <video controls src="{{ imageUrl }}" style="width: 100%;" *ngIf="isVideoFile(imageUrl)" autoplay
+                   id="videoPlayer">
+            </video>
         </p-dialog>
 
         <p-dialog header="确认" [(visible)]="displayRemoveStoryboardNodeConfirmationWindow" [style]="{ width: '350px' }"
@@ -239,7 +249,7 @@ import { ApiService } from '../../../layout/service/api.service';
                 <ng-template #header>
                     <tr>
                         <!--                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>-->
-                        <th style="min-width:16rem">视频</th>
+                        <th style="min-width:16rem">视频或图片</th>
                         <th style="min-width:8rem">镜号</th>
                         <th style="min-width:10rem">镜头移动</th>
                         <th style="min-width:10rem">镜头景别</th>
@@ -255,10 +265,17 @@ import { ApiService } from '../../../layout/service/api.service';
                         <!--                        <td class="font-bold">{{ storyboardNode.StoryboardNodeId }}-->
                         <!--                        </td>-->
                         <td style="min-width:100px">
-                            <video controls style="height: 10rem !important; width: 20rem !important;"
-                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null">
-                                <source src="{{ storyboardNode.VideoUrl }}" type="video/mp4">
+                            <video style="height: 10rem !important; width: 20rem !important;"
+                                   class="custom-video-player"
+                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoFile(storyboardNode.VideoUrl)"
+                                   (click)="showImageViewer(storyboardNode.VideoUrl)">
+                                <source src="{{ storyboardNode.VideoUrl }}" type="video/mp4" disabled>
                             </video>
+                            <img
+                                *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && !isVideoFile(storyboardNode.VideoUrl)"
+                                src="{{ storyboardNode.VideoUrl }}" alt="Image"
+                                style="height: 10rem !important; width: 20rem !important;"
+                                (click)="showImageViewer(storyboardNode.VideoUrl)" />
                         </td>
                         <td>{{ storyboardNode.ShotNumber }}</td>
                         <td>{{ storyboardNode.CameraMotion }}</td>
@@ -288,6 +305,7 @@ import { ApiService } from '../../../layout/service/api.service';
 })
 export class EditStoryboard implements OnInit {
 
+    @ViewChild('videoPlayer') videoPlayer: ElementRef<HTMLVideoElement>;
     showStoryboardWindow: boolean = false;
     storyboardId: bigint = BigInt(-1);
     addStoryboardNodeWindowDisplay: boolean = false;
@@ -383,12 +401,14 @@ export class EditStoryboard implements OnInit {
     type: any;
     EditStoryboardNodeWindowDisplay: boolean = false;
     reference: any;
+    displayImageViewer: boolean = false;
+    imageUrl: any;
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
     }
 
-    constructor(private titleService: Title, private route: ActivatedRoute, private service: MessageService) {
+    constructor(private titleService: Title, private cdr: ChangeDetectorRef, private route: ActivatedRoute, private service: MessageService) {
     }
 
     showInfoViaToast(summary: string, detail: string) {
@@ -405,6 +425,17 @@ export class EditStoryboard implements OnInit {
 
     showSuccessViaToast(summary: string, detail: string) {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
+    }
+
+    isVideoFile(url: string): boolean {
+        const videoExtensions = /\.(mp4|webm|ogg)$/i;
+        return videoExtensions.test(url);
+    }
+
+    processHidePreviewVideo() {
+        if (this.videoPlayer && this.videoPlayer.nativeElement) {
+            this.videoPlayer.nativeElement.pause();
+        }
     }
 
     ngOnInit(): void {
@@ -1497,5 +1528,21 @@ export class EditStoryboard implements OnInit {
          * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
          */
         window.location.replace('/functions/ViewStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference);
+    }
+
+    showImageViewer(VideoUrl: any) {
+        if (this.imageUrl !== VideoUrl) {
+            this.imageUrl = VideoUrl;
+        }
+        if (this.videoPlayer && this.videoPlayer.nativeElement) {
+            this.videoPlayer.nativeElement.play();
+        }
+        this.displayImageViewer = true;
+    }
+
+    processShowPreviewVideo() {
+        if (this.videoPlayer && this.videoPlayer.nativeElement) {
+            this.videoPlayer.nativeElement.play();
+        }
     }
 }
