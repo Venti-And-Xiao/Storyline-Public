@@ -4,8 +4,9 @@
     "scripts": {
         "ng": "ng",
         "start": "ng serve",
-        "build": "ng build --configuration production --source-map",
-        "watch": "ng build --watch --configuration development --source-map",
+        "build": "ng build --configuration production",
+        "watch": "ng build --watch --configuration development",
+        "build:prod:sourcemaps": "ng build --configuration production --source-map",
         "format": "prettier --write \"**/*.{js,mjs,ts,mts,d.ts,html}\" --cache",
         "test": "ng test"
     },
