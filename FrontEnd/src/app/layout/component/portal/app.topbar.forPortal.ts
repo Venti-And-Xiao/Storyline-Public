@@ -1198,6 +1198,10 @@ import { ApiService } from '../../service/api.service';
                     <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
                 </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <a (click)="GoToDashboard()">
+                    <span class="underline-animation bettweenText-baseAndText-lg">个人面板</span>
+                </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <a (click)="GoToDocs()">
                     <span class="underline-animation bettweenText-baseAndText-lg">帮助文档</span>
                 </a>
