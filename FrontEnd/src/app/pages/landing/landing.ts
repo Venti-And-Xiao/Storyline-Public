@@ -9,6 +9,7 @@ import { HeroWidget } from './components/herowidget';
 import { FeaturesWidget } from './components/featureswidget';
 import { PricingWidget } from './components/pricingwidget';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-landing',
@@ -28,6 +29,7 @@ import { Title } from '@angular/platform-browser';
             <div class="layout-footer w-full bg-surface-0 dark:bg-surface-900">
                 Storyline 产品的所有权和运营权归“基于flask的影视故事线设计系统”团队所有。
                 
+                {{ !ApiService.isProduction() ? '现在是测试环境' : '现在是生产环境' }}
             </div>
         </div>
 
@@ -53,4 +55,6 @@ export class Landing implements OnInit {
         });
         this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
     }
+
+    protected readonly ApiService = ApiService;
 }
