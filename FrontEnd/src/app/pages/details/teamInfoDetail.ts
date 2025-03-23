@@ -1094,12 +1094,22 @@ import { RequirementsForItems } from '../service/ItemsRequirement.service';
                                 </th>
                                 <th style="min-width: 6rem">
                                     <div class="flex justify-between items-center">
-                                        物品规格
+                                        需要物品数量
                                     </div>
                                 </th>
-                                <th style="min-width: 8em">
+                                <th style="min-width: 6em">
                                     <div class="flex justify-between items-center">
-                                        需要的数量
+                                        定价
+                                    </div>
+                                </th>
+                                <th style="min-width: 6em">
+                                    <div class="flex justify-between items-center">
+                                        结算方式
+                                    </div>
+                                </th>
+                                <th style="min-width: 10rem">
+                                    <div class="flex justify-between items-center">
+                                        需求描述
                                     </div>
                                 </th>
                                 <th style="min-width: 10rem">
@@ -1107,23 +1117,35 @@ import { RequirementsForItems } from '../service/ItemsRequirement.service';
                                         联系方式
                                     </div>
                                 </th>
+                                <th style="min-width: 6rem">
+                                    <div class="flex justify-between items-center">
+                                        状态
+                                    </div>
+                                </th>
                             </tr>
                         </ng-template>
                         <ng-template #body let-item>
                             <tr>
                                 <td>
-                                    {{ item.name }}
+                                    {{ item.ItemName }}
                                 </td>
                                 <td>
-                                    <div class="flex items-center gap-2">
-                                        <span>{{ item.requestItemSpecification }}</span>
-                                    </div>
+                                    {{ item.ItemNumber }}
                                 </td>
                                 <td>
-                                    <span>{{ item.TheNumberOfRequestItem }}</span>
+                                    {{ item.price }}
                                 </td>
                                 <td>
-                                    <span>{{ item.contact }}</span>
+                                    {{ item.MeansOfPayments }}
+                                </td>
+                                <td>
+                                    {{ item.RequirementDescription }}
+                                </td>
+                                <td>
+                                    {{ item.contact }}
+                                </td>
+                                <td>
+                                    {{ item.Status }}
                                 </td>
                             </tr>
                         </ng-template>
@@ -1538,6 +1560,19 @@ export class teamInfoDetail implements OnInit {
                 if (data.status === 'success') {
                     this.talentsdemand1 = data.data;
                     this.originaltalentsdemand1 = data.data;
+                }
+            });
+        } else if (this.selectedTab === 6) {
+            fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/list?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.RequirementsForItems = data.data;
+                    this.originalRequirementsForItems = data.data;
                 }
             });
         }
@@ -2017,7 +2052,7 @@ export class teamInfoDetail implements OnInit {
         });
     }
 
-    private loadStoryboardsStatusTrash() {
+    loadStoryboardsStatusTrash() {
         fetch(ApiService.getApiUrl() + '/api/storyboard/list/trash?teamId=' + this.teamId + '&type=team', {
             method: 'GET',
             headers: {

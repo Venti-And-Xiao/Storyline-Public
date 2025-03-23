@@ -175,7 +175,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
                     <span>招募职位（必填）</span>
-                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="招募职位"
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="物品的名字"
                            style="width: 32rem;">
                     <span>职位描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
@@ -214,7 +214,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
                     <span>物品名（必填）</span>
-                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="招募职位"
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="物品的名字"
                            style="width: 32rem;">
                     <span>需求描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
@@ -246,6 +246,20 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
                 </div>
             </div>
+        </p-dialog>
+
+        <p-dialog header="删除物品需求" [(visible)]="displayDeleteRequirementForItemsDialog" [modal]="true"
+                  [style]="{ width: '350px' }">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除该物品需求</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="确定" icon="pi pi-check" (click)="deleteRequirementForItems()" class="p-button-text"
+                          severity="danger" outlined></p-button>
+                <p-button label="取消" icon="pi pi-times" (click)="displayDeleteRequirementForItemsDialog = false"
+                          class="p-button-text" text></p-button>
+            </ng-template>
         </p-dialog>
 
         <div class="flex flex-col items-center h-full w-full">
@@ -871,6 +885,8 @@ export class teamManagement implements OnInit {
         label: '元/天',
         value: 1
     }, { label: '元/月', value: 2 }];
+    displayDeleteRequirementForItemsDialog: boolean = false;
+    selectedRequirementForItems: any;
 
     clear(table: Table) {
         table.clear();
@@ -1239,7 +1255,8 @@ export class teamManagement implements OnInit {
     }
 
     initDeleteRequirementForItemsWindow(id) {
-
+        this.displayDeleteRequirementForItemsDialog = true;
+        this.selectedRequirementForItems = id;
     }
 
     getRequirementForItems(id) {
@@ -1271,7 +1288,7 @@ export class teamManagement implements OnInit {
     initEditRequirementForItemsWindow(id) {
         this.showUpdateRequirementsForItemsWindow = true;
         this.getRequirementForItems(id);
-        this.selectToUpdatetalentsdemandId = id;
+        this.selectedRequirementForItems = id;
     }
 
     initAddRequirementsForItems() {
@@ -1280,7 +1297,7 @@ export class teamManagement implements OnInit {
     }
 
     updateRequirementForItems() {
-        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/update?teamId=' + this.teamId + '&id=' + this.selectedRequirementForItems, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1338,6 +1355,26 @@ export class teamManagement implements OnInit {
             }
         }).catch(error => {
             this.showErrorViaToast('添加失败', '请检查网络连接');
+        });
+    }
+
+    deleteRequirementForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/delete?teamId=' + this.teamId + '&id=' + this.selectedRequirementForItems, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('删除成功', '您的需求已经删除');
+                this.displayDeleteRequirementForItemsDialog = false;
+                this.loadRequirementsForItems();
+            } else {
+                this.showErrorViaToast('删除失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('删除失败', '请检查网络连接');
         });
     }
 }

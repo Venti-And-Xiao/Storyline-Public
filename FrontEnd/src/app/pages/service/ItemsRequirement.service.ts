@@ -5,6 +5,6 @@ export interface RequirementsForItems {
     price?: string;
     ItemNumber?: number;
     MeansOfPayments?: string;
-    Status?: number;
+    Status?: string;
     contact?: string;
 }
