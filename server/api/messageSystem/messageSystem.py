@@ -98,6 +98,7 @@ def send_message():
     receiverId = resultSet[0][0]
     messageContent = data.get('messageContent')
     teamId = data.get('teamId')
+    currentTime = utc_now.astimezone(pytz.timezone(timezone))
     messageHash = calculate_md5(f'{teamId}{messageContent}{receiverId}{currentTime}')
     senderId = teamId
     sql.executeUpdate(
