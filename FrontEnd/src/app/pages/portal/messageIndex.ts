@@ -2,46 +2,121 @@ import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { LayoutService } from '../../layout/service/layout.service';
-import { DataView } from 'primeng/dataview';
-import { SelectButton } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../layout/service/api.service';
+import { MessageClass } from '../service/message.service';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
+import { Dialog } from 'primeng/dialog';
 
 @Component({
     selector: 'app-portal',
     standalone: true,
-    imports: [CommonModule, DataView, SelectButton, FormsModule],
+    imports: [CommonModule, FormsModule, IconField, InputIcon, InputText, TableModule, Dialog],
     template: `
+        <p-dialog header="消息详情" [(visible)]="displayMessage"
+                  [style]="{width: '50vw', top: '-5vw', position: 'relative'}" [modal]="true">
+            <div class="flex flex-col">
+                <p>消息内容：{{ messageContent }}</p>
+                <p>消息类型：{{ messageType }}</p>
+                <p>发送时间：{{ sendDataTime }}</p>
+            </div>
+        </p-dialog>
+
         <div class="flex items-center justify-center w-full" *ngIf="isLogin">
             <div class="card flex w-11/12 h-full" style="margin: 0 auto;">
-                <p-dataView [value]="messages" [layout]="'list'" [rows]="10" [paginator]="true"
-                            [rowsPerPageOptions]="[5,10,20]" [class]="'w-full'">
-                    <ng-template #header>
-                        <div class="flex justify-end">
-                            <p-select-button [(ngModel)]="MessageType" [options]="MessageTypeOtions"
-                                             [allowEmpty]="false">
-                                <ng-template #item let-option>
-                                    <i class="pi "
-                                       [ngClass]="{ 'pi-megaphone': option === 'system', 'pi-envelope': option === 'invitation' }"></i>
-                                </ng-template>
-                            </p-select-button>
+                <p-table
+                    #dt1
+                    [value]="messages"
+                    dataKey="id"
+                    [rows]="10"
+                    [loading]="false"
+                    [rowHover]="true"
+                    [showGridlines]="true"
+                    [paginator]="true"
+                    [globalFilterFields]="['position']"
+                    responsiveLayout="scroll"
+                    class="w-full"
+                >
+                    <ng-template #caption>
+                        <div style="padding-top: 2px;"></div>
+                        <div class="flex justify-between items-center flex-column sm:flex-row">
+                            <p-iconfield iconPosition="left" class="ml-auto">
+                                <p-inputicon>
+                                    <i class="pi pi-search"></i>
+                                </p-inputicon>
+                                <input pInputText type="text" (input)="onGlobalFilter($event)"
+                                       placeholder="请输入关键字" />
+                            </p-iconfield>
                         </div>
                     </ng-template>
-                    <ng-template #list let-messages>
-                        <div class=" flex flex-col">
-                            <div *ngFor="let message of messages; let i = index">
-
-                            </div>
-                        </div>
+                    <ng-template #header>
+                        <tr>
+                            <th style="min-width: 6rem">
+                                <div class="flex justify-between items-center">
+                                    信息内容
+                                </div>
+                            </th>
+                            <th style="min-width: 2rem">
+                                <div class="flex justify-between items-center">
+                                    类型
+                                </div>
+                            </th>
+                            <th style="min-width: 3em">
+                                <div class="flex justify-between items-center">
+                                    发送时间
+                                </div>
+                            </th>
+                            <th style="min-width: 2rem">
+                                <div class="flex justify-between items-center">
+                                    状态
+                                </div>
+                            </th>
+                            <th style="min-width: 2rem">
+                                <div class="flex justify-between items-center">
+                                    操作
+                                </div>
+                            </th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-message>
+                        <tr>
+                            <td>
+                                {{ message.messageContent }}
+                            </td>
+                            <td>
+                                {{ message.messageType }}
+                            </td>
+                            <td>
+                                {{ message.sendDataTime }}
+                            </td>
+                            <td>
+                                {{ message.status }}
+                            </td>
+                            <td>
+                                <div class="flex justify-between items-center">
+                                    <div class="text-base underline-animation"
+                                         style="cursor: pointer; color: var(--primary-color)"
+                                         (click)="openMessage(message)">
+                                        查看
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
                     </ng-template>
                     <ng-template #emptymessage>
-                        <div class="flex flex-col items-center justify-center w-full h-full">
-                            <div style="height: 1rem"></div>
-                            <span class="text-lg">没有消息</span>
-                            <div style="height: 1rem"></div>
-                        </div>
+                        <tr>
+                            <td colspan="8">暂时没有发布相关的人才需求</td>
+                        </tr>
                     </ng-template>
-                </p-dataView>
+                    <ng-template #loadingbody>
+                        <tr>
+                            <td colspan="8">Loading demand data. Please wait.</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
             </div>
         </div>
         <!-- 使下面的图像在整个页面中居中 -->
@@ -64,41 +139,24 @@ import { ApiService } from '../../layout/service/api.service';
     `
 })
 export class MessageIndex implements AfterViewInit, OnInit {
-    storyboardCountAll: any;
-    storyboardCountUnfinished: any;
-    scriptCountAll: any;
-    scriptCountUnfinished: any;
-    storylineCountAll: any;
-    storylineCountUnfinished: any;
     isLogin: boolean = false;
-    messages: any[];
+    messages: MessageClass[];
     MessageType: any = 'system';
     MessageTypeOtions: any[] = ['system', 'invitation'];
+    displayMessage: boolean = false;
+    messageContent: string;
+    messageType: string;
+    sendDataTime: string;
 
     constructor(private titleService: Title, public layoutService: LayoutService) {
     }
 
     ngOnInit() {
         this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
-        fetch(ApiService.getApiUrl() + '/api/user/countAllThings', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            this.storyboardCountAll = data.storyboardCountAll;
-            this.storyboardCountUnfinished = data.storyboardCountUnfinished;
-            this.scriptCountAll = data.scriptCountAll;
-            this.scriptCountUnfinished = data.scriptCountUnfinished;
-            this.storylineCountAll = data.storylineCountAll;
-            this.storylineCountUnfinished = data.storylineCountUnfinished;
-        }).catch(error => {
-            console.error('Error:', error);
-        });
     }
 
     ngAfterViewInit(): void {
+        this.layoutService.layoutConfig().menuMode = 'overlay';
         let cookies = document.cookie.split(';');
         let cookieMap = new Map<string, string>();
         cookies.forEach(cookie => {
@@ -130,11 +188,72 @@ export class MessageIndex implements AfterViewInit, OnInit {
         }
         document.getElementById('not-login')!.style.height = '10rem';
         document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
+        fetch(ApiService.getApiUrl() + '/api/message/list', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            console.log(data);
+            if (data.status === 'success') {
+                this.messages = data.messageList;
+            } else {
+                this.messages = [];
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
     }
 
     @HostListener('window:resize', ['$event'])
     onResize(event: any) {
         document.getElementById('not-login')!.style.height = '10rem';
         document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
+    }
+
+    onGlobalFilter($event: Event) {
+
+    }
+
+    openMessage(message: any) {
+        this.messageContent = message.messageContent;
+        this.messageType = message.messageType;
+        this.sendDataTime = message.sendDataTime;
+        this.displayMessage = true;
+        fetch(ApiService.getApiUrl() + '/api/message/setRead', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                messageHash: message.messageHash
+            })
+        }).then(response => response.json()).then(data => {
+            console.log(data);
+            this.loadMessages();
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    loadMessages() {
+        fetch(ApiService.getApiUrl() + '/api/message/list', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            console.log(data);
+            if (data.status === 'success') {
+                this.messages = data.messageList;
+            } else {
+                this.messages = [];
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
     }
 }

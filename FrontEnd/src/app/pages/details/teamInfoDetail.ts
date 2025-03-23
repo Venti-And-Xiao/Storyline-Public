@@ -1807,10 +1807,30 @@ export class teamInfoDetail implements OnInit {
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '添加用户成功');
-                this.addMemberWindowDisplay = false;
-                timeout(50);
-                window.location.reload();
+                fetch(ApiService.getApiUrl() + '/api/message/invitation/send', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    },
+                    body: JSON.stringify({
+                        'receiverName': this.memberName,
+                        'messageContent': '我们真诚地邀请您加入我们的团队，一起创造美好的作品',
+                        'teamId': this.teamId
+                    })
+                }).then(response => response.json()).then(data => {
+                    if (data.status === 'success') {
+                        this.showSuccessViaToast('成功', '添加用户成功');
+                        this.addMemberWindowDisplay = false;
+                        timeout(50);
+                        window.location.reload();
+                    } else {
+                        this.showErrorViaToast('失败', data.message);
+                    }
+                }).catch(error => {
+                    this.showErrorViaToast('失败', error);
+                    this.addMemberWindowDisplay = false;
+                });
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
