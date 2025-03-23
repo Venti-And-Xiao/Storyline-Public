@@ -26,8 +26,7 @@ import { Title } from '@angular/platform-browser';
         IconField,
         InputIcon,
         InputText,
-        ToastModule,
-        NgIf
+        ToastModule
     ],
     template: `
         <p-toast />
@@ -44,7 +43,7 @@ import { Title } from '@angular/platform-browser';
                         <i class="pi pi-search"></i>
                     </p-inputicon>
                     <input pInputText type="text" (input)="onGlobalFilter($event)" style="width: 18rem"
-                           placeholder="请输入申请者名称" />
+                           placeholder="请输入剧组名或负责人" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
@@ -59,12 +58,15 @@ import { Title } from '@angular/platform-browser';
                                          src="{{ item.avatar }}"
                                          [alt]="item.name" />
                                 </div>
-                                <div class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
                                     <div class="flex flex-row md:flex-col justify-between items-start gap-2">
                                         <div>
                                             <div class="text-lg font-medium mt-2">{{ item.teamname }}</div>
                                             <span class="font-medium text-surface-500 dark:text-surface-400 text-sm"><br>剧组负责人：{{ item.theCreatorsOfTeam || '暂无负责人' }}</span>
                                         </div>
+                                    </div>
+                                <div class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">
+                                    <div class="flex flex-row justify-start">
+                                        <div class="font-medium text-surface-500 dark:text-surface-400 text-sm">&nbsp;&nbsp;&nbsp;&nbsp;剧组介绍：{{ item.teamDescription }}</div>
                                     </div>
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
@@ -213,6 +215,7 @@ export class TeamQualifications implements OnInit{
         })
         .then(data => {
             this.teamQualifications = data.data;
+            this.originalQualifications = data.data;
             console.log(this.teamQualifications);
         })
         .catch(error => {
@@ -228,8 +231,8 @@ export class TeamQualifications implements OnInit{
             this.teamQualifications = this.originalQualifications;
         } else {
             this.teamQualifications = this.originalQualifications.filter((item: any) => 
-                item.name.toLowerCase().includes(keyword) || 
-                item.realname.toLowerCase().includes(keyword)
+                item.teamname.toLowerCase().includes(keyword) || 
+                item.theCreatorsOfTeam.toLowerCase().includes(keyword)
             );
         }
     }

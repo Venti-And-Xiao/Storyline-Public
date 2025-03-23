@@ -26,8 +26,7 @@ import { Title } from '@angular/platform-browser';
         IconField,
         InputIcon,
         InputText,
-        ToastModule,
-        NgIf
+        ToastModule
     ],
     template: `
         <p-toast />
@@ -214,6 +213,7 @@ export class PersonQualifications implements OnInit{
         })
         .then(data => {
             this.personalQualifications = data.data;
+            this.originalQualifications = data.data;
             console.log(this.personalQualifications);
         })
         .catch(error => {
