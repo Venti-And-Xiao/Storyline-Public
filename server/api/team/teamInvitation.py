@@ -135,8 +135,8 @@ def list_invitations():
             'InvitationHashId': i[0],
             'teamId': i[1],
             'status': statusDict[i[2]],
-            'expireTime': i[3],
-            'sendTime': i[4],
+            'expireTime': i[3].strftime('%Y-%m-%d %H:%M:%S'),
+            'sendTime': i[4].strftime('%Y-%m-%d %H:%M:%S'),
             'receiverName': i[5],
             'permissionName': i[6]
         })
