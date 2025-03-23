@@ -1,4 +1,5 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, app, request, jsonify
+from flask_cors import CORS
 
 from server.SQL import DatabasePool
 from server.config import db_config
@@ -6,7 +7,65 @@ from server.config import db_config
 sql = DatabasePool('StorylineWeb', **db_config)
 
 judgingUserOpApi = Blueprint('judgingUserOpApi', __name__, template_folder='templates')
+CORS(judgingUserOpApi, supports_credentials=True)
 
+def verifyUserLogin(cookies):
+    if cookies is None or len(cookies) == 0:
+        return False, None
+    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
+    if token is None:
+        return False, None
+    resultSet = sql.executeQuery(
+        "select uid from OnlineUser where token = '" + token + "'")
+    if len(resultSet) > 0:
+        return True, resultSet[0][0]
+    else:
+        return False, None
+
+@judgingUserOpApi.route('/api/judgingUser/list', methods=['GET'])
+def judgingUserList():
+    # 使用sessionId获取用户信息
+    cookies = request.headers.get('Cookies')
+    type = request.args.get('type')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录账号'})
+    res = sql.executeQuery(
+        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = "' + str(uid) + '" and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+    if res is None or len(res) == 0:
+        return jsonify({'status': 'fail', 'message': '您的权限不足'})
+    # 查看申请的详细信息
+    if type == 'untreated':
+        res = sql.executeQuery(
+            'select users.avatar, judgingUserVerified.realname, judgingUserVerified.name from users, judgingUserVerified where ApplicationStatus = \'等待审核\' and judgingUserVerified.uid=users.uid')
+        result = []
+        for i in res:
+            result.append({
+                'avatar': i[0],
+                'realname': i[1],
+                'name': i[2]
+            })
+    elif type == 'treated':
+        res = sql.executeQuery(
+            'select users.avatar, judgingUserVerified.realname, judgingUserVerified.name from users, judgingUserVerified where (ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') and judgingUserVerified.uid=users.uid')
+        result = []
+        for i in res:
+            result.append({
+                'avatar': i[0],
+                'realname': i[1],
+                'name': i[2]
+            })
+    elif type == 'all':
+        res = sql.executeQuery(
+            'select users.avatar, judgingUserVerified.realname, judgingUserVerified.name from users, judgingUserVerified where judgingUserVerified.uid=users.uid')
+        result = []
+        for i in res:
+            result.append({
+                'avatar': i[0],
+                'realname': i[1],
+                'name': i[2]
+            })
+    return jsonify({'status': 'success', 'data': result})
 
 # templates文件夹是在当前位置下的templates文件夹
 

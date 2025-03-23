@@ -21,6 +21,7 @@ def team_info():
     res = {}
     Cookies = request.headers.get('Cookies')
     teamId = request.args.get('teamId')
+    res['isInTeam'] = False
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     token = dict([i.split('=') for i in Cookies.split('; ')])['token']

@@ -20,6 +20,8 @@ from server.api.Storyline.Storyline import storylineView
 from server.api.User.User import user
 from server.api.judging.user.opApi import judgingUserOpApi
 from server.api.judging.user.viewApi import judgingUserViewApi
+from server.api.judging.team.opApi import judgingTeamOpApi
+from server.api.judging.team.viewApi import judgingTeamViewApi
 from server.api.team.overviewTeam import overviewTeam
 from server.api.team.teamInfo import teamInfo
 from server.api.team.teamList import teamList
@@ -33,11 +35,12 @@ sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.register_blueprint(user)
 app.register_blueprint(judgingUserOpApi)
+app.register_blueprint(judgingTeamOpApi)
+app.register_blueprint(judgingTeamViewApi)
 app.register_blueprint(judgingUserViewApi)
 app.register_blueprint(userRoleOpApi)
 app.register_blueprint(teamList)
 app.register_blueprint(storyboardView)
-
 app.register_blueprint(inspiration)
 app.register_blueprint(overviewTeam)
 app.register_blueprint(teamMember)

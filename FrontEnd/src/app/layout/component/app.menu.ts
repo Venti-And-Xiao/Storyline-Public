@@ -259,9 +259,9 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-star',
                         routerLink: ['/judging'],
                         items: [
-                            { label: '评审面板', icon: 'pi pi-fw pi-table', routerLink: ['/judging'] },
-                            { label: '评审个人资质', icon: 'pi pi-fw pi-id-card', routerLink: ['/judging'] },
-                            { label: '评审团队资质', icon: 'pi pi-fw pi-users', routerLink: ['/judging'] }
+                            //{ label: '评审面板', icon: 'pi pi-fw pi-table', routerLink: ['/judging'] },
+                            { label: '评审个人资质', icon: 'pi pi-fw pi-id-card', routerLink: ['/judging/personQualifications'] },
+                            { label: '评审团队资质', icon: 'pi pi-fw pi-users', routerLink: ['/judging/teamQualifications'] }
                         ]
                     },
                     {

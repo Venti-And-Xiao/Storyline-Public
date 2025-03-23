@@ -62,6 +62,9 @@ import { HelpStoryboardListPage } from './app/pages/help/StoryboardList';
 import { HelpAddStoryboardPage } from './app/pages/help/addStoryboard';
 import { HelpEditStoryboardPage } from './app/pages/help/editStoryboard';
 import { HelpAddTeamPage } from './app/pages/help/addTeam';
+import { TeamQualifications } from './app/pages/judging/teamQualifications';
+import { PersonQualifications } from './app/pages/judging/personalQualifications';
+
 
 export const appRoutes: Routes = [
     {
@@ -151,7 +154,9 @@ export const appRoutes: Routes = [
         path: 'judging',
         component: AppLayout,
         children: [
-            { path: '', component: Dashboard }
+            { path: '', component: Dashboard },
+            { path: 'personQualifications', component: PersonQualifications },
+            { path: 'teamQualifications', component: TeamQualifications }
         ]
     },
     // {
