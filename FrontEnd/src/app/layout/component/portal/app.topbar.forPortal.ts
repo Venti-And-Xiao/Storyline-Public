@@ -1199,7 +1199,7 @@ import { ApiService } from '../../service/api.service';
                 </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <a (click)="GoToDashboard()">
-                    <span class="underline-animation bettweenText-baseAndText-lg">个人面板</span>
+                    <span class="underline-animation bettweenText-baseAndText-lg">仪表板</span>
                 </a>
                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <a (click)="GoToDocs()">
