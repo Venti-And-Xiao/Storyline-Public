@@ -24,6 +24,7 @@ import { QuillEditorComponent } from 'ngx-quill';
 import Quill from 'quill';
 import { ApiService } from '../../layout/service/api.service';
 import { RequirementsForItems } from '../service/ItemsRequirement.service';
+import { invitation } from '../service/invitation.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -340,25 +341,32 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         <p-tab [value]="3" *ngIf="data.isAMemberOfTeam">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
+                                      d="M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm8-7L4 8v10h16V8zm0-2l8-5H4zM4 8V6v12z" />
+                            </svg>
+                            邀请函
+                        </p-tab>
+                        <p-tab [value]="4" *ngIf="data.isAMemberOfTeam">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
                                       d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
                             </svg>
                             团队信息
                         </p-tab>
-                        <p-tab [value]="4">
+                        <p-tab [value]="5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M10 12q-1.65 0-2.825-1.175T6 8t1.175-2.825T10 4t2.825 1.175T14 8t-1.175 2.825T10 12m-8 6v-.8q0-.825.425-1.55t1.175-1.1q1.45-.725 3-1.138T9.775 13q.425 0 .713.3t.287.725t-.288.713t-.712.287q-1.4 0-2.713.35T4.5 16.35q-.25.125-.375.35T4 17.2v.8h5.775q.425 0 .713.288t.287.712t-.288.713t-.712.287H4q-.825 0-1.412-.587T2 18m13.85 2.2l-.15-.7q-.3-.125-.562-.262T14.6 18.9l-.725.225q-.325.1-.637-.025t-.488-.4l-.2-.35q-.175-.3-.125-.65t.325-.575l.55-.475q-.05-.35-.05-.65t.05-.65l-.55-.475q-.275-.225-.325-.563t.125-.637l.225-.375q.175-.275.475-.4t.625-.025l.725.225q.275-.2.538-.338t.562-.262l.15-.725q.075-.35.338-.562T16.8 11h.4q.35 0 .613.225t.337.575l.15.7q.3.125.562.275t.538.375l.675-.225q.35-.125.675 0t.5.425l.2.35q.175.3.125.65t-.325.575l-.55.475q.05.3.05.625t-.05.625l.55.475q.275.225.325.563t-.125.637l-.225.375q-.175.275-.475.4t-.625.025L19.4 18.9q-.275.2-.538.337t-.562.263l-.15.725q-.075.35-.337.563T17.2 21h-.4q-.35 0-.612-.225t-.338-.575M17 18q.825 0 1.413-.587T19 16t-.587-1.412T17 14t-1.412.588T15 16t.588 1.413T17 18m-7-8q.825 0 1.413-.587T12 8t-.587-1.412T10 6t-1.412.588T8 8t.588 1.413T10 10m.3 8" />
                             </svg>
-                            与我相关的
+                            与我相关
                         </p-tab>
-                        <p-tab [value]="5" *ngIf="data.isAMemberOfTeam">
+                        <p-tab [value]="6" *ngIf="data.isAMemberOfTeam">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8.83c0-.53-.21-1.04-.59-1.41l-4.83-4.83c-.37-.38-.88-.59-1.41-.59zm7 6V3.5L18.5 9H14c-.55 0-1-.45-1-1" />
                             </svg>
                             剧组资质
                         </p-tab>
-                        <p-tab [value]="6">
+                        <p-tab [value]="7">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M8 19q-.425 0-.712-.288T7 18t.288-.712T8 17h6.1q1.575 0 2.738-1T18 13.5T16.838 11T14.1 10H7.8l1.9 1.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L4.7 9.7q-.15-.15-.213-.325T4.426 9t.063-.375T4.7 8.3l3.6-3.6q.275-.275.7-.275t.7.275t.275.7t-.275.7L7.8 8h6.3q2.425 0 4.163 1.575T20 13.5t-1.737 3.925T14.1 19z" />
@@ -614,7 +622,107 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         </p-table>
                     </div>
 
-                    <div *ngIf="selectedTab === 3" class="w-full flex flex-col gap-4">
+                    <div *ngIf="selectedTab === 3" class="w-full">
+                        <p-table
+                            #dt1
+                            [value]="invitations"
+                            dataKey="id"
+                            [rows]="10"
+                            [loading]="loading"
+                            [rowHover]="true"
+                            [showGridlines]="true"
+                            [paginator]="true"
+                            [globalFilterFields]="['position']"
+                            responsiveLayout="scroll"
+                        >
+                            <ng-template #caption>
+                                <div style="padding-top: 2px;"></div>
+                                <div class="flex justify-between items-center flex-column sm:flex-row">
+                                    <p-iconfield iconPosition="left" class="ml-auto">
+                                        <p-inputicon>
+                                            <i class="pi pi-search"></i>
+                                        </p-inputicon>
+                                        <input pInputText type="text"
+                                               (input)="onGlobalFilterInvitations($event)"
+                                               placeholder="请输入关键字" />
+                                    </p-iconfield>
+                                </div>
+                            </ng-template>
+                            <ng-template #header>
+                                <tr>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            用户名
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            职位
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10em">
+                                        <div class="flex justify-between items-center">
+                                            发送时间
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10rem">
+                                        <div class="flex justify-between items-center">
+                                            结束时间
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6em">
+                                        <div class="flex justify-between items-center">
+                                            邀请函状态
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 2rem">
+                                        <div class="flex justify-between items-center">
+                                            操作
+                                        </div>
+                                    </th>
+                                </tr>
+                            </ng-template>
+                            <ng-template #body let-invitation>
+                                <tr>
+                                    <td>
+                                        {{ invitation.receiverName }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.permissionName }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.sendTime }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.expireTime }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.status }}
+                                    </td>
+                                    <td>
+                                        <div class="flex gap-2">
+                                            <!-- -->
+                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                      severity="primary" [outlined]="true"
+                                                      (click)="cancelInvitation(invitation.InvitationHashId)"></p-button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage>
+                                <tr>
+                                    <td colspan="8">暂时没有发布相关的邀请函</td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #loadingbody>
+                                <tr>
+                                    <td colspan="8">Loading demand data. Please wait.</td>
+                                </tr>
+                            </ng-template>
+                        </p-table>
+                    </div>
+
+                    <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
                         <div class="p-6 w-full flex flex-col gap-2">
                             <span class="font-semibold text-xl">团队信息</span>
                             <div class="w-full border-b border-surface h-1/6"></div>
@@ -680,7 +788,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         </div>
                     </div>
 
-                    <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
+                    <div *ngIf="selectedTab === 5" class="w-full flex flex-col gap-4">
                         <div class="p-6 w-full flex flex-col gap-4">
                             <span class="font-semibold text-xl">隐私设置</span>
                             <div class="w-full border-b border-surface h-1/6"></div>
@@ -703,7 +811,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         </div>
                     </div>
 
-                    <div *ngIf="selectedTab === 5" class="w-full flex flex-col gap-3">
+                    <div *ngIf="selectedTab === 6" class="w-full flex flex-col gap-3">
                         <span class="font-semibold text-xl">申请表状态</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
                         <p-tag value="未提交" severity="info" *ngIf="status === '未提交' || !status || status === ''"
@@ -780,8 +888,6 @@ export class teamManagement implements OnInit {
     ViewTeamIntroduce: any;
 
     selectedTab = 1;
-
-    customers1: any[] = [];
     showUpdateRequirementsForItemsWindow: boolean = false;
     talentsdemand1: TalentsDemand[] = [];
     originalTalentsdemand1: TalentsDemand[] = [];
@@ -887,6 +993,8 @@ export class teamManagement implements OnInit {
     }, { label: '元/月', value: 2 }];
     displayDeleteRequirementForItemsDialog: boolean = false;
     selectedRequirementForItems: any;
+    invitations: invitation[];
+    originalInvitations: invitation[];
 
     clear(table: Table) {
         table.clear();
@@ -916,11 +1024,11 @@ export class teamManagement implements OnInit {
     }
 
     onTabChange($event: MouseEvent) {
-        if (this.selectedTab === 6) {
+        if (this.selectedTab === 7) {
             window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
             this.loadTalentsdemand1();
-        } else if (this.selectedTab === 4) {
+        } else if (this.selectedTab === 5) {
             fetch(ApiService.getApiUrl() + '/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
@@ -934,7 +1042,7 @@ export class teamManagement implements OnInit {
                     this.showErrorViaToast('获取成员信息失败', data.message);
                 }
             });
-        } else if (this.selectedTab === 2) {
+        } else if (this.selectedTab === 3) {
 
         }
     }
@@ -942,16 +1050,31 @@ export class teamManagement implements OnInit {
     constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
     }
 
+    loadInvitations() {
+        fetch(ApiService.getApiUrl() + '/api/team/invitation/list?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.invitations = data.invitations;
+                this.originalInvitations = data.invitations;
+            } else {
+                this.showErrorViaToast('获取邀请信息失败', data.message);
+            }
+        });
+    }
+
     ngOnInit() {
-        this.selectedTab = 4;
+        this.selectedTab = 5;
         this.route.queryParams.subscribe(params => {
             this.teamId = params['teamid'];
             if (this.teamId === '' || this.teamId === undefined) {
                 window.location.href = '/teams/list';
             }
         });
-        this.loadTalentsdemand1();
-        this.loadRequirementsForItems();
         fetch(ApiService.getApiUrl() + '/api/team/teamInfo?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
@@ -965,6 +1088,9 @@ export class teamManagement implements OnInit {
                     this.selectedTab = 4;
                 } else {
                     this.selectedTab = 1;
+                    this.loadTalentsdemand1();
+                    this.loadRequirementsForItems();
+                    this.loadInvitations();
                 }
                 this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
@@ -1377,6 +1503,31 @@ export class teamManagement implements OnInit {
             }
         }).catch(error => {
             this.showErrorViaToast('删除失败', '请检查网络连接');
+        });
+    }
+
+    cancelInvitation(id) {
+        fetch(ApiService.getApiUrl() + '/api/team/invitation/cancel?teamId=' + this.teamId + '&InvitationHashId=' + id, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('取消成功', '邀请已经取消');
+                this.loadInvitations();
+            } else {
+                this.showErrorViaToast('取消失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('取消失败', '请检查网络连接');
+        });
+    }
+
+    onGlobalFilterInvitations($event: Event) {
+        this.invitations = this.originalInvitations.filter((invitation) => {
+            return invitation.receiverName.toLowerCase().includes(($event.target as HTMLInputElement).value.toLowerCase());
         });
     }
 }

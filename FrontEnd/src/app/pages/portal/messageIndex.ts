@@ -213,7 +213,7 @@ export class MessageIndex implements AfterViewInit, OnInit {
     }
 
     onGlobalFilter($event: Event) {
-
+    
     }
 
     openMessage(message: any) {

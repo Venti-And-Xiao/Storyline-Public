@@ -1178,7 +1178,7 @@ export class teamInfoDetail implements OnInit {
     displayConfirmation: boolean = false;
     addMemberWindowDisplay: boolean = false;
     memberName = '';
-    memberPermisssion = '人事管理员';
+    memberPermisssion: any = '人事管理员';
     roles = [
         { label: '人事管理员', value: '人事管理员', description: '管理人事的人员' },
         { label: '作曲', value: '作曲', description: '作曲的人员' },
@@ -1794,16 +1794,16 @@ export class teamInfoDetail implements OnInit {
     }
 
     addMemberProcess() {
-        fetch(ApiService.getApiUrl() + '/api/team/members/add', {
+        fetch(ApiService.getApiUrl() + '/api/team/invitation/add', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             },
             body: JSON.stringify({
-                teamId: this.teamId,
-                username: this.memberName,
-                permission: this.memberPermisssion
+                'teamId': this.teamId,
+                'receiverId': this.memberName,
+                'permissionName': this.memberPermisssion
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
