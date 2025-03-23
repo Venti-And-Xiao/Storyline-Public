@@ -64,16 +64,20 @@ def requirementsforitems_getRequirementsforitems():
     condition1 = {'1': '未开始', '2': '进行中', '3': '已结束'}
     # 1为按天，2为按部
     MeansOfPayments1 = {'1': '元/天', '2': '元/月'}
-    res1 = {
-        'id': i[0],
-        'ItemName': i[1],
-        'ItemNumber': i[2],
-        'RequirementDescription': i[3],
-        'price': i[4],
-        'MeansOfPayments': MeansOfPayments1.get(str(i[5]), ''),
-        'Status': condition1.get(str(i[6]), ''),
-        'contact': i[7]
-    }
+    for i in resultSet:
+        res1 = {
+            'id': i[0],
+            'ItemName': i[1],
+            'ItemNumber': i[2],
+            'RequirementDescription': i[3],
+            'price': i[4],
+            'MeansOfPayments': MeansOfPayments1.get(str(i[5]), ''),
+            'statusValue': condition1.get(str(i[6]), ''),
+            'contact': i[7],
+            'status': i[6],
+            'MeansOfPaymentsValue': i[5]
+        }
+        break
     return {'status': 'success', 'data': res1}
 
 
@@ -93,6 +97,7 @@ def requirementsforitems_add():
     price = data.get('price')
     MeansOfPayments = data.get('MeansOfPayments')
     contact = data.get('contact')
+    status = data.get('Status')
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     if ItemName is None:
@@ -114,4 +119,46 @@ def requirementsforitems_add():
     sql.executeUpdate(
         "insert into RequirementsForItems (RequirementsForItemsId, teamId, ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact) values (%s, %s, '%s', %s, '%s', %s, %s, '%s')" % (
             newId, teamId, ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact))
+    return {'status': 'success'}
+
+
+@requirementsforitems.route('/api/team/requirementsforitems/update', methods=['POST'])
+def requirementsforitems_update():
+    res = {}
+    teamId = request.args.get('teamId')
+    RequirementsForItemsId = request.args.get('id')
+    data = request.get_json()
+    ItemName = data.get('ItemName')
+    ItemNumber = data.get('ItemNumber')
+    RequirementDescription = data.get('RequirementDescription')
+    price = data.get('price')
+    MeansOfPayments = data.get('MeansOfPayments')
+    contact = data.get('contact')
+    status = data.get('Status')
+    if teamId is None:
+        return {'status': 'failed', 'message': '未指定团队'}
+    if RequirementsForItemsId is None:
+        return {'status': 'failed', 'message': '未指定需求'}
+    if ItemName is None:
+        return {'status': 'failed', 'message': '未指定需求名称'}
+    if ItemNumber is None:
+        return {'status': 'failed', 'message': '未指定需求数量'}
+    try:
+        ItemNumber = int(ItemNumber)
+    except Exception as e:
+        return {'status': 'failed', 'message': '需求数量必须为数字'}
+    if RequirementDescription is None:
+        return {'status': 'failed', 'message': '未指定需求描述'}
+    if price is None:
+        return {'status': 'failed', 'message': '未指定价格'}
+    if MeansOfPayments is None:
+        return {'status': 'failed', 'message': '未指定支付方式'}
+    if contact is None:
+        return {'status': 'failed', 'message': '未指定联系方式'}
+    if status is None:
+        return {'status': 'failed', 'message': '未指定状态'}
+    sql.executeUpdate(
+        "update RequirementsForItems set ItemName = '%s', ItemNumber = %s, RequirementDescription = '%s', price = %s, MeansOfPayments = %s, contact = '%s', status = %s where RequirementsForItemsId = %s and teamId = %s" % (
+            ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact, status,
+            RequirementsForItemsId, teamId))
     return {'status': 'success'}

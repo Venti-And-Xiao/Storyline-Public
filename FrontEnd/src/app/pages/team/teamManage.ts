@@ -239,7 +239,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
                     <div class="flex gap-4">
-                        <p-button label="保存" icon="pi pi-check" (click)="updateTalentsdemand()"></p-button>
+                        <p-button label="保存" icon="pi pi-check" (click)="updateRequirementForItems()"></p-button>
                         <p-button label="取消" icon="pi pi-times" severity="warn"
                                   (click)="showUpdateTalentsdemand1Window = false"></p-button>
                     </div>
@@ -1242,13 +1242,70 @@ export class teamManagement implements OnInit {
 
     }
 
-    initEditRequirementForItemsWindow(id) {
+    getRequirementForItems(id) {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/getRequirementsforitems?teamId=' + this.teamId + '&id=' + id, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.newRequirementForItems = data.data;
+                this.selectedRequirementForItemsStatus = {
+                    'label': data.data.statusValue,
+                    'value': Number(data.data.status)
+                };
+                this.selectedRequirementForItemsMeanOfPayments = {
+                    'label': data.data.MeansOfPayments,
+                    'value': Number(data.data.MeansOfPaymentsValue)
+                };
+            } else {
+                this.showErrorViaToast('获取失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('获取失败', '请检查网络连接');
+        });
+    }
 
+    initEditRequirementForItemsWindow(id) {
+        this.showUpdateRequirementsForItemsWindow = true;
+        this.getRequirementForItems(id);
+        this.selectToUpdatetalentsdemandId = id;
     }
 
     initAddRequirementsForItems() {
         this.newRequirementForItems = {};
         this.showRequirementsForItemsWindow = true;
+    }
+
+    updateRequirementForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                ItemName: this.newRequirementForItems.ItemName,
+                ItemNumber: this.newRequirementForItems.ItemNumber,
+                price: this.newRequirementForItems.price,
+                MeansOfPayments: this.selectedRequirementForItemsMeanOfPayments.value,
+                RequirementDescription: this.newRequirementForItems.RequirementDescription,
+                contact: this.newRequirementForItems.contact,
+                Status: this.selectedRequirementForItemsStatus.value
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('修改成功', '您的需求已经修改');
+                this.showUpdateRequirementsForItemsWindow = false;
+                this.loadRequirementsForItems();
+            } else {
+                this.showErrorViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '请检查网络连接');
+        });
     }
 
     onGlobalFilterRequirementsForItems($event: Event) {
@@ -1263,7 +1320,6 @@ export class teamManagement implements OnInit {
                 'Cookies': document.cookie
             },
             body: JSON.stringify({
-                teamId: this.teamId,
                 ItemName: this.newRequirementForItems.ItemName,
                 ItemNumber: this.newRequirementForItems.ItemNumber,
                 price: this.newRequirementForItems.price,
