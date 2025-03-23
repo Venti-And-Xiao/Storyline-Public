@@ -19,7 +19,10 @@ import { Dialog } from 'primeng/dialog';
         <p-dialog header="消息详情" [(visible)]="displayMessage"
                   [style]="{width: '50vw', top: '-5vw', position: 'relative'}" [modal]="true">
             <div class="flex flex-col">
-                <p>消息内容：{{ messageContent }}</p>
+                <div class="flex">
+                    <div><span>消息内容：</span></div>
+                    <div [innerHTML]="messageContent"></div>
+                </div>
                 <p>消息类型：{{ messageType }}</p>
                 <p>发送时间：{{ sendDataTime }}</p>
             </div>
@@ -84,7 +87,7 @@ import { Dialog } from 'primeng/dialog';
                     <ng-template #body let-message>
                         <tr>
                             <td>
-                                {{ message.messageContent }}
+                                <div [innerHTML]="message.messageContent"></div>
                             </td>
                             <td>
                                 {{ message.messageType }}
@@ -213,7 +216,8 @@ export class MessageIndex implements AfterViewInit, OnInit {
     }
 
     onGlobalFilter($event: Event) {
-    
+        const value = ($event.target as HTMLInputElement).value;
+        console.log(value);
     }
 
     openMessage(message: any) {

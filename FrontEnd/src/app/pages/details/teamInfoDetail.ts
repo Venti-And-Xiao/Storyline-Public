@@ -1815,7 +1815,7 @@ export class teamInfoDetail implements OnInit {
                     },
                     body: JSON.stringify({
                         'receiverName': this.memberName,
-                        'messageContent': '我们真诚地邀请您加入我们的团队，一起创造美好的作品',
+                        'messageContent': '<p>我们真诚地邀请您加入我们的团队，一起创造美好的作品！<a class="underline-offset-2" href="/teams/invitation/acception?teamId=' + this.teamId + '">点击这里接受邀请</a></p>',
                         'teamId': this.teamId
                     })
                 }).then(response => response.json()).then(data => {
