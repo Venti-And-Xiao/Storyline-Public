@@ -1325,8 +1325,10 @@ export class teamManagement implements OnInit {
         });
     }
 
-    onGlobalFilterRequirementsForItems($event: Event) {
-
+    onGlobalFilterRequirementsForItems(event: Event) {
+        this.RequirementsForItems = this.originalRequirementsForItems.filter((RequirementsForItems) => {
+            return RequirementsForItems.ItemName.toLowerCase().includes((event.target as HTMLInputElement).value.toLowerCase());
+        });
     }
 
     submitRequirementsForItems() {
