@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+declare var MuiPlayer: any;
+
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { TableModule } from 'primeng/table';
 import { Button, ButtonDirective } from 'primeng/button';
@@ -182,12 +184,15 @@ import { ApiService } from '../../../layout/service/api.service';
             </ng-template>
         </p-dialog>
 
-        <p-dialog header="预览" [(visible)]="displayImageViewer" [modal]="true" [style]="{width: '70%'}"
+        <p-dialog #previewDialog header="预览" [(visible)]="displayImageViewer" [modal]="true" [style]="{width: '70%'}"
                   (onHide)="processHidePreviewVideo()" (onShow)="processShowPreviewVideo()">
-            <img src="{{ imageUrl }}" alt="Image" style="width: 100%;" *ngIf="!isVideoFile(imageUrl)" />
-            <video controls src="{{ imageUrl }}" style="width: 100%;" *ngIf="isVideoFile(imageUrl)" autoplay
-                   id="videoPlayer">
-            </video>
+            <img src="{{ imageUrl }}" alt="Image" style="width: 100%;" *ngIf="isVideoOrImageFile(imageUrl) === 0" />
+            <div #muiPlayerContainer id="mui-player" style="width: 100%;"
+                 *ngIf="isVideoOrImageFile(imageUrl) == 1"></div>
+            <div class="flex gap-4 items-center justify-center" *ngIf="isVideoOrImageFile(imageUrl) == -1">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>无法预览此文件</span>
+            </div>
         </p-dialog>
 
         <p-dialog header="确认" [(visible)]="displayRemoveStoryboardNodeConfirmationWindow" [style]="{ width: '350px' }"
@@ -267,15 +272,17 @@ import { ApiService } from '../../../layout/service/api.service';
                         <td style="min-width:100px">
                             <video style="height: 10rem !important; width: 20rem !important;"
                                    class="custom-video-player"
-                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoFile(storyboardNode.VideoUrl)"
+                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoOrImageFile(storyboardNode.VideoUrl) === 1"
                                    (click)="showImageViewer(storyboardNode.VideoUrl)">
                                 <source src="{{ storyboardNode.VideoUrl }}" type="video/mp4" disabled>
                             </video>
                             <img
-                                *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && !isVideoFile(storyboardNode.VideoUrl)"
+                                *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoOrImageFile(storyboardNode.VideoUrl) === 0"
                                 src="{{ storyboardNode.VideoUrl }}" alt="Image"
                                 style="height: 10rem !important; width: 20rem !important;"
                                 (click)="showImageViewer(storyboardNode.VideoUrl)" />
+                            <span class="text-base"
+                                  *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoOrImageFile(storyboardNode.VideoUrl) === -1">当前视频格式不支持预览</span>
                         </td>
                         <td>{{ storyboardNode.ShotNumber }}</td>
                         <td>{{ storyboardNode.CameraMotion }}</td>
@@ -303,9 +310,12 @@ import { ApiService } from '../../../layout/service/api.service';
     `,
     providers: [MessageService]
 })
-export class EditStoryboard implements OnInit {
+export class EditStoryboard implements OnInit, AfterViewInit {
 
     @ViewChild('videoPlayer') videoPlayer: ElementRef<HTMLVideoElement>;
+    @ViewChild('muiPlayerContainer') muiPlayerContainer: ElementRef;
+    @ViewChild('previewDialog') previewDialog: Dialog;
+
     showStoryboardWindow: boolean = false;
     storyboardId: bigint = BigInt(-1);
     addStoryboardNodeWindowDisplay: boolean = false;
@@ -403,6 +413,7 @@ export class EditStoryboard implements OnInit {
     reference: any;
     displayImageViewer: boolean = false;
     imageUrl: any;
+    player: any;
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -427,9 +438,20 @@ export class EditStoryboard implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
-    isVideoFile(url: string): boolean {
+    /**
+     * 判断是否是视频文件
+     * @param url
+     * @returns {number} 1: 是视频文件 0: 是图片文件 -1: 不是视频或图片文件
+     */
+    isVideoOrImageFile(url: string): number {
         const videoExtensions = /\.(mp4|webm|ogg)$/i;
-        return videoExtensions.test(url);
+        const imageExtensions = /\.(jpe?g|png|gif|bmp|webp|svg)$/i;
+        if (videoExtensions.test(url))
+            return 1;
+        else if (imageExtensions.test(url))
+            return 0;
+        else
+            return -1;
     }
 
     processHidePreviewVideo() {
@@ -1530,12 +1552,33 @@ export class EditStoryboard implements OnInit {
         window.location.replace('/functions/ViewStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference);
     }
 
+    ngAfterViewInit() {
+    }
+
+    getVideoFileName(url: string): string {
+        const parts = url.split('/');
+        return parts[parts.length - 1];
+    }
+
     showImageViewer(VideoUrl: any) {
         if (this.imageUrl !== VideoUrl) {
             this.imageUrl = VideoUrl;
-        }
-        if (this.videoPlayer && this.videoPlayer.nativeElement) {
-            this.videoPlayer.nativeElement.play();
+            if (this.muiPlayerContainer && this.muiPlayerContainer.nativeElement) {
+                this.player = new MuiPlayer({
+                    container: this.muiPlayerContainer.nativeElement,
+                    title: this.getVideoFileName(this.imageUrl),
+                    src: this.imageUrl
+                });
+            } else {
+                this.displayImageViewer = true;
+                setTimeout(() => {
+                    this.player = new MuiPlayer({
+                        container: this.muiPlayerContainer.nativeElement,
+                        title: this.getVideoFileName(this.imageUrl),
+                        src: this.imageUrl
+                    });
+                }, 20);
+            }
         }
         this.displayImageViewer = true;
     }
