@@ -8,7 +8,7 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TalentsDemand } from '../service/talentsdemand.service';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { marked } from 'marked';
@@ -23,6 +23,7 @@ import { CheckboxChangeEvent, CheckboxModule } from 'primeng/checkbox';
 import { QuillEditorComponent } from 'ngx-quill';
 import Quill from 'quill';
 import { ApiService } from '../../layout/service/api.service';
+import { RequirementsForItems } from '../service/ItemsRequirement.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -44,7 +45,6 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         TableModule,
         Tag,
         Button,
-        RouterLink,
         InputTextarea,
         ToastModule,
         Dialog,
@@ -125,10 +125,47 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <p-select [(ngModel)]="selectedCondition" [options]="conditions"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
-                    <div style="padding-top: 2rem;"></div>
                     <div class="flex gap-4">
                         <p-button label="保存" icon="pi pi-check" (click)="submitTalentsdemand()"></p-button>
                     </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="添加物品需求" [(visible)]="showRequirementsForItemsWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>物品名（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="招募职位"
+                           style="width: 32rem;">
+                    <span>需求描述（必填）</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
+                              placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>需要物品数量（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemNumber"
+                           placeholder="需要的物品的数量" style="width: 32rem;" />
+                    <span>定价（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.price" placeholder="定价"
+                           style="width: 32rem;" />
+                    <span>结算方式（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsMeanOfPayments"
+                              [options]="RequirementForItemsMeanOfPayments"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <span>联系方式（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.contact" placeholder="联系方式"
+                           style="width: 32rem;" />
+                    <span>状态（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsStatus" [options]="conditions"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="submitRequirementsForItems()"></p-button>
+                    </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
                 </div>
             </div>
         </p-dialog>
@@ -161,12 +198,52 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <p-select [(ngModel)]="selectedCondition" [options]="conditions"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
-                    <div style="padding-top: 2rem;"></div>
                     <div class="flex gap-4">
                         <p-button label="保存" icon="pi pi-check" (click)="updateTalentsdemand()"></p-button>
                         <p-button label="取消" icon="pi pi-times" severity="warn"
                                   (click)="showUpdateTalentsdemand1Window = false"></p-button>
                     </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="修改添加物品需求" [(visible)]="showUpdateRequirementsForItemsWindow" modal="modal"
+                  [responsive]="true"
+                  [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>物品名（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="招募职位"
+                           style="width: 32rem;">
+                    <span>需求描述（必填）</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
+                              placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>需要物品数量（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemNumber"
+                           placeholder="需要的物品的数量" style="width: 32rem;" />
+                    <span>定价（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.price" placeholder="定价"
+                           style="width: 32rem;" />
+                    <span>结算方式（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsMeanOfPayments"
+                              [options]="RequirementForItemsMeanOfPayments"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <span>联系方式（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.contact" placeholder="联系方式"
+                           style="width: 32rem;" />
+                    <span>状态（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsStatus" [options]="conditions"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="updateTalentsdemand()"></p-button>
+                        <p-button label="取消" icon="pi pi-times" severity="warn"
+                                  (click)="showUpdateTalentsdemand1Window = false"></p-button>
+                    </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
                 </div>
             </div>
         </p-dialog>
@@ -238,13 +315,14 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                             </svg>
                             人才需求
                         </p-tab>
-                        <!--                        <p-tab [value]="2">-->
-                        <!--                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">-->
-                        <!--                                <path fill="currentColor"-->
-                        <!--                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />-->
-                        <!--                            </svg>-->
-                        <!--                            物品需求管理-->
-                        <!--                        </p-tab>-->
+                        <p-tab [value]="2"
+                               *ngIf="['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人', '剧务'].includes(data.permission)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />
+                            </svg>
+                            物品需求
+                        </p-tab>
                         <p-tab [value]="3" *ngIf="data.isAMemberOfTeam">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
@@ -259,7 +337,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                             </svg>
                             与我相关的
                         </p-tab>
-                        <p-tab [value]="5">
+                        <p-tab [value]="5" *ngIf="data.isAMemberOfTeam">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8.83c0-.53-.21-1.04-.59-1.41l-4.83-4.83c-.37-.38-.88-.59-1.41-.59zm7 6V3.5L18.5 9H14c-.55 0-1-.45-1-1" />
@@ -402,31 +480,30 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <div *ngIf="selectedTab === 2" class="w-full">
                         <p-table
                             #dt1
-                            [value]="customers1"
+                            [value]="RequirementsForItems"
                             dataKey="id"
                             [rows]="10"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
                             [paginator]="true"
-                            [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
+                            [globalFilterFields]="['position']"
                             responsiveLayout="scroll"
                         >
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                            (click)="clear(dt1)"></button>
+                                    <button pButton label="添加物品需求" class="p-button-outlined mb-2"
+                                            icon="pi pi-plus"
+                                            (click)="initAddRequirementsForItems()"></button>
                                     <div style="padding-left: 0.5rem;"></div>
-                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2"
-                                            icon="pi pi-filter-slash"
-                                            (click)="clear(dt1)"></button>
                                     <p-iconfield iconPosition="left" class="ml-auto">
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
-                                        <input pInputText type="text" (input)="onGlobalFilter($event)"
-                                               placeholder="请输入姓名或职务" />
+                                        <input pInputText type="text"
+                                               (input)="onGlobalFilterRequirementsForItems($event)"
+                                               placeholder="请输入物品名" />
                                     </p-iconfield>
                                 </div>
                             </ng-template>
@@ -434,37 +511,37 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <tr>
                                     <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            UID
+                                            物品名
                                         </div>
                                     </th>
                                     <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            用户名
+                                            需要物品数量
                                         </div>
                                     </th>
-                                    <th style="min-width: 8em">
+                                    <th style="min-width: 6em">
                                         <div class="flex justify-between items-center">
-                                            姓名
+                                            定价
                                         </div>
                                     </th>
-                                    <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 6em">
                                         <div class="flex justify-between items-center">
-                                            电话号码
+                                            结算方式
                                         </div>
                                     </th>
-                                    <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
-                                            微信号
+                                            需求描述
                                         </div>
                                     </th>
-                                    <th style="min-width: 8rem">
+                                    <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
-                                            职务
+                                            联系方式
                                         </div>
                                     </th>
-                                    <th style="min-width: 4rem">
+                                    <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            是否实名认证
+                                            状态
                                         </div>
                                     </th>
                                     <th style="min-width: 2rem">
@@ -474,116 +551,54 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                     </th>
                                 </tr>
                             </ng-template>
-                            <ng-template #body let-customer>
+                            <ng-template #body let-RequirementForItems>
                                 <tr>
                                     <td>
-                                        {{ customer.uid }}
+                                        {{ RequirementForItems.ItemName }}
                                     </td>
                                     <td>
-                                        {{ customer.username }}
+                                        {{ RequirementForItems.ItemNumber }}
                                     </td>
                                     <td>
-                                        {{ customer.name }}
+                                        {{ RequirementForItems.price }}
                                     </td>
                                     <td>
-                                        {{ customer.phone }}
+                                        {{ RequirementForItems.MeansOfPayments }}
                                     </td>
                                     <td>
-                                        {{ customer.Wechat }}
+                                        {{ RequirementForItems.RequirementDescription }}
                                     </td>
                                     <td>
-                                        {{ customer.permission }}
+                                        {{ RequirementForItems.contact }}
                                     </td>
                                     <td>
-                                        <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
-                                               styleClass="dark:!bg-surface-900" />
+                                        {{ RequirementForItems.Status }}
                                     </td>
                                     <td>
                                         <div class="flex gap-2">
-                                            <p-button icon="pi pi-eye" styleClass="h-full"
-                                                      severity="info" [outlined]="true"
-                                                      [routerLink]="['/details/UsrDetail']"
-                                                      [queryParams]="{userId: customer.uid}"></p-button>
+                                            <!-- -->
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                       severity="primary" [outlined]="true"
-                                                      [routerLink]="['/teams/editUser']"
-                                                      [queryParams]="{userId: customer.uid}"></p-button>
+                                                      (click)="initEditRequirementForItemsWindow(RequirementForItems.id)"></p-button>
+                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                      severity="danger" [outlined]="true"
+                                                      (click)="initDeleteRequirementForItemsWindow(RequirementForItems.id)"></p-button>
                                         </div>
                                     </td>
                                 </tr>
                             </ng-template>
                             <ng-template #emptymessage>
                                 <tr>
-                                    <td colspan="8">No customers found.</td>
+                                    <td colspan="8">暂时没有发布相关的物品需求</td>
                                 </tr>
                             </ng-template>
                             <ng-template #loadingbody>
                                 <tr>
-                                    <td colspan="8">Loading customers data. Please wait.</td>
+                                    <td colspan="8">Loading demand data. Please wait.</td>
                                 </tr>
                             </ng-template>
                         </p-table>
                     </div>
-
-                    <!--                    <div *ngIf="selectedTab === 2" class="w-full">-->
-                    <!--                        <div class="flex w-full gap-4 items-center">-->
-                    <!--                            <div></div>-->
-                    <!--                            <p-button label="创建物品需求" icon="pi pi-plus"></p-button>-->
-                    <!--                            <p-iconfield iconPosition="left" class="ml-auto">-->
-                    <!--                                <p-inputicon>-->
-                    <!--                                    <i class="pi pi-search"></i>-->
-                    <!--                                </p-inputicon>-->
-                    <!--                                <input pInputText type="text" (input)="onGlobalFilterStorylines($event)"-->
-                    <!--                                       placeholder="Search keyword" />-->
-                    <!--                            </p-iconfield>-->
-                    <!--                        </div>-->
-                    <!--                        <div style="height: 10px"></div>-->
-                    <!--                        <div class="flex w-full gap-4 items-center">-->
-                    <!--                            <div *ngIf="storylines.length === 0"></div>-->
-                    <!--                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true"-->
-                    <!--                                        [class]="'w-full h-full'">-->
-                    <!--                                <ng-template #list let-items>-->
-                    <!--                                    <div class="flex flex-col">-->
-                    <!--                                        <div *ngFor="let item of items; let i = index">-->
-                    <!--                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"-->
-                    <!--                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">-->
-                    <!--                                                <div class="md:w-40 relative">-->
-                    <!--                                                    <img class="block xl:block mx-auto rounded w-24 h-24"-->
-                    <!--                                                         src="{{ item.image }}"-->
-                    <!--                                                         [alt]="item.name" />-->
-                    <!--                                                </div>-->
-                    <!--                                                <div-->
-                    <!--                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">-->
-                    <!--                                                    <div-->
-                    <!--                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">-->
-                    <!--                                                        <div>-->
-                    <!--                                            <span-->
-                    <!--                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>-->
-                    <!--                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>-->
-                    <!--                                                        </div>-->
-                    <!--                                                    </div>-->
-                    <!--                                                    <div class="flex flex-col md:items-end gap-8">-->
-                    <!--                                                        <div class="flex flex-row-reverse md:flex-row gap-2">-->
-                    <!--                                                            <p-button icon="pi pi-pencil" styleClass="h-full"-->
-                    <!--                                                                      severity="primary"-->
-                    <!--                                                                      [routerLink]="['/functions/editStoryline']"-->
-                    <!--                                                                      [queryParams]="{id: item.id}"></p-button>-->
-                    <!--                                                            <p-button icon=" pi pi-eye-->
-                    <!--                                            " severity="info" styleClass="h-full"-->
-                    <!--                                                                      [routerLink]="['/functions/ViewStoryline']"-->
-                    <!--                                                                      [queryParams]="{id: item.id}"></p-button>-->
-                    <!--                                                            <p-button icon="pi pi-cog" styleClass="h-full"-->
-                    <!--                                                                      severity="warn"></p-button>-->
-                    <!--                                                        </div>-->
-                    <!--                                                    </div>-->
-                    <!--                                                </div>-->
-                    <!--                                            </div>-->
-                    <!--                                        </div>-->
-                    <!--                                    </div>-->
-                    <!--                                </ng-template>-->
-                    <!--                            </p-dataview>-->
-                    <!--                        </div>-->
-                    <!--                    </div>-->
 
                     <div *ngIf="selectedTab === 3" class="w-full flex flex-col gap-4">
                         <div class="p-6 w-full flex flex-col gap-2">
@@ -753,6 +768,7 @@ export class teamManagement implements OnInit {
     selectedTab = 1;
 
     customers1: any[] = [];
+    showUpdateRequirementsForItemsWindow: boolean = false;
     talentsdemand1: TalentsDemand[] = [];
     originalTalentsdemand1: TalentsDemand[] = [];
     displayDeleteTeamDialog = false;
@@ -845,6 +861,16 @@ export class teamManagement implements OnInit {
             }
         }
     };
+    RequirementsForItems: RequirementsForItems[];
+    originalRequirementsForItems: RequirementsForItems[];
+    showRequirementsForItemsWindow: boolean = false;
+    newRequirementForItems: RequirementsForItems = {};
+    selectedRequirementForItemsStatus: { label: string, value: number } = { label: '未开始', value: 1 };
+    selectedRequirementForItemsMeanOfPayments: { label: string, value: number } = { label: '元/天', value: 1 };
+    RequirementForItemsMeanOfPayments: { label: string, value: number }[] = [{
+        label: '元/天',
+        value: 1
+    }, { label: '元/月', value: 2 }];
 
     clear(table: Table) {
         table.clear();
@@ -901,6 +927,7 @@ export class teamManagement implements OnInit {
     }
 
     ngOnInit() {
+        this.selectedTab = 4;
         this.route.queryParams.subscribe(params => {
             this.teamId = params['teamid'];
             if (this.teamId === '' || this.teamId === undefined) {
@@ -908,6 +935,7 @@ export class teamManagement implements OnInit {
             }
         });
         this.loadTalentsdemand1();
+        this.loadRequirementsForItems();
         fetch(ApiService.getApiUrl() + '/api/team/teamInfo?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
@@ -919,6 +947,8 @@ export class teamManagement implements OnInit {
                 this.data = data.teamInfo;
                 if (!this.data['isAMemberOfTeam']) {
                     this.selectedTab = 4;
+                } else {
+                    this.selectedTab = 1;
                 }
                 this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
@@ -952,6 +982,21 @@ export class teamManagement implements OnInit {
             if (data.status === 'success') {
                 this.talentsdemand1 = data.data;
                 this.originalTalentsdemand1 = data.data;
+            }
+        });
+    }
+
+    loadRequirementsForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/list?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.RequirementsForItems = data.data;
+                this.originalRequirementsForItems = data.data;
             }
         });
     }
@@ -1191,5 +1236,52 @@ export class teamManagement implements OnInit {
 
     onThisTeamMediaEditorCreated($event: Quill) {
 
+    }
+
+    initDeleteRequirementForItemsWindow(id) {
+
+    }
+
+    initEditRequirementForItemsWindow(id) {
+
+    }
+
+    initAddRequirementsForItems() {
+        this.newRequirementForItems = {};
+        this.showRequirementsForItemsWindow = true;
+    }
+
+    onGlobalFilterRequirementsForItems($event: Event) {
+
+    }
+
+    submitRequirementsForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/add?teamId=' + this.teamId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                teamId: this.teamId,
+                ItemName: this.newRequirementForItems.ItemName,
+                ItemNumber: this.newRequirementForItems.ItemNumber,
+                price: this.newRequirementForItems.price,
+                MeansOfPayments: this.selectedRequirementForItemsMeanOfPayments.value,
+                RequirementDescription: this.newRequirementForItems.RequirementDescription,
+                contact: this.newRequirementForItems.contact,
+                Status: this.selectedRequirementForItemsStatus.value
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('添加成功', '您的需求已经添加');
+                this.showRequirementsForItemsWindow = false;
+                this.loadRequirementsForItems();
+            } else {
+                this.showErrorViaToast('添加失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('添加失败', '请检查网络连接');
+        });
     }
 }

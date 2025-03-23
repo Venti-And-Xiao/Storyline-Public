@@ -20,9 +20,9 @@ import { Base64 } from '../../../base64';
 import { marked } from 'marked';
 import { timeout } from 'rxjs';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
-import { ItemsRequirement } from '../service/ItemsRequirement.service';
 import { User } from '../service/user.service';
 import { ApiService } from '../../layout/service/api.service';
+import { RequirementsForItems } from '../service/ItemsRequirement.service';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -1181,8 +1181,8 @@ export class teamInfoDetail implements OnInit {
 
     talentsdemand1: TalentsDemand[] = [];
     originaltalentsdemand1: TalentsDemand[] = [];
-    RequirementsForItems: ItemsRequirement[] = [];
-    originalRequirementsForItems: ItemsRequirement[] = [];
+    RequirementsForItems: RequirementsForItems[] = [];
+    originalRequirementsForItems: RequirementsForItems[] = [];
     statuses: any[] = [];
     selectedUser: any;
     loading: boolean = false;

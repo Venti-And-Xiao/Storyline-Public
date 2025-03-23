@@ -1,8 +1,10 @@
-export interface ItemsRequirement {
-    requestItemName: string;
-    requestItemSpecification: string;
-    TheNumberOfRequestItem: number;
-    contactPhone: string;
-    contactEmail: string;
-    contactWechat: string;
+export interface RequirementsForItems {
+    RequirementsForItemsId?: number;
+    ItemName?: string;
+    RequirementDescription?: string;
+    price?: string;
+    ItemNumber?: number;
+    MeansOfPayments?: string;
+    Status?: number;
+    contact?: string;
 }
