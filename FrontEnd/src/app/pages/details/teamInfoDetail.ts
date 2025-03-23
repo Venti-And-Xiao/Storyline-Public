@@ -1820,7 +1820,7 @@ export class teamInfoDetail implements OnInit {
                     })
                 }).then(response => response.json()).then(data => {
                     if (data.status === 'success') {
-                        this.showSuccessViaToast('成功', '添加用户成功');
+                        this.showSuccessViaToast('成功', '邀请函发送成功！');
                         this.addMemberWindowDisplay = false;
                         timeout(50);
                         window.location.reload();
