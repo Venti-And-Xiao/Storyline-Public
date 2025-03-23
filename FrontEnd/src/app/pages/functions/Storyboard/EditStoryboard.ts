@@ -1565,16 +1565,18 @@ export class EditStoryboard implements OnInit, AfterViewInit {
             this.imageUrl = VideoUrl;
             if (this.muiPlayerContainer && this.muiPlayerContainer.nativeElement) {
                 this.player = new MuiPlayer({
+                    autoplay: true,
+                    pageHead: false,
                     container: this.muiPlayerContainer.nativeElement,
-                    title: this.getVideoFileName(this.imageUrl),
                     src: this.imageUrl
                 });
             } else {
                 this.displayImageViewer = true;
                 setTimeout(() => {
                     this.player = new MuiPlayer({
+                        autoplay: true,
+                        pageHead: false,
                         container: this.muiPlayerContainer.nativeElement,
-                        title: this.getVideoFileName(this.imageUrl),
                         src: this.imageUrl
                     });
                 }, 20);
