@@ -532,7 +532,7 @@ export class EditScript implements OnInit {
                 if (data.status === 'success') {
                     const ScriptName = data.data.ScriptName;
                     const provider = new WebsocketProvider(
-                        'ws://localhost:9000',
+                        ApiService.getWsUrl(),
                         ScriptName.toString(),
                         this.ydoc
                     );
@@ -554,7 +554,7 @@ export class EditScript implements OnInit {
                 if (data.status === 'success') {
                     const ScriptName = data.data.ScriptName;
                     const provider = new WebsocketProvider(
-                        'ws://localhost:9000',
+                        ApiService.getWsUrl(),
                         ScriptName.toString(),
                         this.ydoc
                     );
