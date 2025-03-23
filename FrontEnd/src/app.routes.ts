@@ -64,6 +64,7 @@ import { HelpEditStoryboardPage } from './app/pages/help/editStoryboard';
 import { HelpAddTeamPage } from './app/pages/help/addTeam';
 import { MessageIndex } from './app/pages/portal/messageIndex';
 import { usersPage } from './app/pages/dashboard/users';
+import { AcceptInvitation } from './app/pages/portal/acceptInvitation';
 
 export const appRoutes: Routes = [
     {
@@ -103,7 +104,8 @@ export const appRoutes: Routes = [
         children: [
             // { path: '' },
             { path: 'list', component: TeamList },
-            { path: 'teamManagement', component: teamManagement }
+            { path: 'teamManagement', component: teamManagement },
+            { path: 'acceptInvitation', component: AcceptInvitation }
             // { path: 'createATeam' },
             // { path: 'modifyATeam' }
         ]

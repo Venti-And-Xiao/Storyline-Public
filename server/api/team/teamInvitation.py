@@ -96,6 +96,14 @@ def accept_invitation():
     sql.executeUpdate(
         f"update Invitations set status = 'accept' where InvitationHashId = '{InvitationHashId}' and receiverId = {uid} and status = 'pending' and expireTime > '{currentTime}'"
     )
+    resultSet = sql.executeQuery(
+        "select teamId, permissionName from Invitations where InvitationHashId = '" + InvitationHashId + "'"
+    )
+    teamId = resultSet[0][0]
+    permissionName = resultSet[0][1]
+    sql.executeUpdate(
+        f"insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values ({teamId}, {uid}, '{permissionName}')"
+    )
     return jsonify({'status': 'success'})
 
 
