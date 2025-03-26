@@ -37,35 +37,38 @@ def judgingTeamList():
     # 查看申请的详细信息
     if type == 'untreated':
         res = sql.executeQuery(
-            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription from teams, judgingTeamVerified where ApplicationStatus = \'等待审核\' and judgingTeamVerified.teamId=teams.teamId')
+            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription, judgingTeamVerified.teamId from teams, judgingTeamVerified where ApplicationStatus = \'等待审核\' and judgingTeamVerified.teamId=teams.teamId')
         result = []
         for i in res:
             result.append({
                 'avatar': i[0],
                 'teamname': i[1],
                 'theCreatorsOfTeam': i[2],
-                'teamDescription': i[3]
+                'teamDescription': i[3],
+                'teamId': i[4]
             })
     elif type == 'treated':
         res = sql.executeQuery(
-            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription from teams, judgingTeamVerified where (ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') and judgingTeamVerified.teamId=teams.teamId')
+            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription, judgingTeamVerified.teamDescription, judgingTeamVerified.teamId from teams, judgingTeamVerified where (ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') and judgingTeamVerified.teamId=teams.teamId')
         result = []
         for i in res:
             result.append({
                 'avatar': i[0],
                 'teamname': i[1],
                 'theCreatorsOfTeam': i[2],
-                'teamDescription': i[3]
+                'teamDescription': i[3],
+                'teamId': i[4]
             })
     elif type == 'all':
         res = sql.executeQuery(
-            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription from teams, judgingTeamVerified where judgingTeamVerified.teamId=teams.teamId')
+            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription from teams, judgingTeamVerified, judgingTeamVerified.teamDescription, judgingTeamVerified.teamId where judgingTeamVerified.teamId=teams.teamId')
         result = []
         for i in res:
             result.append({
                 'avatar': i[0],
                 'teamname': i[1],
                 'theCreatorsOfTeam': i[2],
-                'teamDescription': i[3]
+                'teamDescription': i[3],
+                'teamId':i[4]
             })
     return jsonify({'status': 'success', 'data': result})

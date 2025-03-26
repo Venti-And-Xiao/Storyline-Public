@@ -176,7 +176,7 @@ def judgingUserGet():
     res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    uid = res[0][0]
+    uid = request.args.get('uid')
     res = sql.executeQuery(
         'select realname, name, age, email, phone, sex, QQ, Wechat, WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus from judgingUserVerified where uid = ' + str(
             uid))

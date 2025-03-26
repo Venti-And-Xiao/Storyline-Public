@@ -68,10 +68,10 @@ import { Title } from '@angular/platform-browser';
                                     </div>
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
-                                            <p-button icon=" pi pi-eye
-                                            " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StorylineList'}"></p-button>
+                                            <p-button icon="pi pi-eye" severity="info" styleClass="h-full"
+                                                [routerLink]="['/judging/personJudging']" 
+                                                [queryParams]="{uid: item.uid}"
+                                                (click)="beforeNavigate(item.uid)"></p-button>
                                         </div>
                                     </div>
                                 </div>
@@ -253,4 +253,8 @@ export class PersonQualifications implements OnInit{
         }
     }
 
+    // 在点击时执行操作（可选）
+    beforeNavigate(uid: string) {
+        console.log('即将跳转，当前UID:', uid);
+    }
 }
