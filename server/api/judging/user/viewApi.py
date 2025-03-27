@@ -7,46 +7,6 @@ sql = DatabasePool('StorylineWeb', **db_config)
 
 judgingUserViewApi = Blueprint('judgingUserViewApi', __name__, template_folder='templates')
 
-
-# 查看申请的详细信息
-@judgingUserViewApi.route('/api/judgingUser/Detail', methods=['GET'])
-def judgingUserDetail():
-    ApplicationId = request.args.get('ApplicationId')
-    # 使用sessionId获取用户信息
-    token = request.cookies.get('token')
-    # 判断用户是否登录
-    if token is None:
-        return jsonify({'status': 'fail', 'massage': '请先登录'})
-    res = sql.executeQuery('select * from OnlienUser where token = ' + token)
-    if res is None or len(res) == 0:
-        return jsonify({'status': 'fail', 'massage': 'token已过期'})
-    # 获得uid
-    uid = res[0][1]
-    # 判断用户是否为管理员
-    res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = ' + uid + ' and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
-    if res is None or len(res) == 0:
-        return jsonify({'status': 'fail', 'massage': '您的权限不足'})
-    # 查看申请的详细信息
-    res = sql.executeQuery(
-        'select * from judgingUserVerified where ApplicationId = ' + ApplicationId)
-    if res is None or len(res) == 0:
-        return jsonify({'status': 'fail', 'massage': '申请不存在'})
-    return jsonify({
-        'status': 'success',
-        'ApplicationId': res[0][0],
-        'uid': res[0][1],
-        'ApplicationStatus': res[0][2],
-        'applyingTime': res[0][3],
-        'replyingTime': res[0][4],
-        'realname': res[0][6],
-        'age': res[0][7],
-        'WorkExperience': res[0][8],
-        'RepresentativeWork': res[0][9],
-        'EducationBackground': res[0][10],
-    })
-
-
 # 查看自己的申请
 @judgingUserViewApi.route('/api/judgingUser/MyApplication', methods=['GET'])
 def judgingUserMyApplication():
@@ -176,6 +136,12 @@ def judgingUserGet():
     res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
+    myid = res[0][0]
+    # 判断用户是否为管理员
+    res = sql.executeQuery(
+        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = ' + str(myid) + ' and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+    if res is None or len(res) == 0:
+        return jsonify({'status': 'fail', 'massage': '您的权限不足'})
     uid = request.args.get('uid')
     res = sql.executeQuery(
         'select realname, name, age, email, phone, sex, QQ, Wechat, WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus from judgingUserVerified where uid = ' + str(

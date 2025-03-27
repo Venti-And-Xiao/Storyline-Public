@@ -37,8 +37,6 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         <p-toast />
         <div class="card flex gap-4 flex-col">
             <div class="font-semibold text-xl">申请表状态</div>
-            <p-tag value="未提交" severity="info" *ngIf="ApplicationStatus === '未提交' || !ApplicationStatus || ApplicationStatus === ''"
-                    [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
             <p-tag value="审核中" severity="warn" *ngIf="ApplicationStatus === '审核中' || ApplicationStatus === '等待审核'"
                    [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
             <p-tag value="已通过" severity="success" *ngIf="ApplicationStatus === '通过'"
@@ -48,7 +46,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         </div>
 
         <div class="card flex gap-4 flex-col">
-            <div class="font-semibold text-xl">基本的个人信息</div>
+            <div class="font-semibold text-xl">基本个人信息</div>
             <div class="flex gap-4">
                 <!-- 真实姓名 -->
                 <div class="container w-full">

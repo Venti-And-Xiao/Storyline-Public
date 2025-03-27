@@ -73,7 +73,7 @@ import { Title } from '@angular/platform-browser';
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       [routerLink]="['/judging/teamJudging']"
-                                                      [queryParams]="{teamid: item.teamId}"></p-button>
+                                                      [queryParams]="{ApplicationId: item.ApplicationId}"></p-button>
                                         </div>
                                     </div>
                                 </div>
