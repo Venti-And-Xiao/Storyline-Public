@@ -30,6 +30,18 @@ import { Dialog } from 'primeng/dialog';
                 <p-button label="好的！" (click)="close()" />
             </ng-template>
         </p-dialog>
+
+
+        <p-dialog header="提示" [(visible)]="displayCannotRegister1" [breakpoints]="{ '960px': '75vw' }"
+                  [style]="{ width: '30vw' }" [modal]="true">
+            <p class="leading-normal m-0">
+                真的很抱歉，这真的是为了响应浦东新区网安支队的要求，暂不开放注册功能。请您谅解。
+            </p>
+            <ng-template #footer>
+                <p-button label="响应要求" (click)="close()" />
+            </ng-template>
+        </p-dialog>
+
         <div
             class="bg-surface-50 dark:bg-surface-950 flex items-center justify-center min-h-screen min-w-[100vw] overflow-hidden">
             <div class="flex flex-col items-center justify-center">
@@ -1327,6 +1339,7 @@ export class Register implements AfterViewInit, OnInit {
 
     referer: any;
     displayCannotRegister: boolean = false;
+    digitalCannotRegisterPage: number = 1;
 
     constructor(private router: Router, private route: ActivatedRoute, private service: MessageService) {
     }
@@ -1340,6 +1353,7 @@ export class Register implements AfterViewInit, OnInit {
 
     ngAfterViewInit() {
         // 如果存在token，则跳转到首页
+        this.digitalCannotRegisterPage = 1;
         fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
             credentials: 'include',
@@ -1367,6 +1381,7 @@ export class Register implements AfterViewInit, OnInit {
 
     passwordConfirm: string = '';
     email: string = '';
+    displayCannotRegister1: boolean = false;
 
     showInfoViaToast(summary: string, detail: string) {
         this.service.add({ severity: 'info', summary: summary, detail: detail });
@@ -1386,8 +1401,15 @@ export class Register implements AfterViewInit, OnInit {
 
     $emit(someEvent: string) {
         if (ApiService.isProduction()) {
-            this.displayCannotRegister = true;
-            return;
+            if (this.digitalCannotRegisterPage === 1) {
+                this.displayCannotRegister = true;
+                this.digitalCannotRegisterPage = 2;
+                return;
+            } else {
+                this.displayCannotRegister1 = true;
+                this.digitalCannotRegisterPage = 1;
+                return;
+            }
         }
         // 获取用户名和密码
         const username = this.username;
