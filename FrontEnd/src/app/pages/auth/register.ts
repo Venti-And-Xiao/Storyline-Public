@@ -11,15 +11,25 @@ import { md5 } from 'js-md5';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { ApiService } from '../../layout/service/api.service';
+import { Dialog } from 'primeng/dialog';
 
 @Component({
     selector: 'app-register',
     standalone: true,
 
-    imports: [ButtonModule, CheckboxModule, InputTextModule, PasswordModule, FormsModule, RouterModule, RippleModule, AppFloatingConfigurator, ToastModule],
+    imports: [ButtonModule, CheckboxModule, InputTextModule, PasswordModule, FormsModule, RouterModule, RippleModule, AppFloatingConfigurator, ToastModule, Dialog],
     template: `
         <app-floating-configurator />
         <p-toast />
+        <p-dialog header="Dialog" [(visible)]="displayCannotRegister" [breakpoints]="{ '960px': '75vw' }"
+                  [style]="{ width: '30vw' }" [modal]="true">
+            <p class="leading-normal m-0">
+                很抱歉，为了响应浦东新区网安支队的要求，暂不开放注册功能。请您谅解。
+            </p>
+            <ng-template #footer>
+                <p-button label="Save" (click)="close()" />
+            </ng-template>
+        </p-dialog>
         <div
             class="bg-surface-50 dark:bg-surface-950 flex items-center justify-center min-h-screen min-w-[100vw] overflow-hidden">
             <div class="flex flex-col items-center justify-center">
@@ -1316,6 +1326,7 @@ import { ApiService } from '../../layout/service/api.service';
 export class Register implements AfterViewInit, OnInit {
 
     referer: any;
+    displayCannotRegister: boolean = false;
 
     constructor(private router: Router, private route: ActivatedRoute, private service: MessageService) {
     }
@@ -1370,6 +1381,9 @@ export class Register implements AfterViewInit, OnInit {
     }
 
     $emit(someEvent: string) {
+        if (ApiService.isProduction()) {
+            this.displayCannotRegister = true;
+        }
         // 获取用户名和密码
         const username = this.username;
         // username must be characters or numbers
@@ -1444,5 +1458,9 @@ export class Register implements AfterViewInit, OnInit {
         }).catch(error => {
             console.error('Error:', error);
         });
+    }
+
+    close() {
+        this.displayCannotRegister = false;
     }
 }
