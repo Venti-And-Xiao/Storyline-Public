@@ -14,12 +14,12 @@ import { ApiService } from '../service/api.service';
     imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator],
     template: `
         <div class="layout-topbar">
-            <div class="layout-topbar-logo-container">
+            <div class="layout-topbar-logo-container" style="width: 14rem;">
                 <button class="layout-menu-button layout-topbar-action"
                         (click)="processMenuClick($event)">
                     <i class="pi pi-bars"></i>
                 </button>
-                <a class="layout-topbar-logo" (click)="navigateToPortal()">
+                <a class="layout-topbar-logo" style="height: 4rem;" (click)="navigateToPortal()">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
                          viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
@@ -1197,6 +1197,20 @@ import { ApiService } from '../service/api.service';
                 </a>
             </div>
 
+            <div class="flex">
+                <a (click)="GoToHome()">
+                    <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
+                </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <a (click)="GoToDashboard()">
+                    <span class="underline-animation bettweenText-baseAndText-lg">仪表板</span>
+                </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <a (click)="GoToDocs()">
+                    <span class="underline-animation bettweenText-baseAndText-lg">帮助文档</span>
+                </a>
+            </div>
+
             <div class="layout-topbar-actions">
                 <div class="layout-config-menu">
                     <button type="button" class="layout-topbar-action" (click)="toggleDarkMode()">
@@ -1383,6 +1397,19 @@ export class AppTopbar implements AfterViewInit, OnInit {
 
     navigateToPortal() {
         window.location.href = '/portal';
+    }
+
+    GoToHome() {
+        window.location.href = '/portal';
+    }
+
+    GoToDocs() {
+        // routerLink="/help"
+        window.location.href = '/help';
+    }
+
+    GoToDashboard() {
+        window.location.href = '/dashboard';
     }
 
     protected readonly window = window;
