@@ -7,11 +7,12 @@ import { AppConfigurator } from './app.configurator';
 import { LayoutService } from '../service/layout.service';
 import { MessageServiceForComponent } from '../../pages/service/sendMessage';
 import { ApiService } from '../service/api.service';
+import { OverlayBadgeModule } from 'primeng/overlaybadge';
 
 @Component({
     selector: 'app-topbar',
     standalone: true,
-    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator],
+    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator, OverlayBadgeModule],
     template: `
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container" style="width: 14rem;">
@@ -1212,7 +1213,8 @@ import { ApiService } from '../service/api.service';
             </div>
 
             <div class="layout-topbar-actions">
-                <div class="layout-config-menu">
+                <div class=" layout-config-menu
+            ">
                     <button type="button" class="layout-topbar-action" (click)="toggleDarkMode()">
                         <i [ngClass]="{ 'pi ': true, 'pi-moon': layoutService.isDarkTheme(), 'pi-sun': !layoutService.isDarkTheme() }"></i>
                     </button>
@@ -1239,16 +1241,16 @@ import { ApiService } from '../service/api.service';
                 </button>
 
                 <div class="layout-topbar-menu hidden lg:block" id="topbar-menu">
-                    <div class="layout-topbar-menu-content">
-                        <button type="button" class="layout-topbar-action"
-                                (click)="GoToMessageIndex()">
-                            <i class="pi pi-inbox"></i>
-                            <span>消息</span>
-                        </button>
+                    <div class="layout-topbar-menu-content items-center">
                         <button type="button" class="layout-topbar-action" (click)="openSearch()">
                             <i class="pi pi-search"></i>
                             <span>搜索</span>
                         </button>
+                        <p-overlaybadge severity="danger" class="layout-topbar-action"
+                                        (click)="GoToMessageIndex()">
+                            <i class="pi pi-inbox" style="position: relative; top: 0.1rem;"></i>
+                            <span>消息</span>
+                        </p-overlaybadge>
                         <!--                        <button type="button" class="layout-topbar-action">-->
                         <!--                            <i class="pi pi-calendar"></i>-->
                         <!--                            <span>Calendar</span>-->

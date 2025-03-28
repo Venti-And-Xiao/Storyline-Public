@@ -6,11 +6,12 @@ import { StyleClassModule } from 'primeng/styleclass';
 import { AppConfigurator } from '../app.configurator';
 import { LayoutService } from '../../service/layout.service';
 import { ApiService } from '../../service/api.service';
+import { OverlayBadgeModule } from 'primeng/overlaybadge';
 
 @Component({
     selector: 'app-topbar',
     standalone: true,
-    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator],
+    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator, OverlayBadgeModule],
     template: `
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container-for-portal">
@@ -1248,15 +1249,11 @@ import { ApiService } from '../../service/api.service';
                         <!--                            <i class="pi pi-inbox"></i>-->
                         <!--                            <span>Messages</span>-->
                         <!--                        </button>-->
-                        <button type="button" class="layout-topbar-action"
-                                (click)="GoToMessageIndex()">
-                            <i class="pi pi-inbox"></i>
+                        <p-overlaybadge severity="danger" class="layout-topbar-action"
+                                        (click)="GoToMessageIndex()">
+                            <i class="pi pi-inbox" style="position: relative; top: 0.1rem;"></i>
                             <span>消息</span>
-                        </button>
-                        <button type="button" class="layout-topbar-action" (click)="GoToDashboard()">
-                            <i class="pi pi-cog"></i>
-                            <span>个人面板</span>
-                        </button>
+                        </p-overlaybadge>
                         <button type="button" class="layout-topbar-action" (click)="Logout()" *ngIf="isLogged">
                             <i class="pi pi-sign-out"></i>
                             <span>登出</span>
