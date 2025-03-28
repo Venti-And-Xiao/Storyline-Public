@@ -1350,6 +1350,10 @@ export class Register implements AfterViewInit, OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 window.location.href = '/portal';
+            } else {
+                if (ApiService.isProduction()) {
+                    this.displayCannotRegister = true;
+                }
             }
         }).catch(error => {
             alert(error);
