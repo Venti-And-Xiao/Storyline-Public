@@ -21,13 +21,13 @@ import { Dialog } from 'primeng/dialog';
     template: `
         <app-floating-configurator />
         <p-toast />
-        <p-dialog header="Dialog" [(visible)]="displayCannotRegister" [breakpoints]="{ '960px': '75vw' }"
+        <p-dialog header="提示" [(visible)]="displayCannotRegister" [breakpoints]="{ '960px': '75vw' }"
                   [style]="{ width: '30vw' }" [modal]="true">
             <p class="leading-normal m-0">
                 很抱歉，为了响应浦东新区网安支队的要求，暂不开放注册功能。请您谅解。
             </p>
             <ng-template #footer>
-                <p-button label="Save" (click)="close()" />
+                <p-button label="好的！" (click)="close()" />
             </ng-template>
         </p-dialog>
         <div
