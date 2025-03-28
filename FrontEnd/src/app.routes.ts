@@ -65,6 +65,7 @@ import { HelpAddTeamPage } from './app/pages/help/addTeam';
 import { MessageIndex } from './app/pages/portal/messageIndex';
 import { usersPage } from './app/pages/dashboard/users';
 import { AcceptInvitation } from './app/pages/portal/acceptInvitation';
+import { PrivacyPolicyPage } from './app/pages/dashboard/Privacy_Policy';
 
 export const appRoutes: Routes = [
     {
@@ -85,7 +86,8 @@ export const appRoutes: Routes = [
             { path: 'CopyrightPage', component: CopyrightPage },
             { path: 'givePermission', component: GivePermission },
             { path: 'StoryboardListTrash', component: StoryboardListTrash },
-            { path: 'users', component: usersPage }
+            { path: 'users', component: usersPage },
+            { path: 'PrivacyPolicyPage', component: PrivacyPolicyPage }
         ]
     },
     {
@@ -151,7 +153,8 @@ export const appRoutes: Routes = [
             { path: 'storyboardList', component: HelpStoryboardListPage },
             { path: 'addStoryboard', component: HelpAddStoryboardPage },
             { path: 'editStoryboard', component: HelpEditStoryboardPage },
-            { path: 'addTeam', component: HelpAddTeamPage }
+            { path: 'addTeam', component: HelpAddTeamPage },
+            { path: 'PrivacyPolicyPageHelp', component: PrivacyPolicyPage }
         ]
     },
     {
