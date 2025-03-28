@@ -1387,6 +1387,7 @@ export class Register implements AfterViewInit, OnInit {
     $emit(someEvent: string) {
         if (ApiService.isProduction()) {
             this.displayCannotRegister = true;
+            return;
         }
         // 获取用户名和密码
         const username = this.username;
