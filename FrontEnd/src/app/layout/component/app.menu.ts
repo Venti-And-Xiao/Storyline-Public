@@ -169,11 +169,8 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-info',
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
-                            {
-                                label: '隐私政策',
-                                icon: 'pi pi-fw pi-info',
-                                routerLink: ['/dashboard/PrivacyPolicyPage']
-                            }
+                            { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     }
                 ];
@@ -284,9 +281,9 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-star',
                         routerLink: ['/judging'],
                         items: [
-                            { label: '评审面板', icon: 'pi pi-fw pi-table', routerLink: ['/judging'] },
-                            { label: '评审个人资质', icon: 'pi pi-fw pi-id-card', routerLink: ['/judging'] },
-                            { label: '评审团队资质', icon: 'pi pi-fw pi-users', routerLink: ['/judging'] }
+                            //{ label: '评审面板', icon: 'pi pi-fw pi-table', routerLink: ['/judging'] },
+                            { label: '评审个人资质', icon: 'pi pi-fw pi-id-card', routerLink: ['/judging/personQualifications'] },
+                            { label: '评审团队资质', icon: 'pi pi-fw pi-users', routerLink: ['/judging/teamQualifications'] }
                         ]
                     },
                     {
@@ -294,11 +291,8 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-info',
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
-                            {
-                                label: '隐私政策',
-                                icon: 'pi pi-fw pi-info',
-                                routerLink: ['/dashboard/PrivacyPolicyPage']
-                            }
+                            { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     }
                 ];
@@ -397,12 +391,9 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
                         items: [
-                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
-                            {
-                                label: '编辑个人主页',
-                                icon: 'pi pi-fw pi-pencil',
-                                routerLink: ['/usr/userinfoUserIndex']
-                            }
+                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
+                            { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     },
                     {
@@ -539,11 +530,8 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-info',
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
-                            {
-                                label: '隐私政策',
-                                icon: 'pi pi-fw pi-info',
-                                routerLink: ['/dashboard/PrivacyPolicyPage']
-                            }
+                            { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     }
                 ];
