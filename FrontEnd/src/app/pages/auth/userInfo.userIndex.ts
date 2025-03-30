@@ -9,6 +9,7 @@ import { Base64 } from '../../../base64';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -70,7 +71,7 @@ export class UserInfoUserIndex implements AfterViewInit, OnInit {
     }
 
     ngAfterViewInit(): void {
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -119,7 +120,7 @@ export class UserInfoUserIndex implements AfterViewInit, OnInit {
 
     saveIntroduce() {
         let base64Introduce = Base64.encodeBase64(this.introduce);
-        fetch('http://127.0.0.1:5000/api/user/saveIntroduce', {
+        fetch(ApiService.getApiUrl() + '/api/user/saveIntroduce', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

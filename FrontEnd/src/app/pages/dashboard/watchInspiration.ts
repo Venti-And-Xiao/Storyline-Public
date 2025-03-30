@@ -13,6 +13,7 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Dialog } from 'primeng/dialog';
 import { MultiSelect } from 'primeng/multiselect';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-empty',
@@ -237,7 +238,7 @@ export class WatchInspiration implements OnInit {
     }
 
     listInspirationType() {
-        fetch('http://127.0.0.1:5000/api/user/inspirationTag/list', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/list', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie
@@ -254,7 +255,7 @@ export class WatchInspiration implements OnInit {
     }
 
     loadInspirations() {
-        fetch('http://127.0.0.1:5000/api/user/inspiration', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspiration', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -284,7 +285,7 @@ export class WatchInspiration implements OnInit {
     }
 
     submitEditInspiration() {
-        fetch('http://127.0.0.1:5000/api/user/inspiration/update', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspiration/update', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -309,7 +310,7 @@ export class WatchInspiration implements OnInit {
     }
 
     deleteTheInspiration() {
-        fetch('http://127.0.0.1:5000/api/user/inspiration/delete', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspiration/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

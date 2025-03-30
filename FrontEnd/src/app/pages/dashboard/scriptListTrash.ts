@@ -4,13 +4,13 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-storyline-list-trash',
@@ -22,7 +22,6 @@ import { Title } from '@angular/platform-browser';
         NgForOf,
         DataView,
         NgClass,
-        RouterLink,
         IconField,
         InputIcon,
         InputText,
@@ -70,8 +69,7 @@ import { Title } from '@angular/platform-browser';
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/viewScript']"
-                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptListTrash'}"></p-button>
+                                                      (click)="viewScripts(item.id, item.type)"></p-button>
                                             <p-button icon="pi pi-refresh" severity="warn" styleClass="h-full"
                                                       (click)="restoreStoryboard(item.id, item.type)"
                                                       *ngIf="item.isAdminInTeam || item.isOwner || item.PermissionName === '编剧'"></p-button>
@@ -125,7 +123,7 @@ export class ScriptListTrash implements OnInit {
     }
 
     showPersonalScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list/trash?type=personal', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list/trash?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -139,7 +137,7 @@ export class ScriptListTrash implements OnInit {
     }
 
     showAllScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list/trash?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list/trash?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -153,7 +151,7 @@ export class ScriptListTrash implements OnInit {
     }
 
     showTeamScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list/trash?type=team', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list/trash?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -167,7 +165,7 @@ export class ScriptListTrash implements OnInit {
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/scripts/list/trash?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list/trash?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -212,7 +210,7 @@ export class ScriptListTrash implements OnInit {
 
     restoreStoryboard(id: any, type: any) {
         if (type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/scripts/user/restore', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/user/restore', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -231,7 +229,7 @@ export class ScriptListTrash implements OnInit {
                 this.showErrorViaToast('错误', '恢复失败');
             });
         } else {
-            fetch('http://127.0.0.1:5000/api/scripts/team/restore', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/team/restore', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -250,5 +248,11 @@ export class ScriptListTrash implements OnInit {
                 this.showErrorViaToast('错误', '恢复失败');
             });
         }
+    }
+
+    viewScripts(id, type) {
+        // [routerLink]="['/functions/viewScript']"
+        // [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptList'}"
+        window.location.href = `/functions/viewScript?ScriptId=${id}&type=${type}&reference=/dashboard/ScriptListTrash`;
     }
 }

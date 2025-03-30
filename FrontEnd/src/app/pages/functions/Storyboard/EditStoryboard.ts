@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+declare var MuiPlayer: any;
+
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { TableModule } from 'primeng/table';
 import { Button, ButtonDirective } from 'primeng/button';
@@ -16,6 +18,7 @@ import { Toast } from 'primeng/toast';
 import { Select } from 'primeng/select';
 import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '../../service/storyboard.service';
 import { Menu } from 'primeng/menu';
+import { ApiService } from '../../../layout/service/api.service';
 
 @Component({
     selector: 'app-edit-storyboard',
@@ -90,8 +93,9 @@ import { Menu } from 'primeng/menu';
                        [(ngModel)]="NewStoryboardNode.DescriptionOfTheShots" />
                 <span>人声</span>
                 <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="NewStoryboardNode.HumanAudio" />
-                <span>视频url</span>
-                <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
+                <span>视频或图片的url</span>
+                <input pInputText type="text" placeholder="请输入视频或图片的url"
+                       [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <span>它的前一个镜头（必填）</span>
                 <!--                <select pInputText type="text" placeholder="请输入它的前一个镜头"-->
                 <!--                        [(ngModel)]="ThePrecursorOfNewStoryboardNode" (click)="showStoryboardNodeDescription($event)">-->
@@ -133,8 +137,9 @@ import { Menu } from 'primeng/menu';
                        [(ngModel)]="NewStoryboardNode.DescriptionOfTheShots" />
                 <span>人声</span>
                 <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="NewStoryboardNode.HumanAudio" />
-                <span>视频url</span>
-                <input pInputText type="text" placeholder="请输入视频url" [(ngModel)]="NewStoryboardNode.VideoUrl" />
+                <span>视频或图片的url</span>
+                <input pInputText type="text" placeholder="请输入视频或图片的url"
+                       [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
                               (click)="updateStoryboardNodeContent()"></p-button>
@@ -177,6 +182,17 @@ import { Menu } from 'primeng/menu';
                 <p-button label="确定" icon="pi pi-check" (click)="deleteTheStoryboard()" severity="danger" outlined
                           autofocus />
             </ng-template>
+        </p-dialog>
+
+        <p-dialog #previewDialog header="预览" [(visible)]="displayImageViewer" [modal]="true" [style]="{width: '70%'}"
+                  (onHide)="processHidePreviewVideo()" (onShow)="processShowPreviewVideo()">
+            <img src="{{ imageUrl }}" alt="Image" style="width: 100%;" *ngIf="isVideoOrImageFile(imageUrl) === 0" />
+            <div #muiPlayerContainer id="mui-player" style="width: 100%;"
+                 *ngIf="isVideoOrImageFile(imageUrl) == 1"></div>
+            <div class="flex gap-4 items-center justify-center" *ngIf="isVideoOrImageFile(imageUrl) == -1">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>无法预览此文件</span>
+            </div>
         </p-dialog>
 
         <p-dialog header="确认" [(visible)]="displayRemoveStoryboardNodeConfirmationWindow" [style]="{ width: '350px' }"
@@ -226,8 +242,7 @@ import { Menu } from 'primeng/menu';
                               (click)="displayRemoveStoryboardConfirmationWindow = true"
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
-                              [routerLink]="['/functions/ViewStoryboard']"
-                              [queryParams]="{ id: storyboardId, type: type, reference: reference }" />
+                              (click)="previewStoryboard()" />
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
                               (click)="showInfoViaToast('小提示', '从你插入分镜的那一刻起，系统已经自动保存了你的分镜表')" />
                 </ng-template>
@@ -239,7 +254,7 @@ import { Menu } from 'primeng/menu';
                 <ng-template #header>
                     <tr>
                         <!--                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>-->
-                        <th style="min-width:16rem">视频</th>
+                        <th style="min-width:16rem">视频或图片</th>
                         <th style="min-width:8rem">镜号</th>
                         <th style="min-width:10rem">镜头移动</th>
                         <th style="min-width:10rem">镜头景别</th>
@@ -255,10 +270,19 @@ import { Menu } from 'primeng/menu';
                         <!--                        <td class="font-bold">{{ storyboardNode.StoryboardNodeId }}-->
                         <!--                        </td>-->
                         <td style="min-width:100px">
-                            <video controls style="height: 10rem !important; width: 20rem !important;"
-                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null">
-                                <source src="{{ storyboardNode.VideoUrl }}" type="video/mp4">
+                            <video style="height: 10rem !important; width: 20rem !important;"
+                                   class="custom-video-player"
+                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoOrImageFile(storyboardNode.VideoUrl) === 1"
+                                   (click)="showImageViewer(storyboardNode.VideoUrl)">
+                                <source src="{{ storyboardNode.VideoUrl }}" type="video/mp4" disabled>
                             </video>
+                            <img
+                                *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoOrImageFile(storyboardNode.VideoUrl) === 0"
+                                src="{{ storyboardNode.VideoUrl }}" alt="Image"
+                                style="height: 10rem !important; width: 20rem !important;"
+                                (click)="showImageViewer(storyboardNode.VideoUrl)" />
+                            <span class="text-base"
+                                  *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoOrImageFile(storyboardNode.VideoUrl) === -1">当前视频格式不支持预览</span>
                         </td>
                         <td>{{ storyboardNode.ShotNumber }}</td>
                         <td>{{ storyboardNode.CameraMotion }}</td>
@@ -286,7 +310,11 @@ import { Menu } from 'primeng/menu';
     `,
     providers: [MessageService]
 })
-export class EditStoryboard implements OnInit {
+export class EditStoryboard implements OnInit, AfterViewInit {
+
+    @ViewChild('videoPlayer') videoPlayer: ElementRef<HTMLVideoElement>;
+    @ViewChild('muiPlayerContainer') muiPlayerContainer: ElementRef;
+    @ViewChild('previewDialog') previewDialog: Dialog;
 
     showStoryboardWindow: boolean = false;
     storyboardId: bigint = BigInt(-1);
@@ -383,12 +411,15 @@ export class EditStoryboard implements OnInit {
     type: any;
     EditStoryboardNodeWindowDisplay: boolean = false;
     reference: any;
+    displayImageViewer: boolean = false;
+    imageUrl: any;
+    player: any;
 
     formatCurrency(value: number) {
         return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
     }
 
-    constructor(private titleService: Title, private route: ActivatedRoute, private service: MessageService) {
+    constructor(private titleService: Title, private cdr: ChangeDetectorRef, private route: ActivatedRoute, private service: MessageService) {
     }
 
     showInfoViaToast(summary: string, detail: string) {
@@ -407,12 +438,34 @@ export class EditStoryboard implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
+    /**
+     * 判断是否是视频文件
+     * @param url
+     * @returns {number} 1: 是视频文件 0: 是图片文件 -1: 不是视频或图片文件
+     */
+    isVideoOrImageFile(url: string): number {
+        const videoExtensions = /\.(mp4|webm|ogg)$/i;
+        const imageExtensions = /\.(jpe?g|png|gif|bmp|webp|svg)$/i;
+        if (videoExtensions.test(url))
+            return 1;
+        else if (imageExtensions.test(url))
+            return 0;
+        else
+            return -1;
+    }
+
+    processHidePreviewVideo() {
+        if (this.videoPlayer && this.videoPlayer.nativeElement) {
+            this.videoPlayer.nativeElement.pause();
+        }
+    }
+
     ngOnInit(): void {
         this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
         this.type = this.route.snapshot.queryParams['type'];
         this.reference = this.route.snapshot.queryParams['reference'];
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -437,7 +490,7 @@ export class EditStoryboard implements OnInit {
             });
             this.loadStoryboardNodes();
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -466,7 +519,7 @@ export class EditStoryboard implements OnInit {
 
     loadStoryboardNodes() {
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -502,7 +555,7 @@ export class EditStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -560,7 +613,7 @@ export class EditStoryboard implements OnInit {
             precursor: ''
         };
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -631,7 +684,7 @@ export class EditStoryboard implements OnInit {
                 }
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -695,7 +748,7 @@ export class EditStoryboard implements OnInit {
 
     protected initEditStoryboardInfoWindow() {
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -711,7 +764,7 @@ export class EditStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -749,7 +802,7 @@ export class EditStoryboard implements OnInit {
             precursor: ''
         };
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -803,7 +856,7 @@ export class EditStoryboard implements OnInit {
                 }
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -886,7 +939,7 @@ export class EditStoryboard implements OnInit {
             return;
         }
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/insertStoryboardNode', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/insertStoryboardNode', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -935,7 +988,7 @@ export class EditStoryboard implements OnInit {
                 this.addStoryboardNodeWindowDisplay = true;
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/insertStoryboardNode', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/insertStoryboardNode', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -988,7 +1041,7 @@ export class EditStoryboard implements OnInit {
 
     saveStoryboardInfo() {
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/updateStoryboardInfo?storyboardId' + this.storyboardId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1006,7 +1059,7 @@ export class EditStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1045,7 +1098,7 @@ export class EditStoryboard implements OnInit {
     moveTheStoryboardNode() {
         if (this.type === 'personal') {
             // 获得selectedStoryboardNodeId的信息
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1056,7 +1109,7 @@ export class EditStoryboard implements OnInit {
                     this.NewStoryboardNode = data.data;
                     console.log(this.NewStoryboardNode);
                     // 删除selectedStoryboardNodeId
-                    fetch('http://127.0.0.1:5000/api/storyboard/user/deleteStoryboardNode', {
+                    fetch(ApiService.getApiUrl() + '/api/storyboard/user/deleteStoryboardNode', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1071,7 +1124,7 @@ export class EditStoryboard implements OnInit {
                             this.showErrorViaToast('好像出了点问题', data.message);
                         } else {
                             // 插入selectedStoryboardNodeId
-                            fetch('http://127.0.0.1:5000/api/storyboard/user/insertStoryboardNode', {
+                            fetch(ApiService.getApiUrl() + '/api/storyboard/user/insertStoryboardNode', {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
@@ -1115,7 +1168,7 @@ export class EditStoryboard implements OnInit {
             });
         } else if (this.type === 'team') {
             // 获得selectedStoryboardNodeId的信息
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodeInfo?storyboardNodeId=' + this.selectedStoryboardNodeId + '&storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1126,7 +1179,7 @@ export class EditStoryboard implements OnInit {
                     this.NewStoryboardNode = data.data;
                     console.log(this.NewStoryboardNode);
                     // 删除selectedStoryboardNodeId
-                    fetch('http://127.0.0.1:5000/api/storyboard/team/deleteStoryboardNode', {
+                    fetch(ApiService.getApiUrl() + '/api/storyboard/team/deleteStoryboardNode', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1141,7 +1194,7 @@ export class EditStoryboard implements OnInit {
                             this.showErrorViaToast('好像出了点问题', data.message);
                         } else {
                             // 插入selectedStoryboardNodeId
-                            fetch('http://127.0.0.1:5000/api/storyboard/team/insertStoryboardNode', {
+                            fetch(ApiService.getApiUrl() + '/api/storyboard/team/insertStoryboardNode', {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
@@ -1189,7 +1242,7 @@ export class EditStoryboard implements OnInit {
     deleteTheStoryboard() {
         this.displayRemoveStoryboardConfirmationWindow = false;
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1209,7 +1262,7 @@ export class EditStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1233,7 +1286,7 @@ export class EditStoryboard implements OnInit {
 
     deleteTheStoryboardNode() {
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/deleteStoryboardNode', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/deleteStoryboardNode', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1255,7 +1308,7 @@ export class EditStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/deleteStoryboardNode', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/deleteStoryboardNode', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1299,7 +1352,7 @@ export class EditStoryboard implements OnInit {
             precursor: ''
         };
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1350,7 +1403,7 @@ export class EditStoryboard implements OnInit {
                 }
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1426,7 +1479,7 @@ export class EditStoryboard implements OnInit {
 
     updateStoryboardNodeContent() {
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardNodeContent', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/updateStoryboardNodeContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1458,7 +1511,7 @@ export class EditStoryboard implements OnInit {
             });
         } else if (this.type === 'team') {
             console.log(this.NewStoryboardNode);
-            fetch('http://127.0.0.1:5000/api/storyboard/team/updateStoryboardNodeContent', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/updateStoryboardNodeContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1488,6 +1541,53 @@ export class EditStoryboard implements OnInit {
             }).catch(error => {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
+        }
+    }
+
+    previewStoryboard() {
+        /**
+         * [routerLink]="['/functions/ViewStoryboard']"
+         * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
+         */
+        window.location.replace('/functions/ViewStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference);
+    }
+
+    ngAfterViewInit() {
+    }
+
+    getVideoFileName(url: string): string {
+        const parts = url.split('/');
+        return parts[parts.length - 1];
+    }
+
+    showImageViewer(VideoUrl: any) {
+        if (this.imageUrl !== VideoUrl) {
+            this.imageUrl = VideoUrl;
+            if (this.muiPlayerContainer && this.muiPlayerContainer.nativeElement) {
+                this.player = new MuiPlayer({
+                    autoplay: true,
+                    pageHead: false,
+                    container: this.muiPlayerContainer.nativeElement,
+                    src: this.imageUrl
+                });
+            } else {
+                this.displayImageViewer = true;
+                setTimeout(() => {
+                    this.player = new MuiPlayer({
+                        autoplay: true,
+                        pageHead: false,
+                        container: this.muiPlayerContainer.nativeElement,
+                        src: this.imageUrl
+                    });
+                }, 20);
+            }
+        }
+        this.displayImageViewer = true;
+    }
+
+    processShowPreviewVideo() {
+        if (this.videoPlayer && this.videoPlayer.nativeElement) {
+            this.videoPlayer.nativeElement.play();
         }
     }
 }

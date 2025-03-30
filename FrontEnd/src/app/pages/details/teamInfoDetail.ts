@@ -20,8 +20,9 @@ import { Base64 } from '../../../base64';
 import { marked } from 'marked';
 import { timeout } from 'rxjs';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
-import { ItemsRequirement } from '../service/ItemsRequirement.service';
 import { User } from '../service/user.service';
+import { ApiService } from '../../layout/service/api.service';
+import { RequirementsForItems } from '../service/ItemsRequirement.service';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -91,6 +92,22 @@ import { User } from '../service/user.service';
                     <button pButton type="button" label="保存" icon="pi pi-check" (click)="saveUser()" text></button>
                 </div>
             </div>
+        </p-dialog>
+
+        <p-dialog header="提示" [(visible)]="displayConfirmation" [style]="{ width: '350px' }"
+                  [modal]="true">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除该用户</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
+                          severity="secondary" />
+                <p-button label="Yes" icon="pi pi-check"
+                          (click)="closeConfirmationIfYes(selectedUser)"
+                          severity="danger"
+                          outlined />
+            </ng-template>
         </p-dialog>
 
         <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal" [responsive]="true"
@@ -257,6 +274,13 @@ import { User } from '../service/user.service';
                             </svg>
                             人才需求
                         </p-tab>
+                        <p-tab [value]="6">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />
+                            </svg>
+                            物品需求
+                        </p-tab>
                         <p-tab [value]="7">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
@@ -268,9 +292,17 @@ import { User } from '../service/user.service';
                 </p-tabs>
                 <div style="padding-top: 2rem;"></div>
                 <div class="flex flex-col w-full items-center">
-                    <div class="flex flex-col gap-4 w-full" *ngIf="selectedTab === 0">
-                        <div class="flex gap-4">
-                            <div class="rounded-border border border-surface p-6 w-4/12">
+                    <div class="flex gap-4 w-full" *ngIf="selectedTab === 0">
+                        <div class="flex flex-col h-full w-9/12">
+                            <div class="rounded-border border border-surface p-6 w-full">
+                                <span class="font-semibold text-lg">团队介绍</span>
+                                <div style="padding-top: 1rem;"></div>
+                                <div [innerHTML]="parseMarkdown(Base64.decodeBase64(data.teamIntroduce))"
+                                     *ngIf="data.teamIntroduce"></div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <div class="p-2 w-full">
                                 <span class="font-semibold text-lg">故事线</span>
                                 <div style="padding-top: 1rem;"></div>
                                 <ul class="list-none p-0 m-0">
@@ -357,7 +389,9 @@ import { User } from '../service/user.service';
                                     </li>
                                 </ul>
                             </div>
-                            <div class="rounded-border border border-surface p-6 w-4/12">
+                            <!-- 极其细小的分隔线 -->
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <div class="p-2 w-full">
                                 <span class="font-semibold text-lg">分镜表</span>
                                 <div style="padding-top: 1rem;"></div>
                                 <ul class="list-none p-0 m-0">
@@ -444,7 +478,9 @@ import { User } from '../service/user.service';
                                     </li>
                                 </ul>
                             </div>
-                            <div class="rounded-border border border-surface p-6 w-4/12">
+                            <!-- 极其细小的分隔线 -->
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <div class="p-2 w-full">
                                 <span class="font-semibold text-lg">剧本</span>
                                 <div style="padding-top: 1rem;"></div>
                                 <ul class="list-none p-0 m-0">
@@ -532,32 +568,11 @@ import { User } from '../service/user.service';
                                 </ul>
                             </div>
                         </div>
-                        <div class="rounded-border border border-surface p-6 w-full">
-                            <span class="font-semibold text-lg">团队介绍</span>
-                            <div style="padding-top: 1rem;"></div>
-                            <div [innerHTML]="parseMarkdown(Base64.decodeBase64(data.teamIntroduce))"
-                                 *ngIf="data.teamIntroduce"></div>
-                        </div>
                     </div>
 
                     <div *ngIf="selectedTab === 1" class="w-full">
                         <p-menu #menu [popup]="true" [model]="overlayMenuItems"
-                                (click)="processOptionsMenu($event)"></p-menu>
-                        <p-dialog header="提示" [(visible)]="displayConfirmation" [style]="{ width: '350px' }"
-                                  [modal]="true">
-                            <div class="flex items-center justify-center">
-                                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
-                                <span>是否确定删除该用户</span>
-                            </div>
-                            <ng-template #footer>
-                                <p-button label="No" icon="pi pi-times" (click)="closeConfirmationIfNo()" text
-                                          severity="secondary" />
-                                <p-button label="Yes" icon="pi pi-check"
-                                          (click)="closeConfirmationIfYes(selectedUser)"
-                                          severity="danger"
-                                          outlined />
-                            </ng-template>
-                        </p-dialog>
+                                (click)="processOptionsMenu($event)" />
                         <p-table
                             #dt1
                             [value]="members"
@@ -1079,27 +1094,32 @@ import { User } from '../service/user.service';
                                 </th>
                                 <th style="min-width: 6rem">
                                     <div class="flex justify-between items-center">
-                                        物品规格
+                                        需要物品数量
                                     </div>
                                 </th>
-                                <th style="min-width: 8em">
+                                <th style="min-width: 6em">
                                     <div class="flex justify-between items-center">
-                                        需要的数量
+                                        定价
                                     </div>
                                 </th>
-                                <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                <th style="min-width: 6em">
                                     <div class="flex justify-between items-center">
-                                        电话号码
+                                        结算方式
                                     </div>
                                 </th>
-                                <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                <th style="min-width: 10rem">
                                     <div class="flex justify-between items-center">
-                                        邮箱
+                                        需求描述
                                     </div>
                                 </th>
-                                <th style="min-width: 8rem">
+                                <th style="min-width: 10rem">
                                     <div class="flex justify-between items-center">
-                                        微信号
+                                        联系方式
+                                    </div>
+                                </th>
+                                <th style="min-width: 6rem">
+                                    <div class="flex justify-between items-center">
+                                        状态
                                     </div>
                                 </th>
                             </tr>
@@ -1107,24 +1127,25 @@ import { User } from '../service/user.service';
                         <ng-template #body let-item>
                             <tr>
                                 <td>
-                                    {{ item.name }}
+                                    {{ item.ItemName }}
                                 </td>
                                 <td>
-                                    <div class="flex items-center gap-2">
-                                        <span>{{ item.requestItemSpecification }}</span>
-                                    </div>
+                                    {{ item.ItemNumber }}
                                 </td>
                                 <td>
-                                    <span>{{ item.TheNumberOfRequestItem }}</span>
+                                    {{ item.price }}
                                 </td>
                                 <td>
-                                    <span>{{ item.contactPhone }}</span>
+                                    {{ item.MeansOfPayments }}
                                 </td>
                                 <td>
-                                    <span>{{ item.contactEmail }}</span>
+                                    {{ item.RequirementDescription }}
                                 </td>
                                 <td>
-                                    <span>{{ item.contactWechat }}</span>
+                                    {{ item.contact }}
+                                </td>
+                                <td>
+                                    {{ item.Status }}
                                 </td>
                             </tr>
                         </ng-template>
@@ -1157,7 +1178,7 @@ export class teamInfoDetail implements OnInit {
     displayConfirmation: boolean = false;
     addMemberWindowDisplay: boolean = false;
     memberName = '';
-    memberPermisssion = '人事管理员';
+    memberPermisssion: any = '人事管理员';
     roles = [
         { label: '人事管理员', value: '人事管理员', description: '管理人事的人员' },
         { label: '作曲', value: '作曲', description: '作曲的人员' },
@@ -1182,8 +1203,8 @@ export class teamInfoDetail implements OnInit {
 
     talentsdemand1: TalentsDemand[] = [];
     originaltalentsdemand1: TalentsDemand[] = [];
-    RequirementsForItems: ItemsRequirement[] = [];
-    originalRequirementsForItems: ItemsRequirement[] = [];
+    RequirementsForItems: RequirementsForItems[] = [];
+    originalRequirementsForItems: RequirementsForItems[] = [];
     statuses: any[] = [];
     selectedUser: any;
     loading: boolean = false;
@@ -1267,7 +1288,7 @@ export class teamInfoDetail implements OnInit {
             icon: 'pi pi-id-card',
             command: (event: any) => {
                 this.showUserWindow = true;
-                fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1313,7 +1334,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadTeamMembers() {
-        fetch('http://127.0.0.1:5000/api/team/members?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/members?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1328,7 +1349,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team&teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1347,7 +1368,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScriptsStatusDoing() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team&teamId=' + this.teamId + '&status=doing', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1366,7 +1387,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScriptsStatusDone() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team&teamId=' + this.teamId + '&status=done', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1385,7 +1406,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStoryboards() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=team&teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1404,7 +1425,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStoryboardsStatusDoing() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=doing', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=doing', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1423,7 +1444,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStoryboardsStatusDone() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=done', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list?type=team&teamId=' + this.teamId + '&status=done', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1442,7 +1463,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team&teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1461,7 +1482,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylinesStatusDoing() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=doing', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team&teamId=' + this.teamId + '&status=doing', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1480,7 +1501,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylinesStatusDone() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team&teamId=' + this.teamId + '&status=done', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team&teamId=' + this.teamId + '&status=done', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1514,7 +1535,7 @@ export class teamInfoDetail implements OnInit {
             this.selectedOptionCreateStoryboard = 'all';
             this.loadStoryboards();
         } else if (this.selectedTab === 0) {
-            fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
+            fetch(ApiService.getApiUrl() + '/api/team/overview?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1529,7 +1550,7 @@ export class teamInfoDetail implements OnInit {
                 }
             });
         } else if (this.selectedTab === 5) {
-            fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
+            fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team?teamId=' + this.teamId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1539,6 +1560,19 @@ export class teamInfoDetail implements OnInit {
                 if (data.status === 'success') {
                     this.talentsdemand1 = data.data;
                     this.originaltalentsdemand1 = data.data;
+                }
+            });
+        } else if (this.selectedTab === 6) {
+            fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/list?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.RequirementsForItems = data.data;
+                    this.originalRequirementsForItems = data.data;
                 }
             });
         }
@@ -1553,7 +1587,7 @@ export class teamInfoDetail implements OnInit {
         this.route.queryParams.subscribe(params => {
             this.teamId = params['teamid'];
         });
-        fetch('http://127.0.0.1:5000/api/team/overview?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/overview?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1566,7 +1600,7 @@ export class teamInfoDetail implements OnInit {
                 this.isAdminInTeam = this.data['isAdminInTeam'];
             }
         });
-        fetch('http://127.0.0.1:5000/api/team/getPermission', {
+        fetch(ApiService.getApiUrl() + '/api/team/getPermission', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json'
@@ -1608,7 +1642,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     closeConfirmationIfYes(uid: any) {
-        fetch('http://127.0.0.1:5000/api/team/members/delete', {
+        fetch(ApiService.getApiUrl() + '/api/team/members/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1658,7 +1692,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     processOptionsMenu($event: MouseEvent) {
-
+        console.log($event);
     }
 
     onGlobalFilterUser($event: Event) {
@@ -1669,27 +1703,134 @@ export class teamInfoDetail implements OnInit {
 
     displayOverlayMenu(menu: Menu, $event: MouseEvent, user: any) {
         this.selectedUser = user.uid;
+        if (this.selectedUser === this.data['uid']) {
+            this.overlayMenuItems = [
+                {
+                    label: '查看详细信息',
+                    icon: 'pi pi-id-card',
+                    command: (event: any) => {
+                        this.showUserWindow = true;
+                        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Cookies': document.cookie
+                            }
+                        }).then(response => response.json()).then(data => {
+                            if (data.status === 'success') {
+                                this.user.avatar = data.avatar;
+                                this.user.email = data.email;
+                                this.user.name = data.name;
+                                this.user.phone = data.phone;
+                                this.user.QQ = data.QQ;
+                                this.user.role = data.role;
+                                this.user.username = data.username;
+                                this.user.wechat = data.wechat;
+                                this.user.isVerified = data.isVerified;
+                            } else {
+                                this.showWarnViaToast('警告', data.message);
+                            }
+                        }).catch(error => {
+                            this.showErrorViaToast('失败', error);
+                        });
+                    }
+                },
+                {
+                    label: '设置可见性',
+                    icon: 'pi pi-eye',
+                    command: (event: any) => {
+                    }
+                },
+                {
+                    label: '删除用户',
+                    icon: 'pi pi-user-minus',
+                    command: (event: any) => {
+                        this.openConfirmation();
+                    }
+                }
+            ];
+        } else {
+            this.overlayMenuItems = [
+                {
+                    label: '查看详细信息',
+                    icon: 'pi pi-id-card',
+                    command: (event: any) => {
+                        this.showUserWindow = true;
+                        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.selectedUser + '&teamId=' + this.teamId, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Cookies': document.cookie
+                            }
+                        }).then(response => response.json()).then(data => {
+                            if (data.status === 'success') {
+                                this.user.avatar = data.avatar;
+                                this.user.email = data.email;
+                                this.user.name = data.name;
+                                this.user.phone = data.phone;
+                                this.user.QQ = data.QQ;
+                                this.user.role = data.role;
+                                this.user.username = data.username;
+                                this.user.wechat = data.wechat;
+                                this.user.isVerified = data.isVerified;
+                            } else {
+                                this.showWarnViaToast('警告', data.message);
+                            }
+                        }).catch(error => {
+                            this.showErrorViaToast('失败', error);
+                        });
+                    }
+                },
+                {
+                    label: '删除用户',
+                    icon: 'pi pi-user-minus',
+                    command: (event: any) => {
+                        this.openConfirmation();
+                    }
+                }
+            ];
+        }
         menu.toggle($event);
     }
 
     addMemberProcess() {
-        fetch('http://127.0.0.1:5000/api/team/members/add', {
+        fetch(ApiService.getApiUrl() + '/api/team/invitation/add', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             },
             body: JSON.stringify({
-                teamId: this.teamId,
-                username: this.memberName,
-                permission: this.memberPermisssion
+                'teamId': this.teamId,
+                'receiverId': this.memberName,
+                'permissionName': this.memberPermisssion
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.showSuccessViaToast('成功', '添加用户成功');
-                this.addMemberWindowDisplay = false;
-                timeout(50);
-                window.location.reload();
+                fetch(ApiService.getApiUrl() + '/api/message/invitation/send', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Cookies': document.cookie
+                    },
+                    body: JSON.stringify({
+                        'receiverName': this.memberName,
+                        'messageContent': '<p>我们真诚地邀请您加入我们的团队，一起创造美好的作品！<a class="underline-offset-2" href="/teams/acceptInvitation?teamId=' + this.teamId + '&InvitationHashId=' + data.InvitationHashId + '">点击这里接受邀请</a></p>',
+                        'teamId': this.teamId
+                    })
+                }).then(response => response.json()).then(data => {
+                    if (data.status === 'success') {
+                        this.showSuccessViaToast('成功', '邀请函发送成功！');
+                        this.addMemberWindowDisplay = false;
+                        timeout(50);
+                        window.location.reload();
+                    } else {
+                        this.showErrorViaToast('失败', data.message);
+                    }
+                }).catch(error => {
+                    this.showErrorViaToast('失败', error);
+                    this.addMemberWindowDisplay = false;
+                });
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
@@ -1715,7 +1856,7 @@ export class teamInfoDetail implements OnInit {
         if (this.storylineCover === '') {
             this.storylineCover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/storylines/team/create', {
+        fetch(ApiService.getApiUrl() + '/api/storylines/team/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1756,7 +1897,7 @@ export class teamInfoDetail implements OnInit {
             this.showErrorViaToast('失败', '剧本名称不能为空');
             return;
         }
-        fetch('http://127.0.0.1:5000/api/scripts/team/create', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/team/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1793,7 +1934,7 @@ export class teamInfoDetail implements OnInit {
         if (this.storyboardCover === '') {
             this.storyboardCover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/storyboard/team/create', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/team/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1868,7 +2009,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     saveUser() {
-        fetch('http://127.0.0.1:5000/api/team/members/modify', {
+        fetch(ApiService.getApiUrl() + '/api/team/members/modify', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1894,7 +2035,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadScriptsStatusTrash() {
-        fetch('http://127.0.0.1:5000/api/scripts/list/team/trash?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list/team/trash?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1913,7 +2054,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     loadStorylinesStatusTrash() {
-        fetch('http://127.0.0.1:5000/api/storyline/list/trash?teamId=' + this.teamId + '&type=team', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list/trash?teamId=' + this.teamId + '&type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1931,8 +2072,8 @@ export class teamInfoDetail implements OnInit {
         });
     }
 
-    private loadStoryboardsStatusTrash() {
-        fetch('http://127.0.0.1:5000/api/storyboard/list/trash?teamId=' + this.teamId + '&type=team', {
+    loadStoryboardsStatusTrash() {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/list/trash?teamId=' + this.teamId + '&type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1952,7 +2093,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     restoreStoryboard(item: any, team: string) {
-        fetch('http://127.0.0.1:5000/api/storyboard/team/restore', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/team/restore', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1972,7 +2113,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     deleteStoryboard(item: any, team: string) {
-        fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+        fetch(ApiService.getApiUrl() + '/api/storyboard/team/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1998,7 +2139,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     deleteStoryline(id) {
-        fetch('http://127.0.0.1:5000/api/storyline/delete', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2027,7 +2168,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     deleteScript(id) {
-        fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/team/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2055,7 +2196,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     restoreScript(item: any) {
-        fetch('http://127.0.0.1:5000/api/scripts/team/restore', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/team/restore', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -2075,7 +2216,7 @@ export class teamInfoDetail implements OnInit {
     }
 
     restoreStoryline(item: any) {
-        fetch('http://127.0.0.1:5000/api/storyline/team/restore', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/team/restore', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

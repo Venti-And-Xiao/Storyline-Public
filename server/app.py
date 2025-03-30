@@ -2,6 +2,7 @@ import multiprocessing
 import os
 import sys
 import time
+import argparse
 from datetime import datetime
 
 import pytz
@@ -11,6 +12,10 @@ from flask_cors import CORS
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
+
+parser = argparse.ArgumentParser(description='Process some arguments.')
+parser.add_argument('--host', type=str, default='127.0.0.1', help='The host address')
+parser.add_argument('--ssl', type=bool, default=False, help='Using ssl or not')
 
 from server import SQL
 from server.api.Inspiration.Inspiration import inspiration
@@ -30,6 +35,8 @@ from server.api.team.teamTalentsDemand.talentsdemand import talentsdemand2
 from server.api.team.teamMember import teamMember
 from server.api.userRole.OpApi import userRoleOpApi
 from server.config import db_config, db, timezone
+from server.api.judging.team.opApi import judgingTeamOpApi
+from server.api.judging.team.viewApi import judgingTeamViewApi
 
 sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
@@ -42,6 +49,9 @@ app.register_blueprint(userRoleOpApi)
 app.register_blueprint(teamList)
 app.register_blueprint(storyboardView)
 app.register_blueprint(inspiration)
+app.register_blueprint(requirementsforitems)
+app.register_blueprint(messageSystem)
+app.register_blueprint(teamInvitation)
 app.register_blueprint(overviewTeam)
 app.register_blueprint(teamMember)
 app.register_blueprint(talentsdemand)
@@ -63,7 +73,13 @@ cache = Cache(app)
 
 
 def run():
-    app.run(threaded=True)
+    args = parser.parse_args()
+    host = args.host
+    ssl = args.ssl
+    if ssl:
+        app.run(threaded=True, host=host, port=5000, ssl_context=('/ssl/cert.pem', '/ssl/cert.key'))
+    else:
+        app.run(threaded=True, host=host, port=5000)
 
 
 def removeExpiringToken():

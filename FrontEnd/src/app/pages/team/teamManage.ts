@@ -8,7 +8,7 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TalentsDemand } from '../service/talentsdemand.service';
 import { InputTextarea } from 'primeng/inputtextarea';
 import { marked } from 'marked';
@@ -19,6 +19,12 @@ import { Dialog } from 'primeng/dialog';
 import { timeout } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { Select } from 'primeng/select';
+import { CheckboxChangeEvent, CheckboxModule } from 'primeng/checkbox';
+import { QuillEditorComponent } from 'ngx-quill';
+import Quill from 'quill';
+import { ApiService } from '../../layout/service/api.service';
+import { RequirementsForItems } from '../service/ItemsRequirement.service';
+import { invitation } from '../service/invitation.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -40,11 +46,12 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         TableModule,
         Tag,
         Button,
-        RouterLink,
         InputTextarea,
         ToastModule,
         Dialog,
-        Select
+        Select,
+        CheckboxModule,
+        QuillEditorComponent
     ],
     template: `
         <p-toast />
@@ -119,10 +126,47 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <p-select [(ngModel)]="selectedCondition" [options]="conditions"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
-                    <div style="padding-top: 2rem;"></div>
                     <div class="flex gap-4">
                         <p-button label="保存" icon="pi pi-check" (click)="submitTalentsdemand()"></p-button>
                     </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="添加物品需求" [(visible)]="showRequirementsForItemsWindow" modal="modal" [responsive]="true"
+                  [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>物品名（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="招募职位"
+                           style="width: 32rem;">
+                    <span>需求描述（必填）</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
+                              placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>需要物品数量（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemNumber"
+                           placeholder="需要的物品的数量" style="width: 32rem;" />
+                    <span>定价（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.price" placeholder="定价"
+                           style="width: 32rem;" />
+                    <span>结算方式（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsMeanOfPayments"
+                              [options]="RequirementForItemsMeanOfPayments"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <span>联系方式（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.contact" placeholder="联系方式"
+                           style="width: 32rem;" />
+                    <span>状态（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsStatus" [options]="conditions"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="submitRequirementsForItems()"></p-button>
+                    </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
                 </div>
             </div>
         </p-dialog>
@@ -132,7 +176,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
                     <span>招募职位（必填）</span>
-                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="招募职位"
+                    <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="物品的名字"
                            style="width: 32rem;">
                     <span>职位描述（必填）</span>
                     <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
@@ -155,14 +199,68 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <p-select [(ngModel)]="selectedCondition" [options]="conditions"
                               optionLabel="label"
                               [style]="{width: '32rem'}" />
-                    <div style="padding-top: 2rem;"></div>
                     <div class="flex gap-4">
                         <p-button label="保存" icon="pi pi-check" (click)="updateTalentsdemand()"></p-button>
                         <p-button label="取消" icon="pi pi-times" severity="warn"
                                   (click)="showUpdateTalentsdemand1Window = false"></p-button>
                     </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
                 </div>
             </div>
+        </p-dialog>
+
+        <p-dialog header="修改添加物品需求" [(visible)]="showUpdateRequirementsForItemsWindow" modal="modal"
+                  [responsive]="true"
+                  [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
+            <div class="flex gap-4 flex-col">
+                <div class="flex flex-col gap-4">
+                    <span>物品名（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="物品的名字"
+                           style="width: 32rem;">
+                    <span>需求描述（必填）</span>
+                    <textarea pInputTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
+                              placeholder=""
+                              style="height: 10rem; width: 32rem;"></textarea>
+                    <span>需要物品数量（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemNumber"
+                           placeholder="需要的物品的数量" style="width: 32rem;" />
+                    <span>定价（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.price" placeholder="定价"
+                           style="width: 32rem;" />
+                    <span>结算方式（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsMeanOfPayments"
+                              [options]="RequirementForItemsMeanOfPayments"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <span>联系方式（必填）</span>
+                    <input pInputText type="text" [(ngModel)]="newRequirementForItems.contact" placeholder="联系方式"
+                           style="width: 32rem;" />
+                    <span>状态（必填）</span>
+                    <p-select [(ngModel)]="selectedRequirementForItemsStatus" [options]="conditions"
+                              optionLabel="label"
+                              [style]="{width: '32rem'}" />
+                    <div class="flex gap-4">
+                        <p-button label="保存" icon="pi pi-check" (click)="updateRequirementForItems()"></p-button>
+                        <p-button label="取消" icon="pi pi-times" severity="warn"
+                                  (click)="showUpdateTalentsdemand1Window = false"></p-button>
+                    </div>
+                    <div style="padding-top: 2.5rem;"></div>        <!-- 潜意识里面想到的2.5-->
+                </div>
+            </div>
+        </p-dialog>
+
+        <p-dialog header="删除物品需求" [(visible)]="displayDeleteRequirementForItemsDialog" [modal]="true"
+                  [style]="{ width: '350px' }">
+            <div class="flex items-center justify-center">
+                <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+                <span>是否确定删除该物品需求</span>
+            </div>
+            <ng-template #footer>
+                <p-button label="确定" icon="pi pi-check" (click)="deleteRequirementForItems()" class="p-button-text"
+                          severity="danger" outlined></p-button>
+                <p-button label="取消" icon="pi pi-times" (click)="displayDeleteRequirementForItemsDialog = false"
+                          class="p-button-text" text></p-button>
+            </ng-template>
         </p-dialog>
 
         <div class="flex flex-col items-center h-full w-full">
@@ -230,30 +328,45 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <path fill="currentColor"
                                       d="M4 21q-.825 0-1.412-.587T2 19V8q0-.825.588-1.412T4 6h4V4q0-.825.588-1.412T10 2h4q.825 0 1.413.588T16 4v2h4q.825 0 1.413.588T22 8v11q0 .825-.587 1.413T20 21zm0-2h16V8H4zm6-13h4V4h-4zM4 19V8z" />
                             </svg>
-                            人才需求管理
+                            人才需求
                         </p-tab>
-                        <!--                        <p-tab [value]="2">-->
-                        <!--                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">-->
-                        <!--                                <path fill="currentColor"-->
-                        <!--                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />-->
-                        <!--                            </svg>-->
-                        <!--                            物品需求管理-->
-                        <!--                        </p-tab>-->
+                        <p-tab [value]="2"
+                               *ngIf="['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人', '剧务'].includes(data.permission)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M11 19.425v-6.85L5 9.1v6.85zm2 0l6-3.475V9.1l-6 3.475zm-2 2.3L4 17.7q-.475-.275-.737-.725t-.263-1v-7.95q0-.55.263-1T4 6.3l7-4.025Q11.475 2 12 2t1 .275L20 6.3q.475.275.738.725t.262 1v7.95q0 .55-.262 1T20 17.7l-7 4.025Q12.525 22 12 22t-1-.275m5-13.2l1.925-1.1L12 4l-1.95 1.125zm-4 2.325l1.95-1.125L8.025 6.3l-1.95 1.125z" />
+                            </svg>
+                            物品需求
+                        </p-tab>
                         <p-tab [value]="3" *ngIf="data.isAMemberOfTeam">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm8-7L4 8v10h16V8zm0-2l8-5H4zM4 8V6v12z" />
+                            </svg>
+                            邀请函
+                        </p-tab>
+                        <p-tab [value]="4" *ngIf="data.isAMemberOfTeam">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="m9.25 22l-.4-3.2q-.325-.125-.612-.3t-.563-.375L4.7 19.375l-2.75-4.75l2.575-1.95Q4.5 12.5 4.5 12.338v-.675q0-.163.025-.338L1.95 9.375l2.75-4.75l2.975 1.25q.275-.2.575-.375t.6-.3l.4-3.2h5.5l.4 3.2q.325.125.613.3t.562.375l2.975-1.25l2.75 4.75l-2.575 1.95q.025.175.025.338v.674q0 .163-.05.338l2.575 1.95l-2.75 4.75l-2.95-1.25q-.275.2-.575.375t-.6.3l-.4 3.2zm2.8-6.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.488 1.025T8.55 12t1.013 2.475T12.05 15.5" />
                             </svg>
-                            团队信息设置
+                            团队信息
                         </p-tab>
-                        <p-tab [value]="4">
+                        <p-tab [value]="5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M10 12q-1.65 0-2.825-1.175T6 8t1.175-2.825T10 4t2.825 1.175T14 8t-1.175 2.825T10 12m-8 6v-.8q0-.825.425-1.55t1.175-1.1q1.45-.725 3-1.138T9.775 13q.425 0 .713.3t.287.725t-.288.713t-.712.287q-1.4 0-2.713.35T4.5 16.35q-.25.125-.375.35T4 17.2v.8h5.775q.425 0 .713.288t.287.712t-.288.713t-.712.287H4q-.825 0-1.412-.587T2 18m13.85 2.2l-.15-.7q-.3-.125-.562-.262T14.6 18.9l-.725.225q-.325.1-.637-.025t-.488-.4l-.2-.35q-.175-.3-.125-.65t.325-.575l.55-.475q-.05-.35-.05-.65t.05-.65l-.55-.475q-.275-.225-.325-.563t.125-.637l.225-.375q.175-.275.475-.4t.625-.025l.725.225q.275-.2.538-.338t.562-.262l.15-.725q.075-.35.338-.562T16.8 11h.4q.35 0 .613.225t.337.575l.15.7q.3.125.562.275t.538.375l.675-.225q.35-.125.675 0t.5.425l.2.35q.175.3.125.65t-.325.575l-.55.475q.05.3.05.625t-.05.625l.55.475q.275.225.325.563t-.125.637l-.225.375q-.175.275-.475.4t-.625.025L19.4 18.9q-.275.2-.538.337t-.562.263l-.15.725q-.075.35-.337.563T17.2 21h-.4q-.35 0-.612-.225t-.338-.575M17 18q.825 0 1.413-.587T19 16t-.587-1.412T17 14t-1.412.588T15 16t.588 1.413T17 18m-7-8q.825 0 1.413-.587T12 8t-.587-1.412T10 6t-1.412.588T8 8t.588 1.413T10 10m.3 8" />
                             </svg>
-                            与我相关的设置
+                            与我相关
                         </p-tab>
-                        <p-tab [value]="5">
+                        <p-tab [value]="6" *ngIf="data.isAMemberOfTeam">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+                                <path fill="currentColor"
+                                      d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8.83c0-.53-.21-1.04-.59-1.41l-4.83-4.83c-.37-.38-.88-.59-1.41-.59zm7 6V3.5L18.5 9H14c-.55 0-1-.45-1-1" />
+                            </svg>
+                            剧组资质
+                        </p-tab>
+                        <p-tab [value]="7">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="currentColor"
                                       d="M8 19q-.425 0-.712-.288T7 18t.288-.712T8 17h6.1q1.575 0 2.738-1T18 13.5T16.838 11T14.1 10H7.8l1.9 1.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L4.7 9.7q-.15-.15-.213-.325T4.426 9t.063-.375T4.7 8.3l3.6-3.6q.275-.275.7-.275t.7.275t.275.7t-.275.7L7.8 8h6.3q2.425 0 4.163 1.575T20 13.5t-1.737 3.925T14.1 19z" />
@@ -389,31 +502,30 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <div *ngIf="selectedTab === 2" class="w-full">
                         <p-table
                             #dt1
-                            [value]="customers1"
+                            [value]="RequirementsForItems"
                             dataKey="id"
                             [rows]="10"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
                             [paginator]="true"
-                            [globalFilterFields]="['name', 'country.name', 'representative.name', 'status']"
+                            [globalFilterFields]="['position']"
                             responsiveLayout="scroll"
                         >
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2" icon="pi pi-plus"
-                                            (click)="clear(dt1)"></button>
+                                    <button pButton label="添加物品需求" class="p-button-outlined mb-2"
+                                            icon="pi pi-plus"
+                                            (click)="initAddRequirementsForItems()"></button>
                                     <div style="padding-left: 0.5rem;"></div>
-                                    <button pButton label="清空搜索框" class="p-button-outlined mb-2"
-                                            icon="pi pi-filter-slash"
-                                            (click)="clear(dt1)"></button>
                                     <p-iconfield iconPosition="left" class="ml-auto">
                                         <p-inputicon>
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
-                                        <input pInputText type="text" (input)="onGlobalFilter($event)"
-                                               placeholder="请输入姓名或职务" />
+                                        <input pInputText type="text"
+                                               (input)="onGlobalFilterRequirementsForItems($event)"
+                                               placeholder="请输入物品名" />
                                     </p-iconfield>
                                 </div>
                             </ng-template>
@@ -421,37 +533,37 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <tr>
                                     <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            UID
+                                            物品名
                                         </div>
                                     </th>
                                     <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            用户名
+                                            需要物品数量
                                         </div>
                                     </th>
-                                    <th style="min-width: 8em">
+                                    <th style="min-width: 6em">
                                         <div class="flex justify-between items-center">
-                                            姓名
+                                            定价
                                         </div>
                                     </th>
-                                    <th style="min-width: 10rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 6em">
                                         <div class="flex justify-between items-center">
-                                            电话号码
+                                            结算方式
                                         </div>
                                     </th>
-                                    <th style="min-width: 8rem" *ngIf="isAMemberOfTeam">
+                                    <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
-                                            微信号
+                                            需求描述
                                         </div>
                                     </th>
-                                    <th style="min-width: 8rem">
+                                    <th style="min-width: 10rem">
                                         <div class="flex justify-between items-center">
-                                            职务
+                                            联系方式
                                         </div>
                                     </th>
-                                    <th style="min-width: 4rem">
+                                    <th style="min-width: 6rem">
                                         <div class="flex justify-between items-center">
-                                            是否实名认证
+                                            状态
                                         </div>
                                     </th>
                                     <th style="min-width: 2rem">
@@ -461,150 +573,198 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                     </th>
                                 </tr>
                             </ng-template>
-                            <ng-template #body let-customer>
+                            <ng-template #body let-RequirementForItems>
                                 <tr>
                                     <td>
-                                        {{ customer.uid }}
+                                        {{ RequirementForItems.ItemName }}
                                     </td>
                                     <td>
-                                        {{ customer.username }}
+                                        {{ RequirementForItems.ItemNumber }}
                                     </td>
                                     <td>
-                                        {{ customer.name }}
+                                        {{ RequirementForItems.price }}
                                     </td>
                                     <td>
-                                        {{ customer.phone }}
+                                        {{ RequirementForItems.MeansOfPayments }}
                                     </td>
                                     <td>
-                                        {{ customer.Wechat }}
+                                        {{ RequirementForItems.RequirementDescription }}
                                     </td>
                                     <td>
-                                        {{ customer.permission }}
+                                        {{ RequirementForItems.contact }}
                                     </td>
                                     <td>
-                                        <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
-                                               styleClass="dark:!bg-surface-900" />
+                                        {{ RequirementForItems.Status }}
                                     </td>
                                     <td>
                                         <div class="flex gap-2">
-                                            <p-button icon="pi pi-eye" styleClass="h-full"
-                                                      severity="info" [outlined]="true"
-                                                      [routerLink]="['/details/UsrDetail']"
-                                                      [queryParams]="{userId: customer.uid}"></p-button>
+                                            <!-- -->
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                       severity="primary" [outlined]="true"
-                                                      [routerLink]="['/teams/editUser']"
-                                                      [queryParams]="{userId: customer.uid}"></p-button>
+                                                      (click)="initEditRequirementForItemsWindow(RequirementForItems.id)"></p-button>
+                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                      severity="danger" [outlined]="true"
+                                                      (click)="initDeleteRequirementForItemsWindow(RequirementForItems.id)"></p-button>
                                         </div>
                                     </td>
                                 </tr>
                             </ng-template>
                             <ng-template #emptymessage>
                                 <tr>
-                                    <td colspan="8">No customers found.</td>
+                                    <td colspan="8">暂时没有发布相关的物品需求</td>
                                 </tr>
                             </ng-template>
                             <ng-template #loadingbody>
                                 <tr>
-                                    <td colspan="8">Loading customers data. Please wait.</td>
+                                    <td colspan="8">Loading demand data. Please wait.</td>
                                 </tr>
                             </ng-template>
                         </p-table>
                     </div>
 
-                    <!--                    <div *ngIf="selectedTab === 2" class="w-full">-->
-                    <!--                        <div class="flex w-full gap-4 items-center">-->
-                    <!--                            <div></div>-->
-                    <!--                            <p-button label="创建物品需求" icon="pi pi-plus"></p-button>-->
-                    <!--                            <p-iconfield iconPosition="left" class="ml-auto">-->
-                    <!--                                <p-inputicon>-->
-                    <!--                                    <i class="pi pi-search"></i>-->
-                    <!--                                </p-inputicon>-->
-                    <!--                                <input pInputText type="text" (input)="onGlobalFilterStorylines($event)"-->
-                    <!--                                       placeholder="Search keyword" />-->
-                    <!--                            </p-iconfield>-->
-                    <!--                        </div>-->
-                    <!--                        <div style="height: 10px"></div>-->
-                    <!--                        <div class="flex w-full gap-4 items-center">-->
-                    <!--                            <div *ngIf="storylines.length === 0"></div>-->
-                    <!--                            <p-dataview [value]="storylines" [layout]="layout" [rows]="9" [paginator]="true"-->
-                    <!--                                        [class]="'w-full h-full'">-->
-                    <!--                                <ng-template #list let-items>-->
-                    <!--                                    <div class="flex flex-col">-->
-                    <!--                                        <div *ngFor="let item of items; let i = index">-->
-                    <!--                                            <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4"-->
-                    <!--                                                 [ngClass]="{ 'border-t border-surface': i !== 0 }">-->
-                    <!--                                                <div class="md:w-40 relative">-->
-                    <!--                                                    <img class="block xl:block mx-auto rounded w-24 h-24"-->
-                    <!--                                                         src="{{ item.image }}"-->
-                    <!--                                                         [alt]="item.name" />-->
-                    <!--                                                </div>-->
-                    <!--                                                <div-->
-                    <!--                                                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6">-->
-                    <!--                                                    <div-->
-                    <!--                                                        class="flex flex-row md:flex-col justify-between items-start gap-2">-->
-                    <!--                                                        <div>-->
-                    <!--                                            <span-->
-                    <!--                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.owner }}</span>-->
-                    <!--                                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>-->
-                    <!--                                                        </div>-->
-                    <!--                                                    </div>-->
-                    <!--                                                    <div class="flex flex-col md:items-end gap-8">-->
-                    <!--                                                        <div class="flex flex-row-reverse md:flex-row gap-2">-->
-                    <!--                                                            <p-button icon="pi pi-pencil" styleClass="h-full"-->
-                    <!--                                                                      severity="primary"-->
-                    <!--                                                                      [routerLink]="['/functions/editStoryline']"-->
-                    <!--                                                                      [queryParams]="{id: item.id}"></p-button>-->
-                    <!--                                                            <p-button icon=" pi pi-eye-->
-                    <!--                                            " severity="info" styleClass="h-full"-->
-                    <!--                                                                      [routerLink]="['/functions/ViewStoryline']"-->
-                    <!--                                                                      [queryParams]="{id: item.id}"></p-button>-->
-                    <!--                                                            <p-button icon="pi pi-cog" styleClass="h-full"-->
-                    <!--                                                                      severity="warn"></p-button>-->
-                    <!--                                                        </div>-->
-                    <!--                                                    </div>-->
-                    <!--                                                </div>-->
-                    <!--                                            </div>-->
-                    <!--                                        </div>-->
-                    <!--                                    </div>-->
-                    <!--                                </ng-template>-->
-                    <!--                            </p-dataview>-->
-                    <!--                        </div>-->
-                    <!--                    </div>-->
+                    <div *ngIf="selectedTab === 3" class="w-full">
+                        <p-table
+                            #dt1
+                            [value]="invitations"
+                            dataKey="id"
+                            [rows]="10"
+                            [loading]="loading"
+                            [rowHover]="true"
+                            [showGridlines]="true"
+                            [paginator]="true"
+                            [globalFilterFields]="['position']"
+                            responsiveLayout="scroll"
+                        >
+                            <ng-template #caption>
+                                <div style="padding-top: 2px;"></div>
+                                <div class="flex justify-between items-center flex-column sm:flex-row">
+                                    <p-iconfield iconPosition="left" class="ml-auto">
+                                        <p-inputicon>
+                                            <i class="pi pi-search"></i>
+                                        </p-inputicon>
+                                        <input pInputText type="text"
+                                               (input)="onGlobalFilterInvitations($event)"
+                                               placeholder="请输入关键字" />
+                                    </p-iconfield>
+                                </div>
+                            </ng-template>
+                            <ng-template #header>
+                                <tr>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            用户名
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6rem">
+                                        <div class="flex justify-between items-center">
+                                            职位
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10em">
+                                        <div class="flex justify-between items-center">
+                                            发送时间
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 10rem">
+                                        <div class="flex justify-between items-center">
+                                            结束时间
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 6em">
+                                        <div class="flex justify-between items-center">
+                                            邀请函状态
+                                        </div>
+                                    </th>
+                                    <th style="min-width: 2rem">
+                                        <div class="flex justify-between items-center">
+                                            操作
+                                        </div>
+                                    </th>
+                                </tr>
+                            </ng-template>
+                            <ng-template #body let-invitation>
+                                <tr>
+                                    <td>
+                                        {{ invitation.receiverName }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.permissionName }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.sendTime }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.expireTime }}
+                                    </td>
+                                    <td>
+                                        {{ invitation.status }}
+                                    </td>
+                                    <td>
+                                        <div class="flex gap-2">
+                                            <!-- -->
+                                            <p-button icon="pi pi-trash" styleClass="h-full"
+                                                      severity="primary" [outlined]="true"
+                                                      (click)="cancelInvitation(invitation.InvitationHashId)"></p-button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage>
+                                <tr>
+                                    <td colspan="8">暂时没有发布相关的邀请函</td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #loadingbody>
+                                <tr>
+                                    <td colspan="8">Loading demand data. Please wait.</td>
+                                </tr>
+                            </ng-template>
+                        </p-table>
+                    </div>
 
-                    <div *ngIf="selectedTab === 3" class="w-full flex flex-col gap-4">
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">团队信息</span>
+                    <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
+                        <div class="p-6 w-full flex flex-col gap-2">
+                            <span class="font-semibold text-xl">团队信息</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
                             <div class="flex gap-4 flex-col w-full">
-                                <div class="flex gap-4 w-full items-center">
-                                    <span>团队名称</span>
-                                    <input pInputText [(ngModel)]="data['teamName']" />
-                                    <span>团队描述</span>
-                                    <input pInputText [(ngModel)]="data['teamDescription']" />
-                                    <span>团队邮箱</span>
-                                    <input pInputText [(ngModel)]="data['theEmailOfTeam']" />
-                                </div>
-                                <div class="flex gap-4 w-full items-center">
-                                    <span>团队电话</span>
-                                    <input pInputText [(ngModel)]="data['thePhoneOfTeam']" />
-                                    <span>团队微信</span>
-                                    <input pInputText [(ngModel)]="data['theWechatOfTeam']" />
-                                    <span>团队位置</span>
-                                    <input pInputText [(ngModel)]="data['location']" />
-                                </div>
-                                <div class="flex gap-4 w-full items-center">
-                                    <span>团队Logo</span>
-                                    <input pInputText [(ngModel)]="data['teamAvatar']" [class]="['w-1/2']" />
-                                </div>
-                            </div>
-                            <div class="flex gap-4">
+                                <span class="font-semibold text-base">名称</span>
+                                <input pInputText [(ngModel)]="data['teamName']" style="width: 52%" />
+                                <span class="font-semibold text-base">描述</span>
+                                <input pInputText [(ngModel)]="data['teamDescription']" style="width: 52%" />
                                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
                             </div>
                         </div>
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">团队介绍</span>
-                            <span>请用<a
-                                href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
+                        <div class="p-6 w-full flex flex-col gap-2">
+                            <span class="font-semibold text-xl">联系方式</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <div class="flex gap-4 flex-col w-full">
+                                <span class="font-semibold text-base">联系邮箱</span>
+                                <input pInputText [(ngModel)]="data['theEmailOfTeam']" style="width: 52%" />
+                                <span class="font-semibold text-base">联系电话</span>
+                                <input pInputText [(ngModel)]="data['thePhoneOfTeam']" style="width: 52%" />
+                                <span class="font-semibold text-base">联系微信</span>
+                                <input pInputText [(ngModel)]="data['theWechatOfTeam']" style="width: 52%" />
+                                <span class="font-semibold text-base">位置</span>
+                                <input pInputText [(ngModel)]="data['location']" style="width: 52%" />
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
+                        </div>
+                        <div class="p-6 w-full flex flex-col gap-2">
+                            <span class="font-semibold text-xl">团队标志</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <div class="flex gap-4 flex-col w-full">
+                                <span class="font-semibold text-base">Logo</span>
+                                <input pInputText [(ngModel)]="data['teamAvatar']" [style]="{width: '52%'}" />
+                                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
+                            </div>
+                        </div>
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl">团队介绍</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">请用<a
+                                href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入您的团队介绍
+                            </span>
+                            <span class="text-base">如果您觉得这很不方便，可以直接输入，对于分段要用两个空行分开</span>
                             <div class="flex">
                                 <div class="auto-resize-div">
                                     <textarea pInputTextarea type="text" [(ngModel)]="teamIntro"
@@ -619,18 +779,97 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()"></p-button>
                             </div>
                         </div>
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">危险区</span>
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl text-orange-700">危险区</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">解散团队操作不可逆，请谨慎操作</span>
                             <p-button label="解散剧组" icon="pi pi-trash" (click)="displayDeleteTeamDialog = true"
                                       severity="danger"></p-button>
                         </div>
                     </div>
 
-                    <div *ngIf="selectedTab === 4" class="w-full flex flex-col gap-4">
-                        <div class="rounded-border border border-surface p-6 w-full flex flex-col gap-4">
-                            <span class="font-semibold text-lg">危险区</span>
-                            <p-button label="退出团队" icon="pi pi-trash" (click)="displayExitTeamDialog = true"
+                    <div *ngIf="selectedTab === 5" class="w-full flex flex-col gap-4">
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl">隐私设置</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">所谓隐私设置，就是你在团队中的信息等是否对团队之外的人员可见</span>
+                            <div class="flex gap-3 w-full">
+                                <p-checkbox id="checkOption1" name="option" value="Chicago" [binary]="true"
+                                            (onChange)="onVisibilityChange($event)" [(ngModel)]="switchValue" />
+                                <div class="flex flex-col gap-2">
+                                    <span class="font-semibold text-base">公开自己在团队的身份</span>
+                                    <span class="text-sm">开启后，团队之外的人员也可以看到你在团队的身份</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-6 w-full flex flex-col gap-4">
+                            <span class="font-semibold text-xl text-orange-700">危险区</span>
+                            <div class="w-full border-b border-surface h-1/6"></div>
+                            <span class="text-base">退出团队操作不可逆，请谨慎操作</span>
+                            <p-button label="退出团队" (click)="displayExitTeamDialog = true"
                                       severity="danger"></p-button>
+                        </div>
+                    </div>
+
+                    <div *ngIf="selectedTab === 6" class="w-full flex flex-col gap-3">
+                        <span class="font-semibold text-xl">申请表状态</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <p-tag value="未提交" severity="info" *ngIf="status === '未提交' || !status || status === ''"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <p-tag value="审核中" severity="warn" *ngIf="status === '审核中' || status === '等待审核'"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <p-tag value="已通过" severity="success" *ngIf="status === '通过'"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <p-tag value="未通过" severity="danger" *ngIf="status === '不通过'"
+                               [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+                        <div></div>
+                        <span class="font-semibold text-xl">基础信息（请到团队信息中修改）</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <!-- 分为两栏，用于显示团队的基本信息，团队名称、团队描述、联系邮箱、联系电话、联系微信、位置、团队标志 -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="flex flex-col gap-4">
+                                <span class="font-semibold text-base">团队名称</span>
+                                <p>{{ data['teamName'] }}</p>
+                                <span class="font-semibold text-base">团队描述</span>
+                                <p>{{ data['teamDescription'] }}</p>
+                                <span class="font-semibold text-base">联系邮箱</span>
+                                <p>{{ data['theEmailOfTeam'] }}</p>
+                                <span class="font-semibold text-base">联系电话</span>
+                                <p>{{ data['thePhoneOfTeam'] }}</p>
+                            </div>
+                            <div class="flex flex-col gap-4">
+                                <span class="font-semibold text-base">联系微信</span>
+                                <p>{{ data['theWechatOfTeam'] }}</p>
+                                <span class="font-semibold text-base">位置</span>
+                                <p>{{ data['location'] }}</p>
+                                <span class="font-semibold text-base">团队标志</span>
+                                <p>{{ data['teamAvatar'] }}</p>
+                            </div>
+                        </div>
+                        <div></div>
+                        <span class="font-semibold text-xl">代表作</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <quill-editor (onEditorCreated)="onRepresentativesEditorCreated($event)"
+                                      placeholder=""
+                                      [modules]="quillConfig">
+                        </quill-editor>
+                        <div></div>
+                        <span class="font-semibold text-xl">团队历史</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <quill-editor (onEditorCreated)="onThisTeamHistoryEditorCreated($event)"
+                                      placeholder=""
+                                      [modules]="quillConfig">
+                        </quill-editor>
+                        <div></div>
+                        <span class="font-semibold text-xl">团队的媒体</span>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <quill-editor (onEditorCreated)="onThisTeamMediaEditorCreated($event)"
+                                      placeholder=""
+                                      [modules]="quillConfig">
+                        </quill-editor>
+                        <div class="flex gap-4">
+                            <p-button label="保存" icon="pi pi-check"></p-button>
+                            <p-button label="清空" icon="pi pi-times"></p-button>
                         </div>
                     </div>
                 </div>
@@ -645,12 +884,11 @@ export class teamManagement implements OnInit {
 
     teamId: string = '';
     teamIntro: string = '请写上团队介绍';
-
+    status: any;
     ViewTeamIntroduce: any;
 
     selectedTab = 1;
-
-    customers1: any[] = [];
+    showUpdateRequirementsForItemsWindow: boolean = false;
     talentsdemand1: TalentsDemand[] = [];
     originalTalentsdemand1: TalentsDemand[] = [];
     displayDeleteTeamDialog = false;
@@ -705,6 +943,58 @@ export class teamManagement implements OnInit {
         'isAMemberOfTeam': false
     };
     showUpdateTalentsdemand1Window: boolean;
+    switchValue: any;
+    quillConfig = {
+        toolbar: [
+            ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
+            ['blockquote', 'code-block'],
+            [{ 'header': 1 }, { 'header': 2 }],               // custom button values
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            //[{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
+            //[{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
+            //[{ 'direction': 'rtl' }],                         // text directio
+            [{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
+            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+            [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
+            [{ 'font': [] }],
+            //[{ 'align': [] }],
+            ['clean']                                         // remove formatting button
+            // ['link', 'image', 'video']                         // link and image, video
+        ],
+        styles: {
+            'ql-editor': {
+                'font-size': '15px' // 设置默认字体大小
+            }
+        },
+        keyboard: {
+            bindings: {
+                handleEnter: {
+                    key: 13,
+                    handler: function(range, context) {
+                        const quill = this.quill;
+                        const currentFormat = quill.getFormat(range.index);
+                        quill.insertText(range.index, '\n', currentFormat);
+                        quill.setSelection(range.index + 1);
+                        return false;
+                    }
+                }
+            }
+        }
+    };
+    RequirementsForItems: RequirementsForItems[];
+    originalRequirementsForItems: RequirementsForItems[];
+    showRequirementsForItemsWindow: boolean = false;
+    newRequirementForItems: RequirementsForItems = {};
+    selectedRequirementForItemsStatus: { label: string, value: number } = { label: '未开始', value: 1 };
+    selectedRequirementForItemsMeanOfPayments: { label: string, value: number } = { label: '元/天', value: 1 };
+    RequirementForItemsMeanOfPayments: { label: string, value: number }[] = [{
+        label: '元/天',
+        value: 1
+    }, { label: '元/月', value: 2 }];
+    displayDeleteRequirementForItemsDialog: boolean = false;
+    selectedRequirementForItems: any;
+    invitations: invitation[];
+    originalInvitations: invitation[];
 
     clear(table: Table) {
         table.clear();
@@ -734,30 +1024,58 @@ export class teamManagement implements OnInit {
     }
 
     onTabChange($event: MouseEvent) {
-        if (this.selectedTab === 5) {
-            // todo: 跳转到团队设置页面
+        if (this.selectedTab === 7) {
             window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
             this.loadTalentsdemand1();
-        } else if (this.selectedTab === 2) {
+        } else if (this.selectedTab === 5) {
+            fetch(ApiService.getApiUrl() + '/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    this.switchValue = data.data === 1 ? true : false;
+                } else {
+                    this.showErrorViaToast('获取成员信息失败', data.message);
+                }
+            });
+        } else if (this.selectedTab === 3) {
 
         }
     }
 
-    // todo: 最开始时候要加载概况数据
-
     constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
     }
 
+    loadInvitations() {
+        fetch(ApiService.getApiUrl() + '/api/team/invitation/list?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.invitations = data.invitations;
+                this.originalInvitations = data.invitations;
+            } else {
+                this.showErrorViaToast('获取邀请信息失败', data.message);
+            }
+        });
+    }
+
     ngOnInit() {
+        this.selectedTab = 5;
         this.route.queryParams.subscribe(params => {
             this.teamId = params['teamid'];
             if (this.teamId === '' || this.teamId === undefined) {
                 window.location.href = '/teams/list';
             }
         });
-        this.loadTalentsdemand1();
-        fetch('http://127.0.0.1:5000/api/team/teamInfo?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/teamInfo?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -768,17 +1086,35 @@ export class teamManagement implements OnInit {
                 this.data = data.teamInfo;
                 if (!this.data['isAMemberOfTeam']) {
                     this.selectedTab = 4;
+                } else {
+                    this.selectedTab = 1;
+                    this.loadTalentsdemand1();
+                    this.loadRequirementsForItems();
+                    this.loadInvitations();
                 }
                 this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
                 this.showWarnViaToast('获取剧组信息失败', data.message);
             }
         });
+        fetch(ApiService.getApiUrl() + '/api/team/teamMember/getShowYouInThisTeam?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.switchValue = data.data === 1 ? true : false;
+            } else {
+                this.showErrorViaToast('获取成员信息失败', data.message);
+            }
+        });
         this.transformIntroduce();
     }
 
     loadTalentsdemand1() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team?teamId=' + this.teamId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -792,13 +1128,28 @@ export class teamManagement implements OnInit {
         });
     }
 
+    loadRequirementsForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/list?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.RequirementsForItems = data.data;
+                this.originalRequirementsForItems = data.data;
+            }
+        });
+    }
+
     transformIntroduce() {
         this.ViewTeamIntroduce = parseMarkdown(this.teamIntro);
     }
 
     saveIntroduce() {
         let base64Introduce = Base64.encodeBase64(this.teamIntro);
-        fetch('http://127.0.0.1:5000/api/team/saveTeamInfo?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/saveTeamInfo?teamId=' + this.teamId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -825,22 +1176,8 @@ export class teamManagement implements OnInit {
         });
     }
 
-    // todo: 以下四个方法需要实现
-
-    onGlobalFilterStoryboards($event: Event) {
-
-    }
-
-    onGlobalFilterScripts($event: Event) {
-
-    }
-
-    onGlobalFilterStorylines($event: Event) {
-
-    }
-
     deleteTeam() {
-        fetch('http://127.0.0.1:5000/api/teams/delete', {
+        fetch(ApiService.getApiUrl() + '/api/teams/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -863,7 +1200,7 @@ export class teamManagement implements OnInit {
     }
 
     exitTeam() {
-        fetch('http://127.0.0.1:5000/api/team/members/exit', {
+        fetch(ApiService.getApiUrl() + '/api/team/members/exit', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -891,7 +1228,7 @@ export class teamManagement implements OnInit {
     }
 
     submitTalentsdemand() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/add?teamId=' + this.teamId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/add?teamId=' + this.teamId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -921,7 +1258,7 @@ export class teamManagement implements OnInit {
     }
 
     getTalentsdemand1(id) {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/getTalentsdemand?teamId=' + this.teamId + '&id=' + id, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/getTalentsdemand?teamId=' + this.teamId + '&id=' + id, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -950,7 +1287,7 @@ export class teamManagement implements OnInit {
     }
 
     updateTalentsdemand() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -980,7 +1317,7 @@ export class teamManagement implements OnInit {
     }
 
     deleteTalentsdemand() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand_Team/delete?teamId=' + this.teamId + '&id=' + this.selectedToDeleteTalentsdemandId, {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/delete?teamId=' + this.teamId + '&id=' + this.selectedToDeleteTalentsdemandId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1002,5 +1339,195 @@ export class teamManagement implements OnInit {
     initDeleteTalentsdemand1Window(id) {
         this.selectedToDeleteTalentsdemandId = id;
         this.displayDeleteTalentsdemandDialog = true;
+    }
+
+    onVisibilityChange($event: CheckboxChangeEvent) {
+        console.log($event.checked);
+        fetch(ApiService.getApiUrl() + '/api/team/teamMember/setshowYouInThisTeam', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                show: $event.checked,
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                if ($event.checked) {
+                    this.showSuccessViaToast('修改成功', '您在团队中的可见性已经修改为对外可见');
+                } else {
+                    this.showSuccessViaToast('修改成功', '您在团队中的可见性已经修改为对外不可见');
+                }
+            } else {
+                this.showErrorViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '请检查网络连接');
+        });
+    }
+
+    onRepresentativesEditorCreated($event: Quill) {
+
+    }
+
+    onThisTeamHistoryEditorCreated($event: Quill) {
+
+    }
+
+    onThisTeamMediaEditorCreated($event: Quill) {
+
+    }
+
+    initDeleteRequirementForItemsWindow(id) {
+        this.displayDeleteRequirementForItemsDialog = true;
+        this.selectedRequirementForItems = id;
+    }
+
+    getRequirementForItems(id) {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/getRequirementsforitems?teamId=' + this.teamId + '&id=' + id, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.newRequirementForItems = data.data;
+                this.selectedRequirementForItemsStatus = {
+                    'label': data.data.statusValue,
+                    'value': Number(data.data.status)
+                };
+                this.selectedRequirementForItemsMeanOfPayments = {
+                    'label': data.data.MeansOfPayments,
+                    'value': Number(data.data.MeansOfPaymentsValue)
+                };
+            } else {
+                this.showErrorViaToast('获取失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('获取失败', '请检查网络连接');
+        });
+    }
+
+    initEditRequirementForItemsWindow(id) {
+        this.showUpdateRequirementsForItemsWindow = true;
+        this.getRequirementForItems(id);
+        this.selectedRequirementForItems = id;
+    }
+
+    initAddRequirementsForItems() {
+        this.newRequirementForItems = {};
+        this.showRequirementsForItemsWindow = true;
+    }
+
+    updateRequirementForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/update?teamId=' + this.teamId + '&id=' + this.selectedRequirementForItems, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                ItemName: this.newRequirementForItems.ItemName,
+                ItemNumber: this.newRequirementForItems.ItemNumber,
+                price: this.newRequirementForItems.price,
+                MeansOfPayments: this.selectedRequirementForItemsMeanOfPayments.value,
+                RequirementDescription: this.newRequirementForItems.RequirementDescription,
+                contact: this.newRequirementForItems.contact,
+                Status: this.selectedRequirementForItemsStatus.value
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('修改成功', '您的需求已经修改');
+                this.showUpdateRequirementsForItemsWindow = false;
+                this.loadRequirementsForItems();
+            } else {
+                this.showErrorViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '请检查网络连接');
+        });
+    }
+
+    onGlobalFilterRequirementsForItems(event: Event) {
+        this.RequirementsForItems = this.originalRequirementsForItems.filter((RequirementsForItems) => {
+            return RequirementsForItems.ItemName.toLowerCase().includes((event.target as HTMLInputElement).value.toLowerCase());
+        });
+    }
+
+    submitRequirementsForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/add?teamId=' + this.teamId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                ItemName: this.newRequirementForItems.ItemName,
+                ItemNumber: this.newRequirementForItems.ItemNumber,
+                price: this.newRequirementForItems.price,
+                MeansOfPayments: this.selectedRequirementForItemsMeanOfPayments.value,
+                RequirementDescription: this.newRequirementForItems.RequirementDescription,
+                contact: this.newRequirementForItems.contact,
+                Status: this.selectedRequirementForItemsStatus.value
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('添加成功', '您的需求已经添加');
+                this.showRequirementsForItemsWindow = false;
+                this.loadRequirementsForItems();
+            } else {
+                this.showErrorViaToast('添加失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('添加失败', '请检查网络连接');
+        });
+    }
+
+    deleteRequirementForItems() {
+        fetch(ApiService.getApiUrl() + '/api/team/requirementsforitems/delete?teamId=' + this.teamId + '&id=' + this.selectedRequirementForItems, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('删除成功', '您的需求已经删除');
+                this.displayDeleteRequirementForItemsDialog = false;
+                this.loadRequirementsForItems();
+            } else {
+                this.showErrorViaToast('删除失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('删除失败', '请检查网络连接');
+        });
+    }
+
+    cancelInvitation(id) {
+        fetch(ApiService.getApiUrl() + '/api/team/invitation/cancel?teamId=' + this.teamId + '&InvitationHashId=' + id, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('取消成功', '邀请已经取消');
+                this.loadInvitations();
+            } else {
+                this.showErrorViaToast('取消失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('取消失败', '请检查网络连接');
+        });
+    }
+
+    onGlobalFilterInvitations($event: Event) {
+        this.invitations = this.originalInvitations.filter((invitation) => {
+            return invitation.receiverName.toLowerCase().includes(($event.target as HTMLInputElement).value.toLowerCase());
+        });
     }
 }

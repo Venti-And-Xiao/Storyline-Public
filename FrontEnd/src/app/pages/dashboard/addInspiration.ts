@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { MultiSelect } from 'primeng/multiselect';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-add-inspiration',
@@ -93,7 +94,7 @@ export class AddInspiration implements OnInit {
     }
 
     listInspirationType() {
-        fetch('http://127.0.0.1:5000/api/user/inspirationTag/list', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/list', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie
@@ -110,7 +111,7 @@ export class AddInspiration implements OnInit {
     }
 
     addInspiration() {
-        fetch('http://127.0.0.1:5000/api/user/inspiration/add', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspiration/add', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

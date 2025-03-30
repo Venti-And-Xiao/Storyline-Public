@@ -60,6 +60,7 @@ def login():
     if len(resultSet) == 1:
         newpassword = calculate_md5(password + resultSet[0][2])
         if resultSet[0][1] == newpassword:
+            currentTime = utc_now.astimezone(pytz.timezone(timezone))
             token = calculate_md5(username + currentTime.strftime('%Y-%m-%d %H:%M:%S'))
             if rememberMe:
                 expireTime = currentTime + timedelta(days=7)
@@ -393,6 +394,7 @@ def updateEmail():
             return jsonify({'status': 'failed', 'message': '验证码错误'})
         if res1[0][0] != code:
             return jsonify({'status': 'failed', 'message': '验证码错误'})
+        currentTime = utc_now.astimezone(pytz.timezone(timezone))
         if currentTime.strftime('%Y-%m-%d %H:%M:%S') > res1[0][1].strftime('%Y-%m-%d %H:%M:%S'):
             return jsonify({'status': 'failed', 'message': '验证码过期'})
         sql.executeUpdate("update users set email = '" + email + "' where uid = " + str(resultSet[0][0]))
@@ -439,6 +441,7 @@ def sendVerifyCode():
         except smtplib.SMTPException as e:
             print(e)
             return jsonify({'status': 'failed', 'message': '发送失败' + e.__str__()})
+        currentTime = utc_now.astimezone(pytz.timezone(timezone))
         expireDate = currentTime + timedelta(minutes=10)
         sql.executeUpdate(
             "insert into verifyCode (uid, email, code, expireDate) values ('" + str(
@@ -812,6 +815,7 @@ def forgetPassword():
     except smtplib.SMTPException as e:
         print(e)
         return jsonify({'status': 'failed', 'message': '发送失败' + e.__str__()})
+    currentTime = utc_now.astimezone(pytz.timezone(timezone))
     expireDate = currentTime + timedelta(minutes=10)
     sql.executeUpdate(
         "insert into recoverCode (email, code, expireDate) values ('" + email + "', '" + recoverCode + "' , '" + expireDate.strftime(
@@ -831,6 +835,7 @@ def verifyRecoverycode():
     res = []
     for i in resultSet:
         res.append(i[0])
+    currentTime = utc_now.astimezone(pytz.timezone(timezone))
     if code not in res:
         return jsonify({'status': 'failed', 'message': '验证码错误'})
     elif currentTime.strftime('%Y-%m-%d %H:%M:%S') > resultSet[0][1].strftime('%Y-%m-%d %H:%M:%S'):
@@ -858,6 +863,7 @@ def resetPassword():
         res = []
         for i in resultSet:
             res.append(i[0])
+        currentTime = utc_now.astimezone(pytz.timezone(timezone))
         if code not in res:
             return jsonify({'status': 'failed', 'message': '诶！曲线救国的办法是不行的！'})
         elif str(currentTime.strftime('%Y-%m-%d %H:%M:%S')) > str(resultSet[0][1].strftime('%Y-%m-%d %H:%M:%S')):

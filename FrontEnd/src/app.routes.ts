@@ -79,6 +79,7 @@ export const appRoutes: Routes = [
         component: AppLayout,
         children: [
             { path: '', component: Dashboard },
+            { path: 'messageindex', component: MessageIndex },
             { path: 'search', component: Search },
             { path: 'StorylineList', component: StorylineList },
             { path: 'StorylineListTrash', component: StorylineListTrash },
@@ -112,7 +113,8 @@ export const appRoutes: Routes = [
         children: [
             // { path: '' },
             { path: 'list', component: TeamList },
-            { path: 'teamManagement', component: teamManagement }
+            { path: 'teamManagement', component: teamManagement },
+            { path: 'acceptInvitation', component: AcceptInvitation }
             // { path: 'createATeam' },
             // { path: 'modifyATeam' }
         ]
@@ -122,6 +124,7 @@ export const appRoutes: Routes = [
         component: AppLayoutOnlyAppTopbar,      // AppLayout 包含了 AppTopbar
         children: [
             { path: '', component: Portal },
+            { path: 'messageindex', component: MessageIndex },
             { path: 'search', component: Search },
             {
                 path: 'staffacquisition',

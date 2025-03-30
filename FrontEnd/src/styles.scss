@@ -3,5 +3,5 @@
 @use './assets/layout/layout.scss';
 @use 'primeicons/primeicons.css';
 @use './assets/demo/demo.scss';
-@import url('https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css');
-@import url('https://cdn.jsdelivr.net/npm/quill@2/dist/quill.bubble.css');
+@use './assets/css/quill.snow.css' as *;
+@use './assets/css/quill.bubble.css' as *;

@@ -8,6 +8,7 @@ import { RouterModule } from '@angular/router';
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TalentsDemand } from '../../service/talentsdemand.service';
+import { ApiService } from '../../../layout/service/api.service';
 
 
 @Component({
@@ -165,7 +166,7 @@ export class AppRecruit implements OnInit {
     }
 
     onTabChange($event: MouseEvent) {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand2', {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand2', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -183,7 +184,7 @@ export class AppRecruit implements OnInit {
     // todo: 最开始时候要加载概况数据
 
     ngOnInit() {
-        fetch('http://127.0.0.1:5000/api/team/talentsdemand2', {
+        fetch(ApiService.getApiUrl() + '/api/team/talentsdemand2', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

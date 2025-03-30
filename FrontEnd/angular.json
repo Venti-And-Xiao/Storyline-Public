@@ -3,7 +3,7 @@
     "version": 1,
     "newProjectRoot": "projects",
     "projects": {
-        "sakai-ng": {
+        "storyline": {
             "projectType": "application",
             "schematics": {
                 "@schematics/angular:component": {
@@ -17,7 +17,7 @@
                 "build": {
                     "builder": "@angular-devkit/build-angular:application",
                     "options": {
-                        "outputPath": "dist/sakai-ng",
+                        "outputPath": "dist/Storyline",
                         "index": "src/index.html",
                         "browser": "src/main.ts",
                         "polyfills": [
@@ -29,6 +29,11 @@
                             {
                                 "glob": "**/*",
                                 "input": "public"
+                            },
+                            {
+                                "glob": "**/*",
+                                "input": "src/assets",
+                                "output": "/assets"
                             }
                         ],
                         "styles": [
@@ -38,6 +43,7 @@
                     },
                     "configurations": {
                         "production": {
+                            "aot": true,
                             "budgets": [
                                 {
                                     "type": "initial",
@@ -81,7 +87,7 @@
                             "gzip": true
                         },
                         "development": {
-                            "buildTarget": "sakai-ng:build:development"
+                            "buildTarget": "storyline:build:development"
                         }
                     },
                     "defaultConfiguration": "development"
@@ -114,6 +120,6 @@
         }
     },
     "cli": {
-      "analytics": false
+        "analytics": false
     }
 }

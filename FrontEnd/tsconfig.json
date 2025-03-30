@@ -4,7 +4,10 @@
     "include": [
         "src/**/*",
         "src/**/*.ts",
-        "src/**/*.html",
+        "src/**/*.html"
+    ],
+    "types": [
+        "node"
     ],
     "compileOnSave": false,
     "compilerOptions": {

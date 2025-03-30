@@ -11,6 +11,7 @@ import { InputText } from 'primeng/inputtext';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
+import { ApiService } from '../../layout/service/api.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -128,7 +129,7 @@ export class UserInfoDetail implements OnInit {
         this.route.queryParams.subscribe(params => {
             this.userId = params['userId'];
         });
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -156,7 +157,7 @@ export class UserInfoDetail implements OnInit {
         }).catch(error => {
             console.error('Error:', error);
         });
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo?uid=' + this.userId, {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo?uid=' + this.userId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -182,7 +183,7 @@ export class UserInfoDetail implements OnInit {
         }).catch(error => {
             console.error('Error:', error);
         });
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=all&uid=' + this.userId, {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=all&uid=' + this.userId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -202,7 +203,7 @@ export class UserInfoDetail implements OnInit {
     layout: 'list' | 'grid' = 'list';
 
     showCreatedTeams() {
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=created&uid=' + this.userId, {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=created&uid=' + this.userId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -216,7 +217,7 @@ export class UserInfoDetail implements OnInit {
     }
 
     showAllTeams() {
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=all&uid=' + this.userId, {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=all&uid=' + this.userId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -230,7 +231,7 @@ export class UserInfoDetail implements OnInit {
     }
 
     showJoinedTeams() {
-        fetch('http://127.0.0.1:5000/api/teams/list?qt=joined&uid=' + this.userId, {
+        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=joined&uid=' + this.userId, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

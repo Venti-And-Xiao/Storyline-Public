@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { AppMenuitem } from './app.menuitem';
+import { ApiService } from '../service/api.service';
 
 @Component({
     selector: 'app-menu',
@@ -22,7 +23,7 @@ export class AppMenu {
     currentUid: any;
 
     ngOnInit() {
-        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+        fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -38,7 +39,7 @@ export class AppMenu {
         }).catch((error) => {
             console.error('Error:', error);
         });
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -132,7 +133,7 @@ export class AppMenu {
                         label: '用户',
                         icon: 'pi pi-fw pi-user',
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',
@@ -151,6 +152,11 @@ export class AppMenu {
                         label: '后台',
                         icon: 'pi pi-fw pi-user-plus',
                         items: [
+                            {
+                                label: '用户列表',
+                                icon: 'pi pi-fw pi-users',
+                                routerLink: ['/dashboard/users']
+                            },
                             {
                                 label: '给予用户权限',
                                 icon: 'pi pi-fw pi-user-plus',
@@ -258,7 +264,7 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',
@@ -278,9 +284,9 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-star',
                         routerLink: ['/judging'],
                         items: [
-                            //{ label: '评审面板', icon: 'pi pi-fw pi-table', routerLink: ['/judging'] },
-                            { label: '评审个人资质', icon: 'pi pi-fw pi-id-card', routerLink: ['/judging/personQualifications'] },
-                            { label: '评审团队资质', icon: 'pi pi-fw pi-users', routerLink: ['/judging/teamQualifications'] }
+                            { label: '评审面板', icon: 'pi pi-fw pi-table', routerLink: ['/judging'] },
+                            { label: '评审个人资质', icon: 'pi pi-fw pi-id-card', routerLink: ['/judging'] },
+                            { label: '评审团队资质', icon: 'pi pi-fw pi-users', routerLink: ['/judging'] }
                         ]
                     },
                     {
@@ -391,7 +397,7 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',
@@ -519,7 +525,7 @@ export class AppMenu {
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
                         items: [
-                            { label: '个人中心', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
+                            { label: '个人信息', icon: 'pi pi-fw pi-id-card', routerLink: ['/usr/userinfo'] },
                             {
                                 label: '编辑个人主页',
                                 icon: 'pi pi-fw pi-pencil',

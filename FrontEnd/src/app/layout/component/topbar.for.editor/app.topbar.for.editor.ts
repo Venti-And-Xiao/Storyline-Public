@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { StyleClassModule } from 'primeng/styleclass';
 import { AppConfigurator } from '../app.configurator';
 import { LayoutService } from '../../service/layout.service';
+import { ApiService } from '../../service/api.service';
 
 @Component({
     selector: 'app-topbar-for-editor',
@@ -14,7 +15,7 @@ import { LayoutService } from '../../service/layout.service';
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container">
                 <div class="layout-menu-button"></div>
-                <a class="layout-topbar-logo" routerLink="/portal">
+                <a class="layout-topbar-logo" (click)="onLogoClick($event)">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
                          viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
@@ -1284,7 +1285,7 @@ export class AppTopbarForEditor implements AfterViewInit, OnInit {
     }
 
     ngAfterViewInit() {
-        fetch('http://127.0.0.1:5000/api/user/avatar', {
+        fetch(ApiService.getApiUrl() + '/api/user/avatar', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie
@@ -1316,7 +1317,7 @@ export class AppTopbarForEditor implements AfterViewInit, OnInit {
     }
 
     Logout() {
-        fetch('http://127.0.0.1:5000/api/user/logout', {
+        fetch(ApiService.getApiUrl() + '/api/user/logout', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1347,5 +1348,9 @@ export class AppTopbarForEditor implements AfterViewInit, OnInit {
             document.getElementById('topbar-menu').className = 'layout-topbar-menu lg:block';
             this.isTheMoreMenuShown = true;
         }
+    }
+
+    onLogoClick($event: MouseEvent) {
+        window.location.href = '/portal';
     }
 }

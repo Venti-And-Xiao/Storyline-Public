@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { MessageServiceForComponent } from '../../service/sendMessage';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Button } from 'primeng/button';
 import { Toolbar } from 'primeng/toolbar';
 import { Dialog } from 'primeng/dialog';
@@ -15,13 +15,17 @@ import { InputTextarea } from 'primeng/inputtextarea';
 import { Select } from 'primeng/select';
 import { QuillModule } from 'ngx-quill';
 import Quill from 'quill';
+import * as Y from 'yjs';
+import { QuillBinding } from 'y-quill';
+import { WebsocketProvider } from 'y-websocket';
+import QuillCursors from 'quill-cursors';
+import { ApiService } from '../../../layout/service/api.service';
 
 @Component({
     selector: 'app-edit-storyline',
     standalone: true,
     imports: [
         ToastModule,
-        RouterLink,
         Button,
         Toolbar,
         Dialog,
@@ -101,8 +105,7 @@ import Quill from 'quill';
                               (click)="displayRemoveScriptConfirmationWindow = true"
                               *ngIf="!Script.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
-                              [routerLink]="['/functions/viewScript']"
-                              [queryParams]="{ ScriptId: ScriptId, type: ScriptType, reference: reference }" />
+                              (click)="saveScriptAndGoToViewScript()" />
                     <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
                               (click)="saveScript()" />
                 </ng-template>
@@ -111,7 +114,7 @@ import Quill from 'quill';
             <!--            <textarea pTextarea rows="40" cols="30" [(ngModel)]="Script.ScriptContent"-->
             <!--                      placeholder="要写些什么内容好呢？……"></textarea>-->
             <quill-editor (onEditorCreated)="editorCreated($event)"
-                          placeholder="该写些什么好呢.....\n"
+                          placeholder=""
                           [modules]="quillConfig">
             </quill-editor>
         </div>
@@ -123,6 +126,9 @@ export class EditScript implements OnInit {
     ScriptType: any;
     displayRemoveScriptConfirmationWindow: boolean = false;
     showScriptWindow: boolean;
+    ydoc: any;
+    ytext: any;
+    binding: any;
     Script: Script = {
         ScriptId: BigInt(0),
         ScriptName: '',
@@ -158,13 +164,36 @@ export class EditScript implements OnInit {
             ['clean']                                         // remove formatting button
             // ['link', 'image', 'video']                         // link and image, video
         ],
+        cursors: true,
+        history: {
+            // Local undo shouldn't undo changes
+            // from remote users
+            userOnly: true
+        },
         styles: {
             'ql-editor': {
                 'font-size': '15px' // 设置默认字体大小
             }
+        },
+        keyboard: {
+            bindings: {
+                handleEnter: {
+                    key: 13,
+                    handler: function(range, context) {
+                        const quill = this.quill;
+                        const currentFormat = quill.getFormat(range.index);
+                        quill.insertText(range.index, '\n', currentFormat);
+                        quill.setSelection(range.index + 1);
+                        return false;
+                    }
+                }
+            }
         }
     };
     scriptContent: any;
+    avatar: string;
+    uid: any;
+    private username: any;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
     }
@@ -191,7 +220,7 @@ export class EditScript implements OnInit {
             this.ScriptType = params['type'];         // 个人剧本或者团队剧本
             this.reference = params['reference'];
         });
-
+        Quill.register('modules/cursors', QuillCursors);
         this.loadScriptInfo();
     }
 
@@ -201,7 +230,7 @@ export class EditScript implements OnInit {
 
     deleteTheScript() {
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/user/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -222,7 +251,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('删除失败', '剧本删除失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/team/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -264,7 +293,7 @@ export class EditScript implements OnInit {
             return;
         }
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptContent', {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -286,7 +315,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('保存失败', '剧本内容保存失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/updateScriptContent', {
+            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptContent', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -312,7 +341,7 @@ export class EditScript implements OnInit {
 
     loadScript() {
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/getScriptContent?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptContent?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -328,7 +357,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('加载失败', '剧本内容加载失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/getScriptContent?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptContent?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -357,7 +386,7 @@ export class EditScript implements OnInit {
             return;
         }
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/updateScriptInfo', {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptInfo', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -382,7 +411,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('保存失败', '剧本信息保存失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/updateScriptInfo', {
+            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptInfo', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -411,7 +440,7 @@ export class EditScript implements OnInit {
 
     loadScriptInfo() {
         if (this.ScriptType === 'personal') {
-            fetch('http://127.0.0.1:5000/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -435,7 +464,7 @@ export class EditScript implements OnInit {
                 this.showErrorViaToast('加载失败', '剧本信息加载失败');
             });
         } else if (this.ScriptType === 'team') {
-            fetch('http://127.0.0.1:5000/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
+            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -470,11 +499,121 @@ export class EditScript implements OnInit {
             }
         `;
         document.head.appendChild(style);
+        this.ydoc = new Y.Doc();
+        this.ytext = this.ydoc.getText('quill');
+        // fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
+        //     method: 'GET',
+        //     headers: {
+        //         'Content-Type': 'application/json',
+        //         'Cookies': document.cookie
+        //     }
+        // }).then(response => response.json()).then(data => {
+        //     if (data.status === 'failed' && data.message === '未登录') {
+        //         window.location.href = '/login?redirectUrl=' + window.location.href;
+        //     } else {
+        //         this.uid = data.uid.toString();
+        //         this.username = data.username;
+        //         const cursorsModule = editor.getModule('cursors') as any;
+        //         cursorsModule.createCursor(this.uid, this.username, 'blue');
+        //     }
+        //     console.log('Avatar:', this.avatar);
+        // }).catch(error => {
+        //     console.error('Error:', error);
+        // });
         this.loadScript();
+        if (this.ScriptType === 'personal') {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    const ScriptName = data.data.ScriptName;
+                    const provider = new WebsocketProvider(
+                        ApiService.getWsUrl(),
+                        ScriptName.toString(),
+                        this.ydoc
+                    );
+                    this.binding = new QuillBinding(this.ytext, this.editor, provider.awareness);
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本信息加载失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                }
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    const ScriptName = data.data.ScriptName;
+                    const provider = new WebsocketProvider(
+                        ApiService.getWsUrl(),
+                        ScriptName.toString(),
+                        this.ydoc
+                    );
+                    this.binding = new QuillBinding(this.ytext, this.editor, provider.awareness);
+                } else {
+                    this.showErrorViaToast('加载失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('加载失败', '剧本信息加载失败');
+            });
+        }
         // 定时保存（三十秒一次）
         setInterval(() => {
             this.saveScript(false);
             console.log('自动保存');
         }, 30000);
+    }
+
+    saveScriptAndGoToViewScript() {
+        if (this.ScriptType === 'personal') {
+            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptContent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    Content: this.editor.root.innerHTML.toString()
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    window.location.replace('/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference);
+                } else {
+                    this.showErrorViaToast('保存失败', '剧本内容保存失败');
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本内容保存失败');
+            });
+        } else if (this.ScriptType === 'team') {
+            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptContent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Cookies': document.cookie
+                },
+                body: JSON.stringify({
+                    scriptId: this.ScriptId,
+                    Content: this.editor.root.innerHTML.toString()
+                })
+            }).then(response => response.json()).then(data => {
+                if (data.status === 'success') {
+                    window.location.href = '/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference;
+                } else {
+                    this.showErrorViaToast('保存失败', data.message);
+                }
+            }).catch(error => {
+                this.showErrorViaToast('保存失败', '剧本内容保存失败');
+            });
+        }
     }
 }

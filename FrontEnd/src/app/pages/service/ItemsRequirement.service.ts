@@ -1,4 +1,4 @@
-export interface ItemsRequirement {
+export interface RequirementsForItems {
     RequirementsForItemsId?: number;
     ItemName?: string;
     RequirementDescription?: string;

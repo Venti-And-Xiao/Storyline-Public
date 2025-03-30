@@ -15,6 +15,7 @@ import { MessageService } from 'primeng/api';
 import { Toast } from 'primeng/toast';
 import { Select } from 'primeng/select';
 import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '../../service/storyboard.service';
+import { ApiService } from '../../../layout/service/api.service';
 
 @Component({
     selector: 'app-edit-storyboard',
@@ -112,8 +113,7 @@ import { Storyboard, storyboardNodes, ThePrecursorOfNewStoryboardNode } from '..
                               (click)="displayRemoveStoryboardConfirmationWindow = true"
                               *ngIf="!storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
-                              [routerLink]="['/functions/editStoryboard']"
-                              [queryParams]="{ id: storyboardId, type: type, reference: reference }"
+                              (click)="editStoryboard2()"
                               *ngIf="!storyboard.isInTrashBin" />
                 </ng-template>
             </p-toolbar>
@@ -231,7 +231,7 @@ export class ViewStoryboard implements OnInit {
         this.type = this.route.snapshot.queryParams['type'];
         this.reference = this.route.snapshot.queryParams['reference'];
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -247,7 +247,7 @@ export class ViewStoryboard implements OnInit {
             }).then(data => {
                 if (data.status == 'success') {
                     this.storyboard = data.data;
-                    this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
+                    this.titleService.setTitle('正在预览分镜表：' + data.data.StoryboardName + ' - Storyline');
                 } else {
                     this.titleService.setTitle('好像出了点问题 - Storyline');
                 }
@@ -256,7 +256,7 @@ export class ViewStoryboard implements OnInit {
             });
             this.loadStoryboardNodes();
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -272,7 +272,7 @@ export class ViewStoryboard implements OnInit {
             }).then(data => {
                 if (data.status == 'success') {
                     this.storyboard = data.data;
-                    this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
+                    this.titleService.setTitle('正在预览分镜表：' + data.data.StoryboardName + ' - Storyline');
                 } else {
                     this.titleService.setTitle('好像出了点问题 - Storyline');
                 }
@@ -285,7 +285,7 @@ export class ViewStoryboard implements OnInit {
 
     loadStoryboardNodes() {
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -321,7 +321,7 @@ export class ViewStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -362,7 +362,7 @@ export class ViewStoryboard implements OnInit {
     saveStoryboardInfo() {
 
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -380,7 +380,7 @@ export class ViewStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -407,7 +407,7 @@ export class ViewStoryboard implements OnInit {
 
     protected initEditStoryboardInfoWindow() {
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -423,7 +423,7 @@ export class ViewStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -456,7 +456,7 @@ export class ViewStoryboard implements OnInit {
             precursor: ''
         };
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -498,7 +498,7 @@ export class ViewStoryboard implements OnInit {
                 }
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -543,7 +543,7 @@ export class ViewStoryboard implements OnInit {
     deleteTheStoryboard() {
         this.displayRemoveStoryboardConfirmationWindow = false;
         if (this.type === 'personal') {
-            fetch('http://127.0.0.1:5000/api/storyboard/user/delete', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/user/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -563,7 +563,7 @@ export class ViewStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         } else if (this.type === 'team') {
-            fetch('http://127.0.0.1:5000/api/storyboard/team/delete', {
+            fetch(ApiService.getApiUrl() + '/api/storyboard/team/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -583,5 +583,13 @@ export class ViewStoryboard implements OnInit {
                 this.showErrorViaToast('好像出了点问题', '请稍后再试');
             });
         }
+    }
+
+    editStoryboard2() {
+        /**
+         * [routerLink]="['/functions/editStoryboard']"
+         * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
+         */
+        window.location.replace('/functions/editStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference);
     }
 }

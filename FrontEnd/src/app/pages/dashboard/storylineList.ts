@@ -4,7 +4,6 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -12,6 +11,7 @@ import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-storyline-list',
@@ -23,7 +23,6 @@ import { Title } from '@angular/platform-browser';
         NgForOf,
         DataView,
         NgClass,
-        RouterLink,
         IconField,
         InputIcon,
         InputText,
@@ -96,13 +95,11 @@ import { Title } from '@angular/platform-browser';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editStoryline']"
-                                                      [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StorylineList'}"
+                                                      severity="primary" (click)="editStoryline1(item)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/ViewStoryline']"
-                                                      [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StorylineList'}"></p-button>
+                                                      (click)="viewStoryline1(item)"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
                                                       (click)="deleteStorylines(item)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
@@ -160,7 +157,7 @@ export class StorylineList implements OnInit {
     }
 
     showPersonalStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=personal', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -174,7 +171,7 @@ export class StorylineList implements OnInit {
     }
 
     showAllStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -188,7 +185,7 @@ export class StorylineList implements OnInit {
     }
 
     showTeamStorylines() {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=team', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -202,7 +199,7 @@ export class StorylineList implements OnInit {
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/storyline/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -257,7 +254,7 @@ export class StorylineList implements OnInit {
         if (this.Cover === '') {
             this.Cover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/storylines/user/create', {
+        fetch(ApiService.getApiUrl() + '/api/storylines/user/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -283,7 +280,7 @@ export class StorylineList implements OnInit {
 
     deleteStorylines(item) {
         console.log(item);
-        fetch('http://127.0.0.1:5000/api/storyline/delete', {
+        fetch(ApiService.getApiUrl() + '/api/storyline/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -303,5 +300,21 @@ export class StorylineList implements OnInit {
         }).catch((error) => {
             console.error('Error:', error);
         });
+    }
+
+    editStoryline1(item: any) {
+        /**
+         * [routerLink]="['/functions/editStoryline']"
+         * [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StorylineList'}"
+         */
+        window.location.href = '/functions/editStoryline?storylineId=' + item.id + '&type=' + item.type + '&reference=/dashboard/StorylineList';
+    }
+
+    viewStoryline1(item: any) {
+        /**
+         * [routerLink]="['/functions/ViewStoryline']"
+         * [queryParams]="{storylineId: item.id, type: item.type, reference: '/dashboard/StorylineList'}"
+         */
+        window.location.href = '/functions/ViewStoryline?storylineId=' + item.id + '&type=' + item.type + '&reference=/dashboard/StorylineList';
     }
 }

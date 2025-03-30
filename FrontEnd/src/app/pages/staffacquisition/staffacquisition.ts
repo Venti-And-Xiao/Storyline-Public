@@ -1,4 +1,4 @@
-import { AppSidebarStaffacquisition } from '../../layout/component/Storyline/app.sidebar.for.Staffacquisition'
+import { AppSidebarStaffacquisition } from '../../layout/component/Storyline/app.sidebar.for.Staffacquisition';
 import { Table, TableModule } from 'primeng/table';
 import { ActivatedRoute, RouterLink,RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';

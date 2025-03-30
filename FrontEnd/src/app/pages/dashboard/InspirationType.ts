@@ -8,6 +8,7 @@ import { InputText } from 'primeng/inputtext';
 import { Button } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { Dialog } from 'primeng/dialog';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-inspiration-type',
@@ -93,7 +94,7 @@ export class InspirationType implements OnInit {
     }
 
     listInspirationType() {
-        fetch('http://127.0.0.1:5000/api/user/inspirationTag/list', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/list', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie
@@ -110,7 +111,7 @@ export class InspirationType implements OnInit {
     }
 
     addInspirationType() {
-        fetch('http://127.0.0.1:5000/api/user/inspirationTag/add', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/add', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -132,7 +133,7 @@ export class InspirationType implements OnInit {
     }
 
     editInspirationType() {
-        fetch('http://127.0.0.1:5000/api/user/inspirationTag/update', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/update', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -156,7 +157,7 @@ export class InspirationType implements OnInit {
     }
 
     deleteInspirationType() {
-        fetch('http://127.0.0.1:5000/api/user/inspirationTag/delete', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

@@ -17,7 +17,7 @@ charset: 字符集
 """
 
 db_config = {
-    'host': '127.0.0.1',
+     'host': '127.0.0.1',
     'port': 3306,
     'user': 'storyline',
     'password': os.getenv('STORYLINE_DB_PASSWORD', ''),

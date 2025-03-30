@@ -24,6 +24,7 @@ import { Button } from 'primeng/button';
 import { NgForOf, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { InputText } from 'primeng/inputtext';
+import { ApiService } from '../../layout/service/api.service';
 
 
 interface expandedRows {
@@ -392,7 +393,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/user/SearchUser', {
+                fetch(ApiService.getApiUrl() + '/api/user/SearchUser', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {
@@ -426,7 +427,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/teams/search', {
+                fetch(ApiService.getApiUrl() + '/api/teams/search', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {
@@ -460,7 +461,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/user/inspiration/search', {
+                fetch(ApiService.getApiUrl() + '/api/user/inspiration/search', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {
@@ -495,7 +496,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/storyline/search', {
+                fetch(ApiService.getApiUrl() + '/api/storyline/search', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {
@@ -529,7 +530,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/script/search', {
+                fetch(ApiService.getApiUrl() + '/api/script/search', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {
@@ -563,7 +564,7 @@ export class Search implements OnInit {
                 console.log(this.searchUser1 === '');
                 return;
             } else {
-                fetch('http://127.0.0.1:5000/api/storyboard/search', {
+                fetch(ApiService.getApiUrl() + '/api/storyboard/search', {
                     method: 'POST',
                     credentials: 'include',
                     headers: {
@@ -609,7 +610,7 @@ export class Search implements OnInit {
     }
 
     listInspirationType() {
-        fetch('http://127.0.0.1:5000/api/user/inspirationTag/list', {
+        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/list', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie

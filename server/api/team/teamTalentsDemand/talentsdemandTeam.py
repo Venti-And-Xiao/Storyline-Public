@@ -2,6 +2,7 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request
+from server.config import timezone
 from flask_cors import CORS
 
 from server.SQL import sql
@@ -10,7 +11,7 @@ from server.SQL import sql
 utc_now = datetime.now(pytz.utc)
 
 # Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
+currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 talentsdemand = Blueprint('talentsdemand', __name__, template_folder='templates')
 

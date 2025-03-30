@@ -10,6 +10,7 @@ import { AppFloatingConfigurator } from '../../layout/component/app.floatingconf
 import { md5 } from 'js-md5';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-login',
@@ -1323,7 +1324,7 @@ export class Login implements AfterViewInit, OnInit {
     // 当页面加载时，判断是否存在Cookie
     ngAfterViewInit() {
         // 如果存在token，则跳转到首页
-        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+        fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
             credentials: 'include',
             headers: {
@@ -1332,7 +1333,7 @@ export class Login implements AfterViewInit, OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                if (this.referer.includes('auth')) {
+                if (this.referer.includes('auth') || this.referer.includes('login') || this.referer === '' || this.referer.includes('register') || this.referer.includes('forgetPassword')) {
                     window.location.href = '/portal';
                 } else {
                     window.location.href = this.referer;
@@ -1387,8 +1388,8 @@ export class Login implements AfterViewInit, OnInit {
         }
         // 对password进行加密
         password = md5(password);
-        // 发送POST请求到http://127.0.0.1:5000/api/user/login，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
-        fetch('http://127.0.0.1:5000/api/user/login', {
+        // 发送POST请求到ApiService.getApiUrl()/api/user/login，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
+        fetch(ApiService.getApiUrl() + '/api/user/login', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1408,7 +1409,7 @@ export class Login implements AfterViewInit, OnInit {
                     document.cookie = 'token=' + data.token + '; path=/; max-age=' + 60 * 60 * 24 * 7;
                     document.cookie = 'username=' + username + '; path=/; max-age' + 60 * 60 * 24 * 7;
                     // 跳转到首页
-                    if (this.referer.includes('auth')) {
+                    if (this.referer.includes('auth') || this.referer.includes('login') || this.referer === '' || this.referer.includes('register') || this.referer.includes('forgetPassword')) {
                         window.location.href = '/portal';
                     } else {
                         window.location.href = this.referer;

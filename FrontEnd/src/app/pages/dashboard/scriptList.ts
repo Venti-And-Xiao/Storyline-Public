@@ -4,7 +4,6 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
-import { RouterLink } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -12,6 +11,7 @@ import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-script-list',
@@ -23,7 +23,6 @@ import { Title } from '@angular/platform-browser';
         NgForOf,
         DataView,
         NgClass,
-        RouterLink,
         IconField,
         InputIcon,
         InputText,
@@ -96,13 +95,11 @@ import { Title } from '@angular/platform-browser';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
-                                                      severity="primary" [routerLink]="['/functions/editScript']"
-                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptList'}"
+                                                      severity="primary" (click)="editScripts(item.id, item.type)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
-                                                      [routerLink]="['/functions/viewScript']"
-                                                      [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptList'}"></p-button>
+                                                      (click)="viewScripts(item.id, item.type)"></p-button>
                                             <p-button icon="pi pi-trash" severity="warn" styleClass="h-full"
                                                       (click)="deleteScripts(item.id, item.type)"
                                                       *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
@@ -160,7 +157,7 @@ export class ScriptList implements OnInit {
     }
 
     showPersonalScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=personal', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=personal', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -174,7 +171,7 @@ export class ScriptList implements OnInit {
     }
 
     showAllScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -188,7 +185,7 @@ export class ScriptList implements OnInit {
     }
 
     showTeamScripts() {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=team', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=team', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -202,7 +199,7 @@ export class ScriptList implements OnInit {
     }
 
     ngOnInit(): void {
-        fetch('http://127.0.0.1:5000/api/scripts/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/list?type=all', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -256,7 +253,7 @@ export class ScriptList implements OnInit {
         if (this.Cover === '') {
             this.Cover = undefined;
         }
-        fetch('http://127.0.0.1:5000/api/scripts/user/create', {
+        fetch(ApiService.getApiUrl() + '/api/scripts/user/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -282,7 +279,7 @@ export class ScriptList implements OnInit {
 
     deleteScripts(id: any, type: any) {
         if (type == 'personal') {
-            fetch('http://127.0.0.1:5000/api/scripts/user/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/user/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -300,7 +297,7 @@ export class ScriptList implements OnInit {
                 this.showErrorViaToast('失败', error);
             });
         } else {
-            fetch('http://127.0.0.1:5000/api/scripts/team/delete', {
+            fetch(ApiService.getApiUrl() + '/api/scripts/team/delete', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -318,5 +315,17 @@ export class ScriptList implements OnInit {
                 this.showErrorViaToast('失败', error);
             });
         }
+    }
+
+    editScripts(id, type) {
+        // [routerLink]="['/functions/editScript']"
+        // [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptList'}"
+        window.location.href = `/functions/editScript?ScriptId=${id}&type=${type}&reference=/dashboard/ScriptList`;
+    }
+
+    viewScripts(id, type) {
+        // [routerLink]="['/functions/viewScript']"
+        // [queryParams]="{ScriptId: item.id, type: item.type, reference: '/dashboard/ScriptList'}"
+        window.location.href = `/functions/viewScript?ScriptId=${id}&type=${type}&reference=/dashboard/ScriptList`;
     }
 }

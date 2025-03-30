@@ -2,6 +2,7 @@ import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { LayoutService } from '../../layout/service/layout.service';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-portal',
@@ -9,7 +10,9 @@ import { LayoutService } from '../../layout/service/layout.service';
     imports: [CommonModule],
     template: `
         <div class="grid grid-cols-12 gap-8" *ngIf="isLogin">
-            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
+            <div class="col-span-12 lg:col-span-6 xl:col-span-3"
+                 (click)="window.location.href = '/dashboard/ScriptList'"
+                 style="cursor: pointer;">
                 <div class="card mb-0">
                     <div class="flex justify-between mb-4">
                         <div>
@@ -27,7 +30,8 @@ import { LayoutService } from '../../layout/service/layout.service';
                     <span class="text-muted-color">份剧本待完成</span>
                 </div>
             </div>
-            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
+            <div class="col-span-12 lg:col-span-6 xl:col-span-3"
+                 (click)="window.location.href = '/dashboard/StoryboardList'" style="cursor: pointer;">
                 <div class="card mb-0">
                     <div class="flex justify-between mb-4">
                         <div>
@@ -46,7 +50,8 @@ import { LayoutService } from '../../layout/service/layout.service';
                     <span class="text-muted-color">份未完成</span>
                 </div>
             </div>
-            <div class="col-span-12 lg:col-span-6 xl:col-span-3">
+            <div class="col-span-12 lg:col-span-6 xl:col-span-3"
+                 (click)="window.location.href = '/dashboard/StorylineList'" style="cursor: pointer;">
                 <div class="card mb-0">
                     <div class="flex justify-between mb-4">
                         <div>
@@ -67,15 +72,15 @@ import { LayoutService } from '../../layout/service/layout.service';
             </div>
         </div>
         <!-- 使下面的图像在整个页面中居中 -->
-        <div class="flex items-center justify-center w-full" *ngIf="!isLogin" id="not-login">
+        <div class=" flex items-center justify-center w-full" *ngIf="!isLogin" id="not-login">
             <div class="card flex flex-col items-center justify-center h-full" style="width: 97%">
                 <!-- 如果是日间模式 -->
                 <img
-                    src="/favicon.png"
+                    src="/assets/img/emoji_light.png"
                     alt="Storyline" class="w-fit" *ngIf="!layoutService.isDarkTheme()" />
                 <!-- 如果是夜间模式 -->
                 <img
-                    src="/favicon.png"
+                    src="/assets/img/emoji_dark.png"
                     alt="Storyline" class="w-fit" *ngIf="layoutService.isDarkTheme()" />
                 <div class="text-center mt-4">
                     <span class="text-2xl">等会儿，你还没有登录呢！</span>
@@ -98,7 +103,7 @@ export class Portal implements AfterViewInit, OnInit {
 
     ngOnInit() {
         this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
-        fetch('http://127.0.0.1:5000/api/user/countAllThings', {
+        fetch(ApiService.getApiUrl() + '/api/user/countAllThings', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -126,7 +131,7 @@ export class Portal implements AfterViewInit, OnInit {
             }
         });
         if (cookieMap.has('token')) {
-            fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -155,4 +160,6 @@ export class Portal implements AfterViewInit, OnInit {
         document.getElementById('not-login')!.style.height = '10rem';
         document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
     }
+
+    protected readonly window = window;
 }

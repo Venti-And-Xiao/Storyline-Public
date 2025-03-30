@@ -18,7 +18,7 @@ import { RippleModule } from 'primeng/ripple';
                     一个想要整合多个功能的影视故事线编写工具</p>
             </div>
             <div class="flex justify-center md:justify-end">
-                <img src="https://tvax2.sinaimg.cn/large/008pCFvqgy1hyp3si8ab4j30gx09d748.jpg" alt="Hero Image"
+                <img src="/assets/img/008pCFvqgy1hynzze9k6gj30e80e841k.jpg" alt="Hero Image" style="width: 609px; height: 337px;"
                      class="w-9/12 md:w-auto" />
             </div>
         </div>

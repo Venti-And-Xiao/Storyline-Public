@@ -12,6 +12,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { Tag } from 'primeng/tag';
 import { NgIf } from '@angular/common';
+import { ApiService } from '../../layout/service/api.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -301,7 +302,7 @@ export class UserVerify implements OnInit {
     }
 
     saveApplication() {
-        fetch('http://localhost:5000/api/judgingUser/save', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/save', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -333,7 +334,7 @@ export class UserVerify implements OnInit {
     }
 
     loadApplication() {
-        fetch('http://localhost:5000/api/judgingUser/get', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/get', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -363,7 +364,7 @@ export class UserVerify implements OnInit {
     }
 
     uploadApplication() {
-        fetch('http://localhost:5000/api/judgingUser/add', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/add', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

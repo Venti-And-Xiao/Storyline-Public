@@ -13,6 +13,7 @@ import CaptchaMini from 'captcha-mini';
 import { animate, state, style, transition, trigger } from '@angular/animations';
 import { NgIf } from '@angular/common';
 import { md5 } from 'js-md5';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-forget-password',
@@ -1357,7 +1358,7 @@ export class ForgetPassword implements AfterViewInit, OnInit {
 
     ngAfterViewInit() {
         // 如果存在token，则跳转到首页
-        fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+        fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
             credentials: 'include',
             headers: {
@@ -1417,7 +1418,7 @@ export class ForgetPassword implements AfterViewInit, OnInit {
             return;
         }
         if (this.currentStatus === 'inputEmailAndCaptcha') {
-            fetch('http://127.0.0.1:5000/api/user/forgetPassword/getRecoverycode', {
+            fetch(ApiService.getApiUrl() + '/api/user/forgetPassword/getRecoverycode', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1440,7 +1441,7 @@ export class ForgetPassword implements AfterViewInit, OnInit {
                 this.showWarnViaToast('错误', '恢复码不能为空');
                 return;
             }
-            fetch('http://127.0.0.1:5000/api/user/forgetPassword/verifyRecoverycode', {
+            fetch(ApiService.getApiUrl() + '/api/user/forgetPassword/verifyRecoverycode', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1473,7 +1474,7 @@ export class ForgetPassword implements AfterViewInit, OnInit {
             password = md5(password + salt);
             let passwordConfirm = md5(this.passwordConfirm);
             passwordConfirm = md5(passwordConfirm + salt);
-            fetch('http://127.0.0.1:5000/api/user/forgetPassword/resetPassword', {
+            fetch(ApiService.getApiUrl() + '/api/user/forgetPassword/resetPassword', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

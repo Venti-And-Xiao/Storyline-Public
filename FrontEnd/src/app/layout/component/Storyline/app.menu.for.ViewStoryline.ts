@@ -6,6 +6,7 @@ import { AppMenuitemViewStoryline } from './app.menuitem.for.ViewStoryline';
 import { ToastModule } from 'primeng/toast';
 import { FormsModule } from '@angular/forms';
 import { MessageServiceForComponent } from '../../../pages/service/sendMessage';
+import { ApiService } from '../../service/api.service';
 
 @Component({
     selector: 'app-Storyline-menu',
@@ -58,7 +59,7 @@ export class AppMenuForViewStoryline implements OnInit {
         this.StorylineType = this.route.snapshot.queryParams['type'];
         this.reference = this.route.snapshot.queryParams['reference'];
 
-        fetch('http://127.0.0.1:5000/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.StorylineType, {
+        fetch(ApiService.getApiUrl() + '/api/storyline/load?StorylineId=' + this.storylineId + '&StorylineType=' + this.StorylineType, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
