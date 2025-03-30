@@ -141,6 +141,13 @@ export class AppMenu {
                         ]
                     },
                     {
+                        label: '剧组',
+                        items: [
+                            { label: '参加的剧组', icon: 'pi pi-fw pi-users', routerLink: ['/teams/list'] },
+                            { label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/teams/teamManagement'] }
+                        ]
+                    },
+                    {
                         label: '后台',
                         icon: 'pi pi-fw pi-user-plus',
                         items: [
@@ -155,7 +162,12 @@ export class AppMenu {
                         label: '关于',
                         icon: 'pi pi-fw pi-info',
                         items: [
-                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] }
+                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
+                            {
+                                label: '隐私政策',
+                                icon: 'pi pi-fw pi-info',
+                                routerLink: ['/dashboard/PrivacyPolicyPage']
+                            }
                         ]
                     }
                 ];
@@ -255,6 +267,13 @@ export class AppMenu {
                         ]
                     },
                     {
+                        label: '剧组',
+                        items: [
+                            { label: '参加的剧组', icon: 'pi pi-fw pi-users', routerLink: ['/teams/list'] },
+                            { label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/teams/teamManagement'] }
+                        ]
+                    },
+                    {
                         label: '评审',
                         icon: 'pi pi-fw pi-star',
                         routerLink: ['/judging'],
@@ -268,7 +287,12 @@ export class AppMenu {
                         label: '关于',
                         icon: 'pi pi-fw pi-info',
                         items: [
-                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] }
+                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
+                            {
+                                label: '隐私政策',
+                                icon: 'pi pi-fw pi-info',
+                                routerLink: ['/dashboard/PrivacyPolicyPage']
+                            }
                         ]
                     }
                 ];
@@ -356,6 +380,13 @@ export class AppMenu {
                         ]
                     },
                     {
+                        label: '剧组',
+                        items: [
+                            { label: '参加的剧组', icon: 'pi pi-fw pi-users', routerLink: ['/teams/list'] },
+                            { label: '管理剧组', icon: 'pi pi-spin pi-cog', routerLink: ['/teams/teamManagement'] }
+                        ]
+                    },
+                    {
                         label: '用户',
                         icon: 'pi pi-fw pi-user',
                         routerLink: ['/dashboard'],
@@ -384,7 +415,12 @@ export class AppMenu {
                         label: '关于',
                         icon: 'pi pi-fw pi-info',
                         items: [
-                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] }
+                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
+                            {
+                                label: '隐私政策',
+                                icon: 'pi pi-fw pi-info',
+                                routerLink: ['/dashboard/PrivacyPolicyPage']
+                            }
                         ]
                     }
                 ];
@@ -496,7 +532,12 @@ export class AppMenu {
                         label: '关于',
                         icon: 'pi pi-fw pi-info',
                         items: [
-                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] }
+                            { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
+                            {
+                                label: '隐私政策',
+                                icon: 'pi pi-fw pi-info',
+                                routerLink: ['/dashboard/PrivacyPolicyPage']
+                            }
                         ]
                     }
                 ];

@@ -1308,6 +1308,320 @@ import { Title } from '@angular/platform-browser';
                         </p>
                     </p-accordion-content>
                 </p-accordion-panel>
+
+                <p-accordion-panel value="22">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        ngx-quill（27.0.1）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            The MIT License (MIT)
+                            <br>
+                            <br>
+                            Copyright (c) 2020 Bengt Weiße other contributors
+                            <br>
+                            <br>
+                            Permission is hereby granted, free of charge, to any person
+                            obtaining a copy of this software and associated documentation
+                            files (the "Software"), to deal in the Software without
+                            restriction, including without limitation the rights to use,
+                            copy, modify, merge, publish, distribute, sublicense, and/or sell
+                            copies of the Software, and to permit persons to whom the
+                            Software is furnished to do so, subject to the following
+                            conditions:
+                            <br>
+                            <br>
+                            The above copyright notice and this permission notice shall be
+                            included in all copies or substantial portions of the Software.
+                            <br>
+                            <br>
+                            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+                            EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+                            OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                            NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+                            HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+                            WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+                            FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                            OTHER DEALINGS IN THE SOFTWARE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
+
+                <p-accordion-panel value="23">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        quill-cursors（4.0.4）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            MIT License
+                            <br>
+                            <br>
+                            Copyright (c) 2016 Reedsy, Pedro Machado Santa &lt;pedro.santa&commat;gmail.com&gt;
+                            <br>
+                            <br>
+                            Permission is hereby granted, free of charge, to any person obtaining a copy
+                            of this software and associated documentation files (the "Software"), to deal
+                            in the Software without restriction, including without limitation the rights
+                            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+                            copies of the Software, and to permit persons to whom the Software is
+                            furnished to do so, subject to the following conditions:
+                            <br>
+                            <br>
+                            The above copyright notice and this permission notice shall be included in all
+                            copies or substantial portions of the Software.
+                            <br>
+                            <br>
+                            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+                            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+                            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+                            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+                            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+                            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+                            SOFTWARE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
+
+                <p-accordion-panel value="24">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        y-quill（1.0.0）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            The MIT License (MIT)
+                            <br>
+                            <br>
+                            Copyright (c) 2019 Kevin Jahns &lt;kevin.jahns&commat;protonmail.com&gt;.
+                            <br>
+                            <br>
+                            Permission is hereby granted, free of charge, to any person obtaining a copy
+                            of this software and associated documentation files (the "Software"), to deal
+                            in the Software without restriction, including without limitation the rights
+                            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+                            copies of the Software, and to permit persons to whom the Software is
+                            furnished to do so, subject to the following conditions:
+                            <br>
+                            <br>
+                            The above copyright notice and this permission notice shall be included in all
+                            copies or substantial portions of the Software.
+                            <br>
+                            <br>
+                            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+                            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+                            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+                            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+                            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+                            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+                            SOFTWARE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
+
+                <p-accordion-panel value="25">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        y-webrtc（10.3.0）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            The MIT License (MIT)
+                            <br>
+                            <br>
+                            Copyright (c) 2014 Kevin Jahns &lt;kevin.jahns&#64;rwth-aachen.de&gt;.
+                            <br>
+                            <br>
+                            Permission is hereby granted, free of charge, to any person obtaining a copy
+                            of this software and associated documentation files (the "Software"), to deal
+                            in the Software without restriction, including without limitation the rights
+                            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+                            copies of the Software, and to permit persons to whom the Software is
+                            furnished to do so, subject to the following conditions:
+                            <br>
+                            <br>
+                            The above copyright notice and this permission notice shall be included in all
+                            copies or substantial portions of the Software.
+                            <br>
+                            <br>
+                            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+                            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+                            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+                            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+                            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+                            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+                            SOFTWARE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
+
+                <p-accordion-panel value="26">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        y-websocket（2.1.0）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            The MIT License (MIT)
+                            <br>
+                            <br>
+                            Copyright (c) 2019 Kevin Jahns &lt;kevin.jahns&#64;protonmail.com&gt;.
+                            <br>
+                            <br>
+                            Permission is hereby granted, free of charge, to any person obtaining a copy
+                            of this software and associated documentation files (the "Software"), to deal
+                            in the Software without restriction, including without limitation the rights
+                            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+                            copies of the Software, and to permit persons to whom the Software is
+                            furnished to do so, subject to the following conditions:
+                            <br>
+                            <br>
+                            The above copyright notice and this permission notice shall be included in all
+                            copies or substantial portions of the Software.
+                            <br>
+                            <br>
+                            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+                            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+                            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+                            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+                            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+                            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+                            SOFTWARE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
+
+                <p-accordion-panel value="27">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        yjs（13.6.24）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            The MIT License (MIT)
+                            <br>
+                            <br>
+                            Copyright (c) 2023<br>
+                            - Kevin Jahns &lt;kevin.jahns&#64;protonmail.com&gt;.<br>
+                            - Chair of Computer Science 5 (Databases & Information Systems), RWTH Aachen University,
+                            Germany
+                            <br>
+                            <br>
+                            Permission is hereby granted, free of charge, to any person obtaining a copy
+                            of this software and associated documentation files (the "Software"), to deal
+                            in the Software without restriction, including without limitation the rights
+                            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+                            copies of the Software, and to permit persons to whom the Software is
+                            furnished to do so, subject to the following conditions:
+                            <br>
+                            <br>
+                            The above copyright notice and this permission notice shall be included in all
+                            copies or substantial portions of the Software.
+                            <br>
+                            <br>
+                            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+                            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+                            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+                            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+                            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+                            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+                            SOFTWARE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
+
+                <p-accordion-panel value="28">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        quill&（2.0.3）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            BSD-3-Clause license
+                            Copyright (c) 2017-2024, Slab
+                            Copyright (c) 2014, Jason Chen
+                            Copyright (c) 2013, salesforce.com
+                            All rights reserved.
+                            <br>
+                            <br>
+                            Redistribution and use in source and binary forms, with or without
+                            modification, are permitted provided that the following conditions
+                            are met:
+                            <br>
+                            <br>
+                            1. Redistributions of source code must retain the above copyright
+                            notice, this list of conditions and the following disclaimer.
+                            <br>
+                            <br>
+                            2. Redistributions in binary form must reproduce the above copyright
+                            notice, this list of conditions and the following disclaimer in the
+                            documentation and/or other materials provided with the distribution.
+                            <br>
+                            <br>
+                            3. Neither the name of the copyright holder nor the names of its
+                            contributors may be used to endorse or promote products derived from
+                            this software without specific prior written permission.
+                            <br>
+                            <br>
+                            THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+                            IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+                            TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+                            PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+                            HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+                            SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+                            LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+                            DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+                            THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+                            (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+                            OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
+
+                <p-accordion-panel value="29">
+                    <p-accordion-header
+                        style='font-size: 1rem !important; font-weight: normal !important; font-family: v-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";'>
+                        mui-player（1.8.1）
+                    </p-accordion-header>
+                    <p-accordion-content>
+                        <p class="m-0"
+                           style="font-family: v-mono, SFMono-Regular, Menlo, Consolas, Courier, monospace;">
+                            MIT License
+                            <br>
+                            <br>
+                            Copyright (c) 2019 saucxs
+                            <br>
+                            <br>
+                            Permission is hereby granted, free of charge, to any person obtaining a copy
+                            of this software and associated documentation files (the "Software"), to deal
+                            in the Software without restriction, including without limitation the rights
+                            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+                            copies of the Software, and to permit persons to whom the Software is
+                            furnished to do so, subject to the following conditions:
+                            <br>
+                            <br>
+                            The above copyright notice and this permission notice shall be included in all
+                            copies or substantial portions of the Software.
+                            <br>
+                            <br>
+                            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+                            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+                            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+                            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+                            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+                            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+                            SOFTWARE.
+                        </p>
+                    </p-accordion-content>
+                </p-accordion-panel>
             </p-accordion>
         </div>
     `

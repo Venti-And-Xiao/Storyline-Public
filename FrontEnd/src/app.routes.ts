@@ -66,6 +66,12 @@ import { TeamQualifications } from './app/pages/judging/teamQualifications';
 import { PersonQualifications } from './app/pages/judging/personalQualifications';
 import { TeamJudging } from './app/pages/judging/teamJuding';
 import { PersonJudging } from './app/pages/judging/personalJuding';
+import { MessageIndex } from './app/pages/portal/messageIndex';
+import { usersPage } from './app/pages/dashboard/users';
+import { AcceptInvitation } from './app/pages/portal/acceptInvitation';
+import { PrivacyPolicyPage } from './app/pages/dashboard/Privacy_Policy';
+import { UserAgreement } from './app/pages/dashboard/UserAgreement';
+import { UserAgreementHelp } from './app/pages/help/UserAgreementHelp';
 
 export const appRoutes: Routes = [
     {
@@ -84,7 +90,10 @@ export const appRoutes: Routes = [
             { path: 'StoryboardList', component: StoryboardList },
             { path: 'CopyrightPage', component: CopyrightPage },
             { path: 'givePermission', component: GivePermission },
-            { path: 'StoryboardListTrash', component: StoryboardListTrash }
+            { path: 'StoryboardListTrash', component: StoryboardListTrash },
+            { path: 'users', component: usersPage },
+            { path: 'PrivacyPolicyPage', component: PrivacyPolicyPage },
+            { path: 'UserAgreement', component: UserAgreement }
         ]
     },
     {
@@ -148,7 +157,9 @@ export const appRoutes: Routes = [
             { path: 'storyboardList', component: HelpStoryboardListPage },
             { path: 'addStoryboard', component: HelpAddStoryboardPage },
             { path: 'editStoryboard', component: HelpEditStoryboardPage },
-            { path: 'addTeam', component: HelpAddTeamPage }
+            { path: 'addTeam', component: HelpAddTeamPage },
+            { path: 'PrivacyPolicyPageHelp', component: PrivacyPolicyPage },
+            { path: 'UserAgreementHelp', component: UserAgreementHelp }
         ]
     },
     {

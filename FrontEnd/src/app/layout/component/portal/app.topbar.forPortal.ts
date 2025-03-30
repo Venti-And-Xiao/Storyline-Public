@@ -5,11 +5,13 @@ import { CommonModule } from '@angular/common';
 import { StyleClassModule } from 'primeng/styleclass';
 import { AppConfigurator } from '../app.configurator';
 import { LayoutService } from '../../service/layout.service';
+import { ApiService } from '../../service/api.service';
+import { OverlayBadgeModule } from 'primeng/overlaybadge';
 
 @Component({
     selector: 'app-topbar',
     standalone: true,
-    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator],
+    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator, OverlayBadgeModule],
     template: `
         <div class="layout-topbar">
             <div class="layout-topbar-logo-container-for-portal">
@@ -1243,10 +1245,11 @@ import { LayoutService } from '../../service/layout.service';
                         <!--                            <i class="pi pi-inbox"></i>-->
                         <!--                            <span>Messages</span>-->
                         <!--                        </button>-->
-                        <button type="button" class="layout-topbar-action" (click)="GoToDashboard()">
-                            <i class="pi pi-cog"></i>
-                            <span>个人面板</span>
-                        </button>
+                        <p-overlaybadge severity="danger" class="layout-topbar-action"
+                                        (click)="GoToMessageIndex()">
+                            <i class="pi pi-inbox" style="position: relative; top: 0.1rem;"></i>
+                            <span>消息</span>
+                        </p-overlaybadge>
                         <button type="button" class="layout-topbar-action" (click)="Logout()" *ngIf="isLogged">
                             <i class="pi pi-sign-out"></i>
                             <span>登出</span>
@@ -1298,7 +1301,7 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     ngAfterViewInit() {
-        fetch('http://127.0.0.1:5000/api/user/getUserInfo', {
+        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1344,7 +1347,7 @@ export class AppTopbarForPortal implements AfterViewInit {
     }
 
     Logout() {
-        fetch('http://127.0.0.1:5000/api/user/logout', {
+        fetch(ApiService.getApiUrl() + '/api/user/logout', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

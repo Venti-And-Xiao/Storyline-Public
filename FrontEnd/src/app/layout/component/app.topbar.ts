@@ -6,19 +6,21 @@ import { StyleClassModule } from 'primeng/styleclass';
 import { AppConfigurator } from './app.configurator';
 import { LayoutService } from '../service/layout.service';
 import { MessageServiceForComponent } from '../../pages/service/sendMessage';
+import { ApiService } from '../service/api.service';
+import { OverlayBadgeModule } from 'primeng/overlaybadge';
 
 @Component({
     selector: 'app-topbar',
     standalone: true,
-    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator],
+    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator, OverlayBadgeModule],
     template: `
         <div class="layout-topbar">
-            <div class="layout-topbar-logo-container">
+            <div class="layout-topbar-logo-container" style="width: 14rem;">
                 <button class="layout-menu-button layout-topbar-action"
                         (click)="processMenuClick($event)">
                     <i class="pi pi-bars"></i>
                 </button>
-                <a class="layout-topbar-logo" routerLink="/portal">
+                <a class="layout-topbar-logo" style="height: 4rem;" (click)="navigateToPortal()">
                     <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="512" height="512"
                          viewBox="0 0 652.252536 510.414959" preserveAspectRatio="xMidYMid meet" style="height: 4rem;">
                         <metadata>Created by Svg.la</metadata>
@@ -1196,8 +1198,23 @@ import { MessageServiceForComponent } from '../../pages/service/sendMessage';
                 </a>
             </div>
 
+            <div class="flex">
+                <a (click)="GoToHome()">
+                    <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
+                </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <a (click)="GoToDashboard()">
+                    <span class="underline-animation bettweenText-baseAndText-lg">仪表板</span>
+                </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <a (click)="GoToDocs()">
+                    <span class="underline-animation bettweenText-baseAndText-lg">帮助文档</span>
+                </a>
+            </div>
+
             <div class="layout-topbar-actions">
-                <div class="layout-config-menu">
+                <div class=" layout-config-menu
+            ">
                     <button type="button" class="layout-topbar-action" (click)="toggleDarkMode()">
                         <i [ngClass]="{ 'pi ': true, 'pi-moon': layoutService.isDarkTheme(), 'pi-sun': !layoutService.isDarkTheme() }"></i>
                     </button>
@@ -1224,11 +1241,16 @@ import { MessageServiceForComponent } from '../../pages/service/sendMessage';
                 </button>
 
                 <div class="layout-topbar-menu hidden lg:block" id="topbar-menu">
-                    <div class="layout-topbar-menu-content">
+                    <div class="layout-topbar-menu-content items-center">
                         <button type="button" class="layout-topbar-action" (click)="openSearch()">
                             <i class="pi pi-search"></i>
                             <span>搜索</span>
                         </button>
+                        <p-overlaybadge severity="danger" class="layout-topbar-action"
+                                        (click)="GoToMessageIndex()">
+                            <i class="pi pi-inbox" style="position: relative; top: 0.1rem;"></i>
+                            <span>消息</span>
+                        </p-overlaybadge>
                         <!--                        <button type="button" class="layout-topbar-action">-->
                         <!--                            <i class="pi pi-calendar"></i>-->
                         <!--                            <span>Calendar</span>-->
@@ -1291,7 +1313,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
     }
 
     ngAfterViewInit() {
-        fetch('http://127.0.0.1:5000/api/user/avatar', {
+        fetch(ApiService.getApiUrl() + '/api/user/avatar', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie
@@ -1323,7 +1345,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
     }
 
     Logout() {
-        fetch('http://127.0.0.1:5000/api/user/logout', {
+        fetch(ApiService.getApiUrl() + '/api/user/logout', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -1370,4 +1392,23 @@ export class AppTopbar implements AfterViewInit, OnInit {
             this.isMenuActive = true;
         }
     }
+
+    navigateToPortal() {
+        window.location.href = '/portal';
+    }
+
+    GoToHome() {
+        window.location.href = '/portal';
+    }
+
+    GoToDocs() {
+        // routerLink="/help"
+        window.location.href = '/help';
+    }
+
+    GoToDashboard() {
+        window.location.href = '/dashboard';
+    }
+
+    protected readonly window = window;
 }
