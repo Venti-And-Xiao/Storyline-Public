@@ -10,11 +10,12 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { Dialog } from 'primeng/dialog';
+import { ButtonDirective } from 'primeng/button';
 
 @Component({
     selector: 'app-portal',
     standalone: true,
-    imports: [CommonModule, FormsModule, IconField, InputIcon, InputText, TableModule, Dialog],
+    imports: [CommonModule, FormsModule, IconField, InputIcon, InputText, TableModule, Dialog, ButtonDirective],
     template: `
         <p-dialog header="消息详情" [(visible)]="displayMessage"
                   [style]="{width: '50vw', top: '-5vw', position: 'relative'}" [modal]="true">
@@ -46,6 +47,17 @@ import { Dialog } from 'primeng/dialog';
                     <ng-template #caption>
                         <div style="padding-top: 2px;"></div>
                         <div class="flex justify-between items-center flex-column sm:flex-row">
+                            <div class="text-xl font-semibold">消息列表</div>
+                            <div style="width: 0.5em"></div>
+                            <button pButton type="button" label="刷新" icon="pi pi-refresh" class="p-button-text"
+                                    severity="info"
+                                    [outlined]="true" (click)="loadMessages()"></button>
+                            <button pButton type="button" label="全部标为已读" icon="pi pi-check" class="p-button-text"
+                                    severity="info"
+                                    [outlined]="true"></button>
+                            <button pButton type="button" label="清空" icon="pi pi-trash" class="p-button-text"
+                                    severity="info"
+                                    [outlined]="true"></button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -111,7 +123,7 @@ import { Dialog } from 'primeng/dialog';
                     </ng-template>
                     <ng-template #emptymessage>
                         <tr>
-                            <td colspan="8">暂时没有发布相关的人才需求</td>
+                            <td colspan="8">暂时没有收到消息</td>
                         </tr>
                     </ng-template>
                     <ng-template #loadingbody>
