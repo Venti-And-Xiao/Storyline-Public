@@ -37,7 +37,9 @@
                             }
                         ],
                         "styles": [
-                            "src/styles.scss"
+                            "src/styles.scss",
+                            "src/assets/css/quill.snow.css",
+                            "src/assets/css/mui-player.min.css"
                         ],
                         "scripts": []
                     },
@@ -109,7 +111,9 @@
                             }
                         ],
                         "styles": [
-                            "src/styles.scss"
+                            "src/styles.scss",
+                            "src/assets/css/quill.snow.css",
+                            "src/assets/css/mui-player.min.css"
                         ],
                         "scripts": []
                     }
