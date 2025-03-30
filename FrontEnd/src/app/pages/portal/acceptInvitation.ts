@@ -33,7 +33,6 @@ export class AcceptInvitation {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 console.log('success');
-                window.location.replace(this.reference);
             } else {
                 console.log('error');
             }
