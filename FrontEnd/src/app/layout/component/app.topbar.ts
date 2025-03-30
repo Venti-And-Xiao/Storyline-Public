@@ -1393,6 +1393,10 @@ export class AppTopbar implements AfterViewInit, OnInit {
         }
     }
 
+    GoToMessageIndex() {
+        window.location.href = '/dashboard/messageindex';
+    }
+
     navigateToPortal() {
         window.location.href = '/portal';
     }

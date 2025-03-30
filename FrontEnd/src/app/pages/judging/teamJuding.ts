@@ -14,7 +14,6 @@ import { ToastModule } from 'primeng/toast';
 import { Dialog } from 'primeng/dialog';
 import { Title } from '@angular/platform-browser';
 import { CheckboxModule } from 'primeng/checkbox';
-import { ItemsRequirement } from '../service/ItemsRequirement.service';
 import { invitation } from '../service/invitation.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
@@ -216,10 +215,7 @@ export class TeamJudging implements OnInit {
             }
         }
     };
-    RequirementsForItems: ItemsRequirement[];
-    originalRequirementsForItems: ItemsRequirement[];
     showRequirementsForItemsWindow: boolean = false;
-    newRequirementForItems: ItemsRequirement = {};
     selectedRequirementForItemsStatus: { label: string, value: number } = { label: '未开始', value: 1 };
     selectedRequirementForItemsMeanOfPayments: { label: string, value: number } = { label: '元/天', value: 1 };
     RequirementForItemsMeanOfPayments: { label: string, value: number }[] = [{
