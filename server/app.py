@@ -35,8 +35,9 @@ from server.api.team.teamTalentsDemand.talentsdemand import talentsdemand2
 from server.api.team.teamMember import teamMember
 from server.api.userRole.OpApi import userRoleOpApi
 from server.config import db_config, db, timezone
-from server.api.judging.team.opApi import judgingTeamOpApi
-from server.api.judging.team.viewApi import judgingTeamViewApi
+from server.api.team.teamRequirementsforitems.requirementsforitems import requirementsforitems
+from server.api.messageSystem.messageSystem import messageSystem
+from server.api.team.teamInvitation import teamInvitation
 
 sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
