@@ -65,7 +65,7 @@ def judgingTeamMyApplication():
     token = request.cookies.get('token')
     if token is None:
         return jsonify({'status': 'fail', 'massage': '请先登录'})
-    res = sql.executeQuery('select * from OnlienUser where token = ' + token)
+    res = sql.executeQuery('select * from OnlineUser where token = ' + token)
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': 'token已过期'})
     # 获得uid

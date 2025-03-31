@@ -15,14 +15,14 @@ def judgingUserMyApplication():
     # 判断用户是否登录
     if token is None:
         return jsonify({'status': 'fail', 'massage': '请先登录'})
-    res = sql.executeQuery('select * from OnlienUser where token = ' + token)
+    res = sql.executeQuery('select * from OnlineUser where token = ' + token)
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': 'token已过期'})
     # 获得uid
     uid = res[0][1]
     # 查看自己的申请（最后一次申请）
     res = sql.executeQuery(
-        'select * from judgingUserVerified where uid = ' + uid + ' order by ApplicationId desc limit 1')
+        'select * from judgingUserVerified where uid = ' + uid + ' limit 1')
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '您没有申请'})
     return jsonify({
@@ -48,14 +48,14 @@ def judgingUserMyApplicationList():
     # 判断用户是否登录
     if token is None:
         return jsonify({'status': 'fail', 'massage': '请先登录'})
-    res = sql.executeQuery('select * from OnlienUser where token = ' + token)
+    res = sql.executeQuery('select * from OnlineUser where token = ' + token)
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': 'token已过期'})
     # 获得uid
     uid = res[0][1]
     # 查看自己的申请
     res = sql.executeQuery(
-        'select * from judgingUserVerified where uid = ' + uid + ' order by ApplicationId desc')
+        'select * from judgingUserVerified where uid = ' + uid)
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '您没有申请'})
     return jsonify({'status': 'success', 'data': res})
@@ -109,7 +109,7 @@ def judgingUserSomeoneApplication():
         return jsonify({'status': 'fail', 'massage': '您的权限不足'})
     # 查看自己的申请
     res = sql.executeQuery(
-        'select * from judgingUserVerified where uid = ' + uid + ' order by ApplicationId desc limit 1')
+        'select * from judgingUserVerified where uid = ' + uid)
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '该用户没有申请'})
     return jsonify({
