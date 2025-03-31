@@ -11,6 +11,7 @@ import { InputText } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-personalQualifications-list',
@@ -37,7 +38,7 @@ import { Title } from '@angular/platform-browser';
                                 [options]="TheOptions"
                                 (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
-                
+
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
                         <i class="pi pi-search"></i>
@@ -69,7 +70,7 @@ import { Title } from '@angular/platform-browser';
                                     <div class="flex flex-col md:items-end gap-8">
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-eye" severity="info" styleClass="h-full"
-                                                [routerLink]="['/judging/personJudging']" 
+                                                [routerLink]="['/judging/personJudging']"
                                                 [queryParams]="{uid: item.uid}"
                                                 (click)="beforeNavigate(item.uid)"></p-button>
                                         </div>
@@ -125,7 +126,7 @@ export class PersonQualifications implements OnInit{
     }
 
     showUntreatedQualifications() {
-        fetch('http://127.0.0.1:5000/api/judgingUser/list?type=untreated', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/list?type=untreated', {
             method: 'GET',
             headers: {
                 'Accept': 'application/json',
@@ -148,9 +149,9 @@ export class PersonQualifications implements OnInit{
             console.error('Error:', error);
         });
     }
-    
+
     showTreatedQualifications() {
-        fetch('http://127.0.0.1:5000/api/judgingUser/list?type=treated', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/list?type=treated', {
             method: 'GET',
             headers: {
                 'Accept': 'application/json',
@@ -172,9 +173,9 @@ export class PersonQualifications implements OnInit{
             console.error('Error:', error);
         });
     }
-    
+
     showAllQualifications() {
-        fetch('http://127.0.0.1:5000/api/judgingUser/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/list?type=all', {
             method: 'GET',
             headers: {
                 'Accept': 'application/json',
@@ -199,9 +200,9 @@ export class PersonQualifications implements OnInit{
 
     ngOnInit(): void {
         console.log('Cookies:', document.cookie);
-        fetch('http://127.0.0.1:5000/api/judgingUser/list?type=untreated', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/list?type=untreated', {
             headers: {
-                'Accept': 'application/json', 
+                'Accept': 'application/json',
                 'Cookies': document.cookie
             },
         })
@@ -219,7 +220,7 @@ export class PersonQualifications implements OnInit{
         .catch(error => {
             console.error('Error:', error);
         });
-    
+
         this.titleService.setTitle('故事线列表 | Storyline');
     }
 
@@ -228,8 +229,8 @@ export class PersonQualifications implements OnInit{
         if (keyword === '') {
             this.personalQualifications = this.originalQualifications;
         } else {
-            this.personalQualifications = this.originalQualifications.filter((item: any) => 
-                item.name.toLowerCase().includes(keyword) || 
+            this.personalQualifications = this.originalQualifications.filter((item: any) =>
+                item.name.toLowerCase().includes(keyword) ||
                 item.realname.toLowerCase().includes(keyword)
             );
         }

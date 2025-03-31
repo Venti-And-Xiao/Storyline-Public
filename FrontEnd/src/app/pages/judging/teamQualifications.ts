@@ -11,6 +11,7 @@ import { InputText } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Title } from '@angular/platform-browser';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-teamQualifications-list',
@@ -37,7 +38,7 @@ import { Title } from '@angular/platform-browser';
                                 [options]="TheOptions"
                                 (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
                 </p-selectbutton>
-                
+
                 <p-iconfield iconPosition="left" class="ml-auto">
                     <p-inputicon>
                         <i class="pi pi-search"></i>
@@ -127,7 +128,7 @@ export class TeamQualifications implements OnInit{
     }
 
     showUntreatedQualifications() {
-        fetch('http://127.0.0.1:5000/api/judgingTeam/list?type=untreated', {
+        fetch(ApiService.getApiUrl() + '/api/judgingTeam/list?type=untreated', {
             method: 'GET',
             headers: {
                 'Accept': 'application/json',
@@ -150,9 +151,9 @@ export class TeamQualifications implements OnInit{
             console.error('Error:', error);
         });
     }
-    
+
     showTreatedQualifications() {
-        fetch('http://127.0.0.1:5000/api/judgingTeam/list?type=treated', {
+        fetch(ApiService.getApiUrl() + '/api/judgingTeam/list?type=treated', {
             method: 'GET',
             headers: {
                 'Accept': 'application/json',
@@ -174,9 +175,9 @@ export class TeamQualifications implements OnInit{
             console.error('Error:', error);
         });
     }
-    
+
     showAllQualifications() {
-        fetch('http://127.0.0.1:5000/api/judgingTeam/list?type=all', {
+        fetch(ApiService.getApiUrl() + '/api/judgingTeam/list?type=all', {
             method: 'GET',
             headers: {
                 'Accept': 'application/json',
@@ -201,9 +202,9 @@ export class TeamQualifications implements OnInit{
 
     ngOnInit(): void {
         console.log('Cookies:', document.cookie);
-        fetch('http://127.0.0.1:5000/api/judgingTeam/list?type=untreated', {
+        fetch(ApiService.getApiUrl() + '/api/judgingTeam/list?type=untreated', {
             headers: {
-                'Accept': 'application/json', 
+                'Accept': 'application/json',
                 'Cookies': document.cookie
             },
         })
@@ -221,7 +222,7 @@ export class TeamQualifications implements OnInit{
         .catch(error => {
             console.error('Error:', error);
         });
-    
+
         this.titleService.setTitle('故事线列表 | Storyline');
     }
 
@@ -230,8 +231,8 @@ export class TeamQualifications implements OnInit{
         if (keyword === '') {
             this.teamQualifications = this.originalQualifications;
         } else {
-            this.teamQualifications = this.originalQualifications.filter((item: any) => 
-                item.teamname.toLowerCase().includes(keyword) || 
+            this.teamQualifications = this.originalQualifications.filter((item: any) =>
+                item.teamname.toLowerCase().includes(keyword) ||
                 item.theCreatorsOfTeam.toLowerCase().includes(keyword)
             );
         }

@@ -15,6 +15,7 @@ import { Dialog } from 'primeng/dialog';
 import { Title } from '@angular/platform-browser';
 import { CheckboxModule } from 'primeng/checkbox';
 import { invitation } from '../service/invitation.service';
+import { ApiService } from '../../layout/service/api.service';
 
 function parseMarkdown(markdown: string): string | Promise<string> {
     return marked(markdown);
@@ -77,7 +78,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                 <p>{{ teamDescription }}</p>
                                 <span class="font-semibold text-base">联系邮箱</span>
                                 <p>{{ theEmailOfTeam }}</p>
-                                
+
                             </div>
                             <div class="flex flex-col gap-4">
                                 <span class="font-semibold text-base">联系微信</span>
@@ -274,7 +275,7 @@ export class TeamJudging implements OnInit {
     }
 
     loadApplication() {
-        fetch('http://127.0.0.1:5000/api/judgingTeam/ApplicationDetail', {
+        fetch(ApiService.getApiUrl() + '/api/judgingTeam/ApplicationDetail', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -316,7 +317,7 @@ export class TeamJudging implements OnInit {
     }
 
     approveApplication(){
-        fetch('http://127.0.0.1:5000/api/judgingTeam/Approve', {
+        fetch(ApiService.getApiUrl() + '/api/judgingTeam/Approve', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -340,7 +341,7 @@ export class TeamJudging implements OnInit {
     }
 
     rejectApplication(){
-        fetch('http://127.0.0.1:5000/api/judgingTeam/Reject', {
+        fetch(ApiService.getApiUrl() + '/api/judgingTeam/Reject', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

@@ -183,7 +183,7 @@ export class PersonJudging implements OnInit {
     }
 
     loadApplication() {
-        fetch('http://127.0.0.1:5000/api/judgingUser/get?uid=' + this.uid, {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/get?uid=' + this.uid, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -230,7 +230,7 @@ export class PersonJudging implements OnInit {
     }
 
     approveApplication(){
-        fetch('http://127.0.0.1:5000/api/judgingUser/Approve', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/Approve', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -254,7 +254,7 @@ export class PersonJudging implements OnInit {
     }
 
     rejectApplication(){
-        fetch('http://127.0.0.1:5000/api/judgingUser/Reject', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/Reject', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

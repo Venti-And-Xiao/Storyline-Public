@@ -5,6 +5,7 @@ import { MenuItem } from 'primeng/api';
 import { Component, OnInit,AfterViewInit, ViewChild, ElementRef } from '@angular/core';
 import { TalentsDemand } from '../service/talentsdemand.service';
 import { NgModule } from '@angular/core';
+import { ApiService } from '../../layout/service/api.service';
 
 @Component({
     selector: 'app-staffacquisition',
@@ -27,7 +28,7 @@ export class Staffacquisition implements AfterViewInit{
     model: MenuItem[] = [];
     selectedTabChange: string = 'jobPostings';
     talentsdemand1: TalentsDemand[] = [];
-    
+
     constructor(private route: ActivatedRoute) {
     }
 
@@ -41,7 +42,7 @@ export class Staffacquisition implements AfterViewInit{
             }
         });
         if (cookieMap.has('token')) {
-            fetch('http://127.0.0.1:5000/api/user/verifyLogin', {
+            fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
