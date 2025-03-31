@@ -1,0 +1,14 @@
+{
+  "db_type": "other",
+  "db_config": {
+    "host": "127.0.0.1",
+    "port": 3306,
+    "user": "storyline",
+    "password": "",
+    "database": "StorylineWeb",
+    "charset": "utf8"
+  },
+  "db": "StorylineWeb",
+  "timezone": "Asia/Shanghai",
+  "webmaster": null
+}
