@@ -1,8 +1,8 @@
 Flask
-pytz~=2024.2
-PyMySQL~=1.1.1
-DBUtils~=3.1.0
-requests~=2.26.0
+pytz
+PyMySQL
+DBUtils
+requests
 flask-cors
 moviepy
 flask-caching
