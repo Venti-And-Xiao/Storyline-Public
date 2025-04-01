@@ -170,8 +170,7 @@ export class AppMenu {
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
                             { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
-                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] },
-                            { label: '致谢', icon: 'pi pi-fw pi-lightbulb', routerLink: ['/dashboard/Acknowledgements'] }
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     }
                 ];
@@ -293,8 +292,7 @@ export class AppMenu {
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
                             { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
-                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] },
-                            { label: '致谢', icon: 'pi pi-fw pi-lightbulb', routerLink: ['/dashboard/Acknowledgements'] }
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     }
                 ];
@@ -416,8 +414,7 @@ export class AppMenu {
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
                             { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
-                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] },
-                            { label: '致谢', icon: 'pi pi-fw pi-lightbulb', routerLink: ['/dashboard/Acknowledgements'] }
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     }
                 ];
@@ -531,8 +528,7 @@ export class AppMenu {
                         items: [
                             { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/dashboard/CopyrightPage'] },
                             { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/dashboard/PrivacyPolicyPage'] },
-                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] },
-                            { label: '致谢', icon: 'pi pi-fw pi-lightbulb', routerLink: ['/dashboard/Acknowledgements'] }
+                            { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/dashboard/UserAgreement'] }
                         ]
                     }
                 ];

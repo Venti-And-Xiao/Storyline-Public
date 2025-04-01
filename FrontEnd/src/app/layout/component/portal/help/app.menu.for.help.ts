@@ -199,8 +199,7 @@ export class AppMenu implements AfterViewInit, OnInit {
                 items: [
                     { label: '版权', icon: 'pi pi-fw pi-info', routerLink: ['/help/CopyrightPage'] },
                     { label: '隐私政策', icon: 'pi pi-fw pi-file-pdf', routerLink: ['/help/PrivacyPolicyPageHelp'] },
-                    { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/help/UserAgreementHelp'] },
-                    { label: '致谢', icon: 'pi pi-fw pi-lightbulb', routerLink: ['/help/AcknowledgementsHelp'] }
+                    { label: '用户协议', icon: 'pi pi-fw pi-user', routerLink: ['/help/UserAgreementHelp'] }
                 ]
             }
         ];

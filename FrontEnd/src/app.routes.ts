@@ -96,8 +96,7 @@ export const appRoutes: Routes = [
             { path: 'StoryboardListTrash', component: StoryboardListTrash },
             { path: 'users', component: usersPage },
             { path: 'PrivacyPolicyPage', component: PrivacyPolicyPage },
-            { path: 'UserAgreement', component: UserAgreement },
-            { path: 'Acknowledgements', component: Acknowledgements }
+            { path: 'UserAgreement', component: UserAgreement }
         ]
     },
     {
@@ -165,8 +164,7 @@ export const appRoutes: Routes = [
             { path: 'editStoryboard', component: HelpEditStoryboardPage },
             { path: 'addTeam', component: HelpAddTeamPage },
             { path: 'PrivacyPolicyPageHelp', component: PrivacyPolicyPage },
-            { path: 'UserAgreementHelp', component: UserAgreementHelp },
-            { path: 'AcknowledgementsHelp', component: AcknowledgementsHelp }
+            { path: 'UserAgreementHelp', component: UserAgreementHelp }
         ]
     },
     {
