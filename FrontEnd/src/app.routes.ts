@@ -72,6 +72,8 @@ import { AcceptInvitation } from './app/pages/portal/acceptInvitation';
 import { PrivacyPolicyPage } from './app/pages/dashboard/Privacy_Policy';
 import { UserAgreement } from './app/pages/dashboard/UserAgreement';
 import { UserAgreementHelp } from './app/pages/help/UserAgreementHelp';
+import { AcknowledgementsHelp } from './app/pages/help/ACKNOWLEDGEMENTS';
+import { Acknowledgements } from './app/pages/dashboard/ACKNOWLEDGEMENTS';
 
 export const appRoutes: Routes = [
     {
@@ -94,7 +96,8 @@ export const appRoutes: Routes = [
             { path: 'StoryboardListTrash', component: StoryboardListTrash },
             { path: 'users', component: usersPage },
             { path: 'PrivacyPolicyPage', component: PrivacyPolicyPage },
-            { path: 'UserAgreement', component: UserAgreement }
+            { path: 'UserAgreement', component: UserAgreement },
+            { path: 'Acknowledgements', component: Acknowledgements }
         ]
     },
     {
@@ -162,7 +165,8 @@ export const appRoutes: Routes = [
             { path: 'editStoryboard', component: HelpEditStoryboardPage },
             { path: 'addTeam', component: HelpAddTeamPage },
             { path: 'PrivacyPolicyPageHelp', component: PrivacyPolicyPage },
-            { path: 'UserAgreementHelp', component: UserAgreementHelp }
+            { path: 'UserAgreementHelp', component: UserAgreementHelp },
+            { path: 'AcknowledgementsHelp', component: AcknowledgementsHelp }
         ]
     },
     {
