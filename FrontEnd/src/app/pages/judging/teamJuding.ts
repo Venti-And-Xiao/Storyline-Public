@@ -31,7 +31,6 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         TableModule,
         Tag,
         Button,
-        InputTextarea,
         ToastModule,
         Dialog,
         CheckboxModule
@@ -93,21 +92,18 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         <span class="font-semibold text-xl">代表作</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
                         <div class="flex" style="height: auto;">
-                            <textarea pInputTextarea type="text" [(ngModel)]="RepresentativeWorksOfTeam" placeholder="代表作"
-                                style="width: 100%; height: 20em;" readonly></textarea>
+                            <div class="w-full rounded-border border border-surface" [innerHTML]="RepresentativeWorksOfTeam"></div>
                         </div>
                         <div></div>
                         <span class="font-semibold text-xl">团队历史</span>
                         <div class="flex" style="height: auto;">
-                            <textarea pInputTextarea type="text" [(ngModel)]="theHistoryOfTheTeam" placeholder="代表作"
-                                style="width: 100%; height: 20em;" readonly></textarea>
+                            <div class="w-full rounded-border border border-surface" [innerHTML]="theHistoryOfTheTeam"></div>
                         </div>
                         <div></div>
                         <span class="font-semibold text-xl">团队的媒体</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
                         <div class="flex" style="height: auto;">
-                            <textarea pInputTextarea type="text" [(ngModel)]="SocialMediaOfTheTeam" placeholder="代表作"
-                                style="width: 100%; height: 20em;" readonly></textarea>
+                            <div class="w-full rounded-border border border-surface" [innerHTML]="SocialMediaOfTheTeam"></div>
                         </div>
                         <div class="flex gap-4">
                             <p-button label="通过" icon="pi pi-check" (click)="approveApplication()"
@@ -147,38 +143,19 @@ export class TeamJudging implements OnInit {
     @ViewChild('filter') filter!: ElementRef;
 
     teamId: any;
-    teamIntro: string = '请写上团队介绍';
     status: any;
-    ViewTeamIntroduce: any;
-
-    selectedTab = 1;
-    showUpdateRequirementsForItemsWindow: boolean = false;
     talentsdemand1: TalentsDemand[] = [];
     originalTalentsdemand1: TalentsDemand[] = [];
-    displayDeleteTeamDialog = false;
-    newTalentsdemand1: TalentsDemand = {};
-    displayExitTeamDialog: boolean = false;
-    representatives: any[] = [];
     statuses: any[] = [];
-    activityValues: number[] = [0, 100];
     loading: boolean = false;
     isAMemberOfTeam: boolean = false;
     showTalentsdemand1Window: boolean = false;
     layout: 'list' | 'grid' = 'list';
-    meanOfPayments: { label: string, value: number }[] = [{ label: '元/天', value: 1 }, { label: '元/部', value: 2 }];
-    selectedMeanOfPayments: { label: string, value: number } = { label: '元/天', value: 1 };
-    displayDeleteTalentsdemandDialog: boolean = false;
-    selectedToDeleteTalentsdemandId: any;
-    selectToUpdatetalentsdemandId: any;
     selectedCondition: { label: string, value: number } = { label: '未开始', value: 1 };
     // 1为未开始，2为进行中，3为已结束
     conditions: { label: string, value: number }[] = [{ label: '未开始', value: 1 }, {label: '进行中',value: 2}, { label: '已结束', value: 3 }];
 
     scripts = [];
-    storylines = [];
-    storyboards = [];
-    showUpdateTalentsdemand1Window: boolean;
-    switchValue: any;
     quillConfig = {
         toolbar: [
             ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
@@ -216,17 +193,7 @@ export class TeamJudging implements OnInit {
             }
         }
     };
-    showRequirementsForItemsWindow: boolean = false;
-    selectedRequirementForItemsStatus: { label: string, value: number } = { label: '未开始', value: 1 };
-    selectedRequirementForItemsMeanOfPayments: { label: string, value: number } = { label: '元/天', value: 1 };
-    RequirementForItemsMeanOfPayments: { label: string, value: number }[] = [{
-        label: '元/天',
-        value: 1
-    }, { label: '元/月', value: 2 }];
-    displayDeleteRequirementForItemsDialog: boolean = false;
-    selectedRequirementForItems: any;
     invitations: invitation[];
-    originalInvitations: invitation[];
     teamName: any;
     teamDescription: any;
     theEmailOfTeam: any;
