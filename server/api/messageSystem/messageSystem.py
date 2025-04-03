@@ -115,3 +115,37 @@ def set_message_read():
         f"update MessageForUser set status = 'read' where messageHash = '{messageHash}'"
     )
     return jsonify({'status': 'success'})
+
+@messageSystem.route('/api/message/clear', methods=['POST'])
+def clear_message():
+    cookies = request.headers.get('Cookies')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    sql.executeUpdate(
+        f"delete from MessageForUser where receiverId = {uid}"
+    )
+    return jsonify({'status': 'success', 'message': '现在收件箱里面已经是空的了哦~'})
+
+@messageSystem.route('/api/message/readAll', methods=['POST'])
+def read_all_message():
+    cookies = request.headers.get('Cookies')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    sql.executeUpdate(
+        f"update MessageForUser set status = 'read' where receiverId = {uid} and status = 'unread'"
+    )
+    return jsonify({'status': 'success', 'message': '已全部标记为已读'})
+
+@messageSystem.route('/api/message/count', methods=['GET'])
+def count_message():
+    cookies = request.headers.get('Cookies')
+    isLogin, uid = verifyUserLogin(cookies)
+    if not isLogin:
+        return jsonify({'status': 'failed', 'message': '未登录'})
+    resultSet = sql.executeQuery(
+        f"select count(messageHash) from MessageForUser where receiverId = {uid} and status = 'unread'"
+    )
+    count = resultSet[0][0]
+    return jsonify({'status': 'success', 'count': count})

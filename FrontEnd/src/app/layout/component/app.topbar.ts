@@ -1247,17 +1247,17 @@ import { OverlayBadgeModule } from 'primeng/overlaybadge';
                             <span>搜索</span>
                         </button>
                         <p-overlaybadge severity="danger" class="layout-topbar-action"
-                                        (click)="GoToMessageIndex()">
+                                        (click)="GoToMessageIndex()" *ngIf="isLogged && messageCount > 0">
                             <i class="pi pi-inbox" style="position: relative; top: 0.1rem;"></i>
                             <span>消息</span>
                         </p-overlaybadge>
+                        <button type="button" class="layout-topbar-action" (click)="GoToMessageIndex()" *ngIf="isLogged && messageCount === 0">
+                            <i class="pi pi-inbox"></i>
+                            <span>Messages</span>
+                        </button>
                         <!--                        <button type="button" class="layout-topbar-action">-->
                         <!--                            <i class="pi pi-calendar"></i>-->
                         <!--                            <span>Calendar</span>-->
-                        <!--                        </button>-->
-                        <!--                        <button type="button" class="layout-topbar-action">-->
-                        <!--                            <i class="pi pi-inbox"></i>-->
-                        <!--                            <span>Messages</span>-->
                         <!--                        </button>-->
                         <button type="button" class="layout-topbar-action" (click)="Logout()" *ngIf="isLogged">
                             <i class="pi pi-sign-out"></i>
@@ -1283,6 +1283,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
     isLogged: boolean = false;
     isTheMoreMenuShown = false;
     isMenuActive = false;
+    messageCount: any;
 
     ngOnInit() {
         const width = window.innerWidth;
@@ -1312,6 +1313,24 @@ export class AppTopbar implements AfterViewInit, OnInit {
         }
     }
 
+    countMessage() {
+        fetch(ApiService.getApiUrl() + '/api/message/count', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.messageCount = data.count;
+            } else {
+                this.messageCount = 0;
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
     ngAfterViewInit() {
         fetch(ApiService.getApiUrl() + '/api/user/avatar', {
             method: 'GET',
@@ -1323,6 +1342,7 @@ export class AppTopbar implements AfterViewInit, OnInit {
                 this.avatar = data.avatar;
                 this.avatarImg.nativeElement.src = this.avatar;
                 this.isLogged = true;
+                this.countMessage();
             } else if (data.status === 'failed' && data.message === '未登录') {
                 document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 window.location.href = '/auth/login';

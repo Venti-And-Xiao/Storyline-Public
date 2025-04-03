@@ -11,12 +11,15 @@ import { InputText } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { Dialog } from 'primeng/dialog';
 import { ButtonDirective } from 'primeng/button';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
 @Component({
     selector: 'app-portal',
     standalone: true,
-    imports: [CommonModule, FormsModule, IconField, InputIcon, InputText, TableModule, Dialog, ButtonDirective],
+    imports: [CommonModule, FormsModule, IconField, InputIcon, InputText, TableModule, Dialog, ButtonDirective, ToastModule],
     template: `
+        <p-toast />
         <p-dialog header="消息详情" [(visible)]="displayMessage"
                   [style]="{width: '50vw', top: '-5vw', position: 'relative'}" [modal]="true">
             <div class="flex flex-col">
@@ -51,13 +54,13 @@ import { ButtonDirective } from 'primeng/button';
                             <div style="width: 0.5em"></div>
                             <button pButton type="button" label="刷新" icon="pi pi-refresh" class="p-button-text"
                                     severity="info"
-                                    [outlined]="true" (click)="loadMessages()"></button>
+                                    [outlined]="true" (click)="loadMessages(true)"></button>
                             <button pButton type="button" label="全部标为已读" icon="pi pi-check" class="p-button-text"
-                                    severity="info"
+                                    severity="info" (click)="readAllMessages()"
                                     [outlined]="true"></button>
                             <button pButton type="button" label="清空" icon="pi pi-trash" class="p-button-text"
                                     severity="info"
-                                    [outlined]="true"></button>
+                                    [outlined]="true" (click)="clearAll()"></button>
                             <p-iconfield iconPosition="left" class="ml-auto">
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
@@ -151,7 +154,8 @@ import { ButtonDirective } from 'primeng/button';
                 </div>
             </div>
         </div>
-    `
+    `,
+    providers: [MessageService]
 })
 export class MessageIndex implements AfterViewInit, OnInit {
     isLogin: boolean = false;
@@ -163,7 +167,7 @@ export class MessageIndex implements AfterViewInit, OnInit {
     messageType: string;
     sendDataTime: string;
 
-    constructor(private titleService: Title, public layoutService: LayoutService) {
+    constructor(private titleService: Title, public layoutService: LayoutService, private service: MessageService) {
     }
 
     ngOnInit() {
@@ -254,7 +258,7 @@ export class MessageIndex implements AfterViewInit, OnInit {
         });
     }
 
-    loadMessages() {
+    loadMessages(isRefresh: boolean = false) {
         fetch(ApiService.getApiUrl() + '/api/message/list', {
             method: 'GET',
             headers: {
@@ -265,11 +269,62 @@ export class MessageIndex implements AfterViewInit, OnInit {
             console.log(data);
             if (data.status === 'success') {
                 this.messages = data.messageList;
+                if (isRefresh) {
+                    this.showSuccessViaToast('刷新成功', '消息列表已刷新');
+                }
             } else {
                 this.messages = [];
             }
         }).catch(error => {
             console.error('Error:', error);
         });
+    }
+
+    clearAll() {
+        fetch(ApiService.getApiUrl() + '/api/message/clear', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            console.log(data);
+            if (data.status === 'success') {
+                this.showSuccessViaToast('清空成功', data.message);
+                this.loadMessages();
+            } else {
+                this.showErrorViaToast('清空失败', data.message);
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    readAllMessages() {
+        fetch(ApiService.getApiUrl() + '/api/message/readAll', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            console.log(data);
+            if (data.status === 'success') {
+                this.showSuccessViaToast('全部已读', data.message);
+                this.loadMessages();
+            } else {
+                this.showErrorViaToast('全部已读失败', data.message);
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    private showSuccessViaToast(title: string, message) {
+        this.service.add({ severity: 'success', summary: title, detail: message });
+    }
+
+    private showErrorViaToast(title: string, message) {
+        this.service.add({ severity: 'error', summary: title, detail: message });
     }
 }

@@ -1250,10 +1250,14 @@ import { OverlayBadgeModule } from 'primeng/overlaybadge';
                         <!--                            <span>Messages</span>-->
                         <!--                        </button>-->
                         <p-overlaybadge severity="danger" class="layout-topbar-action"
-                                        (click)="GoToMessageIndex()">
+                                        (click)="GoToMessageIndex()" *ngIf="isLogged && messageCount > 0">
                             <i class="pi pi-inbox" style="position: relative; top: 0.1rem;"></i>
                             <span>消息</span>
                         </p-overlaybadge>
+                        <button type="button" class="layout-topbar-action" (click)="GoToMessageIndex()" *ngIf="isLogged && messageCount === 0">
+                            <i class="pi pi-inbox"></i>
+                            <span>消息</span>
+                        </button>
                         <button type="button" class="layout-topbar-action" (click)="Logout()" *ngIf="isLogged">
                             <i class="pi pi-sign-out"></i>
                             <span>登出</span>
@@ -1277,6 +1281,7 @@ export class AppTopbarForPortal implements AfterViewInit {
     yourId: string | undefined;
     isLogged: boolean = false;
     isTheMoreMenuShown = false;
+    messageCount: number;
 
     ngOnInit() {
         const width = window.innerWidth;
@@ -1304,6 +1309,24 @@ export class AppTopbarForPortal implements AfterViewInit {
         }
     }
 
+    countMessage() {
+        fetch(ApiService.getApiUrl() + '/api/message/count', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.messageCount = data.count;
+            } else {
+                this.messageCount = 0;
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
     GoToMessageIndex() {
         window.location.href = '/dashboard/messageindex';
     }
@@ -1324,6 +1347,7 @@ export class AppTopbarForPortal implements AfterViewInit {
                 this.avatarImg.nativeElement.src = this.avatar;
                 this.yourId = data.uid.toString();
                 this.isLogged = true;
+                this.countMessage();
             }
             console.log('Avatar:', this.avatar);
         }).catch(error => {
