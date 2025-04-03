@@ -158,6 +158,7 @@ import { ApiService } from '../../layout/service/api.service';
             <div class="flex flex-col gap-4 w-full">
                 <div class="font-semibold text-xl">头像（图床）</div>
                 <input pInputText id="avatar1" type="text" [(ngModel)]=avatar class="w-1/2" />
+                <div class="text-base"><a href="https://picui.cn" target="_blank" >PICUI图床</a>、<a href="https://www.boltp.com/" target="_blank">闪电图床</a></div>
                 <!--                <label for="avatar1">头像（上传）</label>-->
                 <!--                <p-fileupload name="avatar[]" (onUpload)="onUpload($event)" [multiple]="true" accept="image/*"-->
                 <!--                              method="post" (onBeforeUpload)="onBeforeSend($event)" [headers]="httpHeaders"-->
