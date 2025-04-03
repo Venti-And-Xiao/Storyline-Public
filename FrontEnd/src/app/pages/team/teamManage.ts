@@ -867,9 +867,10 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                       placeholder=""
                                       [modules]="quillConfig">
                         </quill-editor>
-                        <div class="flex gap-4">
-                            <p-button label="保存" icon="pi pi-check"></p-button>
-                            <p-button label="清空" icon="pi pi-times"></p-button>
+                        <div class="flex gap-4" *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'">
+                            <p-button label="提交" icon="pi pi-check" (click)="submitTeamApplication()" outlined severity="success"></p-button>
+                            <p-button label="保存" icon="pi pi-save" (click)="saveTeamApplication()" outlined severity="secondary"></p-button>
+                            <p-button label="清空" icon="pi pi-times" outlined severity="danger"></p-button>
                         </div>
                     </div>
                 </div>
@@ -913,9 +914,6 @@ export class teamManagement implements OnInit {
         value: 2
     }, { label: '已结束', value: 3 }];
 
-    scripts = [];
-    storylines = [];
-    storyboards = [];
     data = {
         'isInTeam': false,
         'memberCount': 0,
@@ -943,6 +941,7 @@ export class teamManagement implements OnInit {
         'isAMemberOfTeam': false
     };
     showUpdateTalentsdemand1Window: boolean;
+    onRepresentativesEditor: any;
     switchValue: any;
     quillConfig = {
         toolbar: [
@@ -995,6 +994,11 @@ export class teamManagement implements OnInit {
     selectedRequirementForItems: any;
     invitations: invitation[];
     originalInvitations: invitation[];
+    onThisTeamHistoryEditor: any;
+    onThisTeamMediaEditor: any;
+    RepresentativeWorksOfTeam: any;
+    theHistoryOfTheTeam: any;
+    SocialMediaOfTheTeam: any;
 
     clear(table: Table) {
         table.clear();
@@ -1043,7 +1047,11 @@ export class teamManagement implements OnInit {
                 }
             });
         } else if (this.selectedTab === 3) {
-
+            this.loadInvitations();
+        } else if (this.selectedTab === 2) {
+            this.loadRequirementsForItems();
+        } else if( this.selectedTab === 6) {
+            this.loadTeamApplication();
         }
     }
 
@@ -1286,6 +1294,52 @@ export class teamManagement implements OnInit {
         this.selectToUpdatetalentsdemandId = id;
     }
 
+    submitTeamApplication() {
+        fetch(ApiService.getApiUrl() + '/api/team/application/update?teamId=' + this.teamId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                RepresentativeWorksOfTeam: this.onRepresentativesEditor.root.innerHTML,
+                SocialMediaOfTheTeam: this.onThisTeamMediaEditor.root.innerHTML,
+                theHistoryOfTheTeam: this.onThisTeamHistoryEditor.root.innerHTML
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('提交成功', '您的申请表已经提交');
+            } else {
+                this.showErrorViaToast('提交失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('提交失败', '请检查网络连接');
+        });
+    }
+
+    saveTeamApplication() {
+        fetch(ApiService.getApiUrl() + '/api/team/application/save?teamId=' + this.teamId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                RepresentativeWorksOfTeam: this.onRepresentativesEditor.root.innerHTML,
+                SocialMediaOfTheTeam: this.onThisTeamMediaEditor.root.innerHTML,
+                theHistoryOfTheTeam: this.onThisTeamHistoryEditor.root.innerHTML
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.showSuccessViaToast('保存成功', '您的申请表已经保存');
+            } else {
+                this.showErrorViaToast('保存失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('保存失败', '请检查网络连接');
+        });
+    }
+
     updateTalentsdemand() {
         fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
             method: 'POST',
@@ -1368,16 +1422,61 @@ export class teamManagement implements OnInit {
         });
     }
 
-    onRepresentativesEditorCreated($event: Quill) {
-
+    loadTeamApplication() {
+        fetch(ApiService.getApiUrl() + '/api/team/application/get?teamId=' + this.teamId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            }
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                this.status = data.data.status;
+                this.theHistoryOfTheTeam = data.data.theHistoryOfTheTeam;
+                this.RepresentativeWorksOfTeam = data.data.RepresentativeWorksOfTeam;
+                this.SocialMediaOfTheTeam = data.data.SocialMediaOfTheTeam;
+                this.onRepresentativesEditor.root.innerHTML = data.data.RepresentativeWorksOfTeam;
+                this.onThisTeamHistoryEditor.root.innerHTML = data.data.theHistoryOfTheTeam;
+                this.onThisTeamMediaEditor.root.innerHTML = data.data.SocialMediaOfTheTeam;
+            } else {
+                this.showErrorViaToast('获取申请状态失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('获取申请状态失败', '请检查网络连接');
+        });
     }
 
-    onThisTeamHistoryEditorCreated($event: Quill) {
-
+    onRepresentativesEditorCreated(editor: Quill) {
+        this.onRepresentativesEditor = editor;
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .ql-editor {
+                font-size: 15px; /* 设置默认字体大小 */
+            }
+        `;
+        document.head.appendChild(style);
     }
 
-    onThisTeamMediaEditorCreated($event: Quill) {
+    onThisTeamHistoryEditorCreated(editor: Quill) {
+        this.onThisTeamHistoryEditor = editor;
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .ql-editor {
+                font-size: 15px; /* 设置默认字体大小 */
+            }
+        `;
+        document.head.appendChild(style);
+    }
 
+    onThisTeamMediaEditorCreated(editor: Quill) {
+        this.onThisTeamMediaEditor = editor;
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .ql-editor {
+                font-size: 15px; /* 设置默认字体大小 */
+            }
+        `;
+        document.head.appendChild(style);
     }
 
     initDeleteRequirementForItemsWindow(id) {
