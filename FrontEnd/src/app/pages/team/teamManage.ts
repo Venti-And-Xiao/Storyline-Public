@@ -1309,6 +1309,7 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('提交成功', '您的申请表已经提交');
+                this.loadTeamApplication();
             } else {
                 this.showErrorViaToast('提交失败', data.message);
             }

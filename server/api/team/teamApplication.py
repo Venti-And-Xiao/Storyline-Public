@@ -130,7 +130,7 @@ def team_application_update():
             return jsonify({'status': 'failed', 'message': '已通过，不能修改'})
         else:
             sql.executeUpdate(
-                "update judgingTeamVerified set RepresentativeWorksOfTeam = '" + RepresentativeWorksOfTeam + "', theHistoryOfTheTeam = '" + theHistoryOfTheTeam + "', SocialMediaOfTheTeam = '" + SocialMediaOfTheTeam + "' where teamId = " + str(teamId))
+                "update judgingTeamVerified set RepresentativeWorksOfTeam = '" + RepresentativeWorksOfTeam + "', theHistoryOfTheTeam = '" + theHistoryOfTheTeam + "', SocialMediaOfTheTeam = '" + SocialMediaOfTheTeam + "', ApplicationStatus = '等待审核' where teamId = " + str(teamId))
             return jsonify({'status': 'success', 'message': '已更新申请'})
 
 
