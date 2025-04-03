@@ -870,7 +870,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         <div class="flex gap-4" *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'">
                             <p-button label="提交" icon="pi pi-check" (click)="submitTeamApplication()" outlined severity="success"></p-button>
                             <p-button label="保存" icon="pi pi-save" (click)="saveTeamApplication()" outlined severity="secondary"></p-button>
-                            <p-button label="清空" icon="pi pi-times" outlined severity="danger"></p-button>
+                            <p-button label="清空" icon="pi pi-times" outlined severity="danger" (click)="clearTeamApplication()"></p-button>
                         </div>
                     </div>
                 </div>
@@ -1098,7 +1098,7 @@ export class teamManagement implements OnInit {
                     this.selectedTab = 1;
                     this.loadTalentsdemand1();
                     this.loadRequirementsForItems();
-                    this.loadInvitations();
+                    // this.loadInvitations();
                 }
                 this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
@@ -1340,6 +1340,13 @@ export class teamManagement implements OnInit {
         });
     }
 
+    clearTeamApplication() {
+        this.onRepresentativesEditor.root.innerHTML = '';
+        this.onThisTeamHistoryEditor.root.innerHTML = '';
+        this.onThisTeamMediaEditor.root.innerHTML = '';
+        this.showSuccessViaToast('清空成功', '您的申请表已经清空');
+    }
+
     updateTalentsdemand() {
         fetch(ApiService.getApiUrl() + '/api/team/talentsdemand_Team/update?teamId=' + this.teamId + '&id=' + this.selectToUpdatetalentsdemandId, {
             method: 'POST',
@@ -1431,7 +1438,7 @@ export class teamManagement implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.status = data.data.status;
+                this.status = data.data.ApplicationStatus;
                 this.theHistoryOfTheTeam = data.data.theHistoryOfTheTeam;
                 this.RepresentativeWorksOfTeam = data.data.RepresentativeWorksOfTeam;
                 this.SocialMediaOfTheTeam = data.data.SocialMediaOfTheTeam;

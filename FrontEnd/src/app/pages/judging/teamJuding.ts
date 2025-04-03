@@ -91,19 +91,20 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         <div></div>
                         <span class="font-semibold text-xl">代表作</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
-                        <div class="flex" style="height: auto;">
-                            <div class="w-full rounded-border border border-surface" [innerHTML]="RepresentativeWorksOfTeam"></div>
+                        <div class="flex ml-2" style="height: auto;">
+                            <div class="w-full text-lg" [innerHTML]="RepresentativeWorksOfTeam"></div>
                         </div>
                         <div></div>
                         <span class="font-semibold text-xl">团队历史</span>
-                        <div class="flex" style="height: auto;">
-                            <div class="w-full rounded-border border border-surface" [innerHTML]="theHistoryOfTheTeam"></div>
+                        <div class="w-full border-b border-surface h-1/6"></div>
+                        <div class="flex ml-2" style="height: auto;">
+                            <div class="w-full text-lg" [innerHTML]="theHistoryOfTheTeam"></div>
                         </div>
                         <div></div>
                         <span class="font-semibold text-xl">团队的媒体</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
-                        <div class="flex" style="height: auto;">
-                            <div class="w-full rounded-border border border-surface" [innerHTML]="SocialMediaOfTheTeam"></div>
+                        <div class="flex ml-2" style="height: auto;">
+                            <div class="w-full text-lg" [innerHTML]="SocialMediaOfTheTeam"></div>
                         </div>
                         <div class="flex gap-4">
                             <p-button label="通过" icon="pi pi-check" (click)="approveApplication()"

@@ -31,48 +31,42 @@ def judgingTeamList():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录账号'})
     res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = "' + str(uid) + '" and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = '" + str(uid) + "' and TheRoleOfUsers.PermissionName = \'RoleChecker\'")
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息
     if type == 'untreated':
         res = sql.executeQuery(
-            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription, judgingTeamVerified.teamId, judgingTeamVerified.ApplicationId from teams, judgingTeamVerified where ApplicationStatus = \'等待审核\' and judgingTeamVerified.teamId=teams.teamId')
+            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.teamId, judgingTeamVerified.ApplicationId from teams, judgingTeamVerified where ApplicationStatus = \'等待审核\' and judgingTeamVerified.teamId=teams.teamId')
         result = []
         for i in res:
             result.append({
                 'avatar': i[0],
                 'teamname': i[1],
-                'theCreatorsOfTeam': i[2],
-                'teamDescription': i[3],
-                'teamId': i[4],
-                'ApplicationId':i[5]
+                'teamId': i[2],
+                'ApplicationId': i[3]
             })
     elif type == 'treated':
         res = sql.executeQuery(
-            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription, judgingTeamVerified.teamId, judgingTeamVerified.ApplicationId from teams, judgingTeamVerified where (ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') and judgingTeamVerified.teamId=teams.teamId')
+            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.teamId, judgingTeamVerified.ApplicationId from teams, judgingTeamVerified where (ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') and judgingTeamVerified.teamId=teams.teamId')
         result = []
         for i in res:
             result.append({
                 'avatar': i[0],
                 'teamname': i[1],
-                'theCreatorsOfTeam': i[2],
-                'teamDescription': i[3],
-                'teamId': i[4],
-                'ApplicationId':i[5]
+                'teamId': i[2],
+                'ApplicationId': i[3],
             })
     elif type == 'all':
         res = sql.executeQuery(
-            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription, judgingTeamVerified.teamId, judgingTeamVerified.ApplicationId from teams, judgingTeamVerified, judgingTeamVerified.teamDescription, judgingTeamVerified.teamId where judgingTeamVerified.teamId=teams.teamId')
+            'select teams.teamAvatar, teams.teamName, judgingTeamVerified.teamId, judgingTeamVerified.ApplicationId from teams, judgingTeamVerified where judgingTeamVerified.teamId=teams.teamId')
         result = []
         for i in res:
             result.append({
                 'avatar': i[0],
                 'teamname': i[1],
-                'theCreatorsOfTeam': i[2],
-                'teamDescription': i[3],
-                'teamId':i[4],
-                'ApplicationId':i[5]
+                'teamId': i[2],
+                'ApplicationId': i[3],
             })
     return jsonify({'status': 'success', 'data': result})
 
@@ -94,7 +88,7 @@ def judgingTeamApprove():
     if ApplicationId is None:
         return jsonify({'status': 'fail', 'message': '申请不存在'})
     res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = "' + str(uid) + '" and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = '" + str(uid) + "' and TheRoleOfUsers.PermissionName = \'RoleChecker\'")
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息

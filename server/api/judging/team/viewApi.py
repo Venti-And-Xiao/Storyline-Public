@@ -12,7 +12,6 @@ judgingTeamViewApi = Blueprint('judgingTeamViewApi', __name__, template_folder='
 def judgingTeamDetail():
     data = request.get_json()
     ApplicationId = data.get('ApplicationId')
-    print(ApplicationId)
     # 使用sessionId获取用户信息
     Cookies = request.headers.get('Cookies')
     token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
@@ -29,12 +28,11 @@ def judgingTeamDetail():
         return jsonify({'status': 'fail', 'massage': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        'select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason, judgingTeamVerified.theCreatorsOfTeam, judgingTeamVerified.teamDescription, judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, judgingTeamVerified.SocialMediaOfTheTeam, ' +
+        'select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason,  judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, judgingTeamVerified.SocialMediaOfTheTeam, ' +
         'teams.theEmailOfTeam, teams.theWechatOfTeam, teams.location, teams.thePhoneOfTeam ' +
         'from judgingTeamVerified, teams where ApplicationId = ' + ApplicationId +' and judgingTeamVerified.teamId = teams.teamId')
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '申请不存在'})
-    print(res)
     return jsonify({'status': 'success',
                     'data': {
                         'applicationId': res[0][0],
@@ -43,15 +41,13 @@ def judgingTeamDetail():
                         'teamAvatar': res[0][3],
                         'ApplicationStatus': res[0][4],
                         'rejectedReason': res[0][5],
-                        'theCreatorsOfTeam': res[0][6],
-                        'teamDescription': res[0][7],
-                        'RepresentativeWorksOfTeam': res[0][8],
-                        'theHistoryOfTheTeam': res[0][9],
-                        'SocialMediaOfTheTeam': res[0][10],
-                        'theEmailOfTeam': res[0][11],
-                        'theWechatOfTeam':res[0][12],
-                        'location':res[0][13],
-                        'thePhoneOfTeam':res[0][14]
+                        'RepresentativeWorksOfTeam': res[0][6],
+                        'theHistoryOfTheTeam': res[0][7],
+                        'SocialMediaOfTheTeam': res[0][8],
+                        'theEmailOfTeam': res[0][9],
+                        'theWechatOfTeam': res[0][10],
+                        'location': res[0][11],
+                        'thePhoneOfTeam': res[0][12]
                     }
                 })
 

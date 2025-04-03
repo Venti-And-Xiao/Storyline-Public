@@ -38,6 +38,7 @@ from server.config import db_config, db, timezone
 from server.api.team.teamRequirementsforitems.requirementsforitems import requirementsforitems
 from server.api.messageSystem.messageSystem import messageSystem
 from server.api.team.teamInvitation import teamInvitation
+from server.api.team.teamApplication import teamApplication
 
 sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
@@ -50,6 +51,7 @@ app.register_blueprint(userRoleOpApi)
 app.register_blueprint(teamList)
 app.register_blueprint(storyboardView)
 app.register_blueprint(inspiration)
+app.register_blueprint(teamApplication)
 app.register_blueprint(requirementsforitems)
 app.register_blueprint(messageSystem)
 app.register_blueprint(teamInvitation)
