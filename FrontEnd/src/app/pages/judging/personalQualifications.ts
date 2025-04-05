@@ -63,8 +63,8 @@ import { ApiService } from '../../layout/service/api.service';
                                     <div class="flex flex-row md:flex-col justify-between items-start gap-2">
                                         <div>
                                             <span
-                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.realname }}</span>
-                                            <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                                                class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ item.name }}</span>
+                                            <div class="text-lg font-medium mt-2">{{ item.realname }}</div>
                                         </div>
                                     </div>
                                     <div class="flex flex-col md:items-end gap-8">

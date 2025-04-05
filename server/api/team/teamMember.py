@@ -54,6 +54,11 @@ def team_member():
                 teamId) + " and showYouInThisTeam = 1")
         res1 = []
         for i in resultSet:
+            isVerified = 0
+            resultSet1 = sql.executeQuery(
+                "select 1 from permissionGiven where uid = " + str(i[0]))
+            if i[0] == webmaster or len(resultSet1) > 0 or i[6] == 1:
+                isVerified = 1
             if i[7] == 1:
                 phone = i[3]
             else:
@@ -69,7 +74,7 @@ def team_member():
                 'phone': phone,
                 'Wechat': Wechat,
                 'permission': i[5],
-                'isVerified': i[6]
+                'isVerified': isVerified
             })
     else:
         resultSet = sql.executeQuery(
@@ -77,6 +82,11 @@ def team_member():
                 teamId))
         res1 = []
         for i in resultSet:
+            isVerified = 0
+            resultSet1 = sql.executeQuery(
+                "select 1 from permissionGiven where uid = " + str(i[0]))
+            if i[0] == webmaster or len(resultSet1) > 0 or i[6] == 1:
+                isVerified = 1
             res1.append({
                 'uid': i[0],
                 'username': i[1],
@@ -84,7 +94,7 @@ def team_member():
                 'phone': i[3],
                 'Wechat': i[4],
                 'permission': i[5],
-                'isVerified': i[6],
+                'isVerified': isVerified,
             })
     return {'status': 'success', 'data': res1}
 

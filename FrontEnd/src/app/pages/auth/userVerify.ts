@@ -334,7 +334,7 @@ export class UserVerify implements OnInit {
     }
 
     loadApplication() {
-        fetch(ApiService.getApiUrl() + '/api/judgingUser/get', {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/MyApplication', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',

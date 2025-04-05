@@ -31,13 +31,13 @@ def judgingUserList():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录账号'})
     res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = "' + str(uid) + '" and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = \'' + str(uid) + '\' and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息
     if type == 'untreated':
         res = sql.executeQuery(
-            'select users.avatar, judgingUserVerified.realname, judgingUserVerified.name, judgingUserVerified.uid from users, judgingUserVerified where ApplicationStatus = \'等待审核\' and judgingUserVerified.uid=users.uid')
+            'select users.avatar, judgingUserVerified.realname, users.username, judgingUserVerified.uid from users, judgingUserVerified where ApplicationStatus = \'等待审核\' and judgingUserVerified.uid=users.uid')
         result = []
         for i in res:
             result.append({
@@ -48,7 +48,7 @@ def judgingUserList():
             })
     elif type == 'treated':
         res = sql.executeQuery(
-            'select users.avatar, judgingUserVerified.realname, judgingUserVerified.name, judgingUserVerified.uid from users, judgingUserVerified where (ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') and judgingUserVerified.uid=users.uid')
+            'select users.avatar, judgingUserVerified.realname, users.username, judgingUserVerified.uid from users, judgingUserVerified where (ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') and judgingUserVerified.uid=users.uid')
         result = []
         for i in res:
             result.append({
@@ -90,17 +90,19 @@ def judgingUserApprove():
     if ApplicationId is None:
         return jsonify({'status': 'fail', 'message': '申请不存在'})
     res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = "' + str(uid) + '" and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = '" + str(uid) + "' and TheRoleOfUsers.PermissionName = \'RoleChecker\'")
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        'select * from judgingUserVerified where uid = ' + ApplicationId + ' and (ApplicationStatus = \'等待审核\' or ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') ')
+        "select * from judgingUserVerified where uid = " + ApplicationId + " and (ApplicationStatus = \'等待审核\' or ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') ")
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '申请不存在'})
     # 修改申请状态
     sql.executeUpdate(
         'update judgingUserVerified set ApplicationStatus = \'通过\' where uid = ' + ApplicationId)
+    sql.executeUpdate(
+        'update users set isVerified = \'1\' where uid = ' + ApplicationId)
     return jsonify({'status': 'success', 'message': '操作成功'})
 
 
@@ -132,6 +134,8 @@ def judgingUserReject():
     # 修改申请状态
     sql.executeUpdate(
         'update judgingUserVerified set ApplicationStatus = \'不通过\', rejectedReason = \'' + str(RejectedReason) + '\' where uid = ' + ApplicationId)
+    sql.executeUpdate(
+        'update users set isVerified = \'0\' where uid = ' + ApplicationId)
     return jsonify({'status': 'success', 'message': '操作成功'})
 
 
