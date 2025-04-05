@@ -40,7 +40,6 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
         InputIcon,
         InputText,
         TableModule,
-        Tag,
         Button,
         DataView,
         NgForOf,
@@ -646,7 +645,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                                     </th>
                                     <th style="min-width: 4rem">
                                         <div class="flex justify-between items-center">
-                                            是否实名认证
+                                            资质认证
                                         </div>
                                     </th>
                                     <th style="min-width: 2rem">
@@ -683,8 +682,8 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                                             (onChange)="onVisibilityChange($event)" [(ngModel)]="(customer.showYouInThisTeam)" *ngIf="data.uid === customer.uid"></p-checkbox>
                                     </td>
                                     <td>
-                                        <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
-                                               styleClass="dark:!bg-surface-900" />
+                                        <p-checkbox [(ngModel)]="customer.isVerified" [binary]="true"
+                                               disabled />
                                     </td>
                                     <td>
                                         <div class="flex gap-2">
@@ -1359,6 +1358,7 @@ export class teamInfoDetail implements OnInit {
                     return {
                         ...member,
                         showYouInThisTeam: member.showYouInThisTeam === 1 ? true : false,
+                        isVerified: member.isVerified === 1 ? true : false,
                     };
                 });
                 this.members = members;
