@@ -1489,5 +1489,6 @@ export class Register implements AfterViewInit, OnInit {
 
     close() {
         this.displayCannotRegister = false;
+        this.displayCannotRegister1 = false;
     }
 }
