@@ -78,7 +78,7 @@ def team_member():
             })
     else:
         resultSet = sql.executeQuery(
-            "select users.uid, users.username, users.name, users.phone, users.Wechat, ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified, users.displayPhone, users.displayWechat from ThePermissionsOfTheUserInTheTeam, users where ThePermissionsOfTheUserInTheTeam.uid = users.uid and ThePermissionsOfTheUserInTheTeam.teamId = " + str(
+            "select users.uid, users.username, users.name, users.phone, users.Wechat, ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified, users.displayPhone, users.displayWechat, ThePermissionsOfTheUserInTheTeam.showYouInThisTeam from ThePermissionsOfTheUserInTheTeam, users where ThePermissionsOfTheUserInTheTeam.uid = users.uid and ThePermissionsOfTheUserInTheTeam.teamId = " + str(
                 teamId))
         res1 = []
         for i in resultSet:
@@ -95,6 +95,7 @@ def team_member():
                 'Wechat': i[4],
                 'permission': i[5],
                 'isVerified': isVerified,
+                'showYouInThisTeam': i[9]
             })
     return {'status': 'success', 'data': res1}
 

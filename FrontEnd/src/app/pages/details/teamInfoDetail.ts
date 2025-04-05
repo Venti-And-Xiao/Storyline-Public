@@ -23,6 +23,7 @@ import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
 import { User } from '../service/user.service';
 import { ApiService } from '../../layout/service/api.service';
 import { RequirementsForItems } from '../service/ItemsRequirement.service';
+import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
 
 @Component({
     selector: 'app-team-info-detail',
@@ -48,7 +49,8 @@ import { RequirementsForItems } from '../service/ItemsRequirement.service';
         Menu,
         Dialog,
         ToastModule,
-        SelectButton
+        SelectButton,
+        Checkbox
     ],
     template: `
         <p-toast />
@@ -637,6 +639,11 @@ import { RequirementsForItems } from '../service/ItemsRequirement.service';
                                             职务
                                         </div>
                                     </th>
+                                    <th style="min-width: 4rem"  *ngIf="data.isInTeam">
+                                        <div class="flex justify-between items-center">
+                                            可见性（对外）
+                                        </div>
+                                    </th>
                                     <th style="min-width: 4rem">
                                         <div class="flex justify-between items-center">
                                             是否实名认证
@@ -668,6 +675,12 @@ import { RequirementsForItems } from '../service/ItemsRequirement.service';
                                     </td>
                                     <td>
                                         {{ customer.permission }}
+                                    </td>
+                                    <td *ngIf="data.isInTeam">
+                                        <p-checkbox id="checkOption1" name="option" value="Chicago" [binary]="true"
+                                            [(ngModel)]="(customer.showYouInThisTeam)" *ngIf="data.uid !== customer.uid" disabled></p-checkbox>
+                                        <p-checkbox id="checkOption1" name="option" value="Chicago" [binary]="true"
+                                            (onChange)="onVisibilityChange($event)" [(ngModel)]="(customer.showYouInThisTeam)" *ngIf="data.uid === customer.uid"></p-checkbox>
                                     </td>
                                     <td>
                                         <p-tag [value]="customer.isVerified ? '已认证' : '未认证'"
@@ -1342,8 +1355,14 @@ export class teamInfoDetail implements OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                this.members = data.data;
-                this.originalMembers = data.data;
+                const members = data.data.map((member: any) => {
+                    return {
+                        ...member,
+                        showYouInThisTeam: member.showYouInThisTeam === 1 ? true : false,
+                    };
+                });
+                this.members = members;
+                this.originalMembers = this.members;
             }
         });
     }
@@ -1733,12 +1752,6 @@ export class teamInfoDetail implements OnInit {
                         }).catch(error => {
                             this.showErrorViaToast('失败', error);
                         });
-                    }
-                },
-                {
-                    label: '设置可见性',
-                    icon: 'pi pi-eye',
-                    command: (event: any) => {
                     }
                 },
                 {
@@ -2232,6 +2245,32 @@ export class teamInfoDetail implements OnInit {
             }
         }).catch((error) => {
             console.error('Error:', error);
+        });
+    }
+
+    onVisibilityChange($event: CheckboxChangeEvent) {
+        fetch(ApiService.getApiUrl() + '/api/team/teamMember/setshowYouInThisTeam', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cookies': document.cookie
+            },
+            body: JSON.stringify({
+                show: $event.checked,
+                teamId: this.teamId
+            })
+        }).then(response => response.json()).then(data => {
+            if (data.status === 'success') {
+                if ($event.checked) {
+                    this.showSuccessViaToast('修改成功', '您在团队中的可见性已经修改为对外可见');
+                } else {
+                    this.showSuccessViaToast('修改成功', '您在团队中的可见性已经修改为对外不可见');
+                }
+            } else {
+                this.showErrorViaToast('修改失败', data.message);
+            }
+        }).catch(error => {
+            this.showErrorViaToast('修改失败', '请检查网络连接');
         });
     }
 }
