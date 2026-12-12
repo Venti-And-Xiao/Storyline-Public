@@ -1,37 +1,9 @@
-import base64
-import hashlib
-from datetime import datetime
+from uuid import uuid4
 
-import pytz
 from flask import Blueprint, request, jsonify
 
 from server.sessions import verifyUserLogin
 from server.SQL import sql
-from server.config import timezone
-
-# Get the current time in UTC
-utc_now = datetime.now(pytz.utc)
-
-# Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone(timezone))
-
-
-def Base64(original_string):
-    encoded_bytes = base64.b64encode(original_string.encode("utf-8"))
-    encoded_string = encoded_bytes.decode("utf-8")
-    return encoded_string
-
-
-def calculate_md5(input_string):
-    # Create a md5 hash object
-    md5_hash = hashlib.md5()
-
-    # Update the hash object with the bytes of the input string
-    md5_hash.update(input_string.encode('utf-8'))
-
-    # Get the hexadecimal representation of the digest
-    return md5_hash.hexdigest()
-
 
 storyboardView = Blueprint('storyboardView', __name__, template_folder='templates')
 
@@ -258,20 +230,15 @@ def storyboard_user_create():
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select max(StoryboardId) from storyboard")
-    if len(resultSet) == 0 or resultSet[0][0] is None:
-        new_id = 1
-    else:
-        new_id = resultSet[0][0] + 1
-    sql.executeUpdate(
-        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (%s, %s, %s, "
-        "%s)",
-        (new_id, StoryboardName, StoryboardDescription, Cover)
-    )
-    sql.executeUpdate(
-        "insert into storyboard_personal (StoryboardId, uid) values (%s, %s)",
-        (new_id, uid)
-    )
+    with sql.transaction() as cursor:
+        cursor.execute(
+            "insert into storyboard (StoryboardName, StoryboardDescription, cover) values (%s, %s, %s)",
+            (StoryboardName, StoryboardDescription, Cover)
+        )
+        cursor.execute(
+            "insert into storyboard_personal (uid, StoryboardId) values (%s, %s)",
+            (uid, cursor.lastrowid)
+        )
     return jsonify({'status': 'success'})
 
 
@@ -297,20 +264,15 @@ def storyboard_team_create():
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
-    resultSet = sql.executeQuery("select max(StoryboardId) from storyboard")
-    if len(resultSet) == 0 or resultSet[0][0] is None:
-        new_id = 1
-    else:
-        new_id = resultSet[0][0] + 1
-    sql.executeUpdate(
-        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (%s, %s, %s, "
-        "%s)",
-        (new_id, StoryboardName, StoryboardDescription, Cover)
-    )
-    sql.executeUpdate(
-        "insert into storyboard_team (StoryboardId, teamId) values (%s, %s)",
-        (new_id, teamId)
-    )
+    with sql.transaction() as cursor:
+        cursor.execute(
+            "insert into storyboard (StoryboardName, StoryboardDescription, cover) values (%s, %s, %s)",
+            (StoryboardName, StoryboardDescription, Cover)
+        )
+        cursor.execute(
+            "insert into storyboard_team (teamId, StoryboardId) values (%s, %s)",
+            (teamId, cursor.lastrowid)
+        )
     return jsonify({'status': 'success'})
 
 
@@ -403,15 +365,14 @@ def storyboard_team_recover():
 @storyboardView.route('/api/storyboard/user/storyboardInfo', methods=['GET'])
 def storyboard_info():
     cookies = request.headers.get('Cookies')
-    storyboard_id = request.args.get('storyboardId')
+    storyboard_id = request.args.get('storyboardId', type=int)
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyboard_id is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
     else:
-        storyboard_id = int(storyboard_id)
-    resultSet = sql.executeQuery(
+        resultSet = sql.executeQuery(
         "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, "
         "storyboard.isInTrashBin, storyboard.isFinished, storyboard.isPublic from storyboard, storyboard_personal "
         "where storyboard.StoryboardId = storyboard_personal.StoryboardId and storyboard_personal.uid = %s and "
@@ -444,22 +405,21 @@ def storyboard_info():
 @storyboardView.route('/api/storyboard/team/storyboardInfo', methods=['GET'])
 def storyboard_team_info():
     Cookies = request.headers.get('Cookies')
-    storyboard_id = request.args.get('storyboardId')
+    storyboard_id = request.args.get('storyboardId', type=int)
     isLogin, uid = verifyUserLogin(Cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyboard_id is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    storyboard_id = int(storyboard_id)
     resultSet = sql.executeQuery(
         "select storyboard_team.teamId from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
         "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
         "storyboard_team.teamId and storyboard_team.storyboardId = %s",
         (uid, storyboard_id)
     )
-    teamId = resultSet[0][0]
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
+    teamId = resultSet[0][0]
     resultSet = sql.executeQuery(
         "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, "
         "storyboard.isInTrashBin, storyboard.isFinished, storyboard.isPublic from storyboard, storyboard_team "
@@ -489,7 +449,7 @@ def update_storyboard_info():
     storyboard_id = data.get('StoryboardId')
     StoryboardName = data.get('StoryboardName')
     StoryboardDescription = data.get('StoryboardDescription', '')
-    Cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    Cover = data.get('Cover', data.get('coverUrl'))
     isInTrashBin = data.get('isInTrashBin', False)
     isFinished = data.get('isFinished', False)
     isPublic = data.get('isPublic', False)
@@ -503,7 +463,7 @@ def update_storyboard_info():
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     sql.executeUpdate(
-        "update storyboard set StoryboardName = %s, StoryboardDescription = %s, cover = %s, isInTrashBin = %s, "
+        "update storyboard set StoryboardName = %s, StoryboardDescription = %s, cover = COALESCE(%s, cover), isInTrashBin = %s, "
         "isFinished = %s, isPublic = %s where StoryboardId = %s",
         (StoryboardName, StoryboardDescription, Cover, isInTrashBin, isFinished, isPublic, storyboard_id)
     )
@@ -517,7 +477,7 @@ def update_storyboard_info_team():
     storyboard_id = data.get('StoryboardId')
     StoryboardName = data.get('StoryboardName')
     StoryboardDescription = data.get('StoryboardDescription', '')
-    Cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    Cover = data.get('Cover', data.get('coverUrl'))
     isInTrashBin = data.get('isInTrashBin', False)
     isFinished = data.get('isFinished', False)
     isPublic = data.get('isPublic', False)
@@ -538,839 +498,182 @@ def update_storyboard_info_team():
                                '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     sql.executeUpdate(
-        "update storyboard set StoryboardName = %s, StoryboardDescription = %s, cover = %s, isInTrashBin = %s, "
+        "update storyboard set StoryboardName = %s, StoryboardDescription = %s, cover = COALESCE(%s, cover), isInTrashBin = %s, "
         "isFinished = %s, isPublic = %s where StoryboardId = %s",
         (StoryboardName, StoryboardDescription, Cover, isInTrashBin, isFinished, isPublic, storyboard_id)
     )
     return jsonify({'status': 'success'})
 
 
-@storyboardView.route('/api/storyboard/user/insertStoryboardNode', methods=['POST'])
-def insert_storyboard_node():
+_NODE_FIELDS = ('StoryboardNodeId', 'ShotNumber', 'CameraMotion', 'Shots', 'LengthOfTime', 'Music',
+                'DescriptionOfTheShots', 'HumanAudio', 'VideoUrl', 'precursor', 'successor')
+
+
+def _node_error(message):
+    return jsonify({'status': 'failed', 'message': message})
+
+
+def _check_node_access(storyboard_id, scope, write=False):
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return _node_error('未登录')
+    if not storyboard_id:
+        return _node_error('未指定分镜表')
+    if scope == 'user':
+        if not sql.executeQuery("select 1 from storyboard_personal where StoryboardId = %s and uid = %s",
+                                (storyboard_id, uid)):
+            return _node_error('您不是此分镜表的所有者')
+    else:
+        permissions = sql.executeQuery(
+            "select p.PermissionName from storyboard_team s join ThePermissionsOfTheUserInTheTeam p "
+            "on p.teamId = s.teamId where s.StoryboardId = %s and p.uid = %s",
+            (storyboard_id, uid)
+        )
+        if not permissions:
+            return _node_error('您不是剧组的成员')
+        if write and permissions[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任',
+                                               '电影制片人', '剧组管理员']:
+            return _node_error('您没有权限')
+
+
+def _ordered_nodes(cursor, storyboard_id):
+    cursor.execute(
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
+        (storyboard_id,)
+    )
+    # A duplicate ID or a broken chain must not cause an infinite traversal or a partial edit.
+    rows = cursor.fetchall()
+    nodes = {row[0]: dict(zip(_NODE_FIELDS, row)) for row in rows}
+    heads = [row[0] for row in rows if row[-2] == '-1']
+    if not rows:
+        return []
+    if len(heads) != 1 or len(nodes) != len(rows):
+        return None
+    current = heads[0]
+    previous = '-1'
+    ordered = []
+    while current != '-1':
+        node = nodes.pop(current, None)
+        if not node or node['precursor'] != previous:
+            return None
+        ordered.append(node)
+        previous, current = current, node['successor']
+    return ordered if not nodes else None
+
+
+@storyboardView.get('/api/storyboard/<any(user,team):scope>/getStoryboardNodes')
+def get_storyboard_node(scope):
+    storyboard_id = request.args.get('storyboardId', type=int)
+    error = _check_node_access(storyboard_id, scope)
+    if error:
+        return error
+    with sql.transaction() as cursor:
+        nodes = _ordered_nodes(cursor, storyboard_id)
+    if nodes is None:
+        return _node_error('分镜顺序异常，请检查分镜数据')
+    return jsonify({'status': 'success', 'data': nodes})
+
+
+@storyboardView.get('/api/storyboard/<any(user,team):scope>/getStoryboardNodeInfo')
+def get_storyboard_node_info(scope):
+    storyboard_id = request.args.get('storyboardId', type=int)
+    error = _check_node_access(storyboard_id, scope)
+    if error:
+        return error
+    rows = sql.executeQuery(
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s "
+        "and StoryboardNodeId = %s",
+        (storyboard_id, request.args.get('storyboardNodeId'))
+    )
+    if not rows:
+        return _node_error('分镜结点不存在')
+    return jsonify({'status': 'success', 'data': dict(zip(_NODE_FIELDS, rows[0]))})
+
+
+@storyboardView.post('/api/storyboard/<any(user,team):scope>/insertStoryboardNode', defaults={'action': 'insert'})
+@storyboardView.post('/api/storyboard/<any(user,team):scope>/deleteStoryboardNode', defaults={'action': 'delete'})
+@storyboardView.post('/api/storyboard/<any(user,team):scope>/moveStoryboardNode', defaults={'action': 'move'})
+@storyboardView.post('/api/storyboard/<any(user,team):scope>/updateStoryboardNodeContent', defaults={'action': 'edit'})
+def change_storyboard_node(scope, action):
     data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
     try:
-        ShotNumber = data.get('ShotNumber')  # 镜头号（非空）
-    except Exception as e:
-        return jsonify({'status': 'failed', 'message': '镜头号格式错误'})
-    CameraMotion = data.get('CameraMotion')  # 镜头运动（非空）
-    Shots = data.get('Shots')  # 镜头景别（非空）
-    LengthOfTime = data.get('LengthOfTime')  # 镜头时长（非空）
-    Music = data.get('Music', '')
-    DescriptionOfTheShots = data.get('DescriptionOfTheShots', '')
-    HumanAudio = data.get('HumanAudio', '')
-    VideoUrl = data.get('VideoUrl', '')
-    precursor = data.get('precursor')
+        storyboard_id = int(str(data.get('StoryboardId')))
+    except (ValueError, TypeError):
+        return _node_error('分镜表编号格式错误')
+    error = _check_node_access(storyboard_id, scope, write=True)
+    if error:
+        return error
 
-    if storyboard_id is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
+    node_id = data.get('StoryboardNodeId')
+    precursor = str(data.get('precursor', ''))
+    if action in ('insert', 'edit'):
+        try:
+            number = int(str(data.get('ShotNumber')))
+            if not -(2 ** 63) <= number < 2 ** 63:
+                raise ValueError
+        except ValueError:
+            return _node_error('镜头号格式错误')
+        if any(data.get(key) in (None, '') for key in ('CameraMotion', 'Shots', 'LengthOfTime')):
+            return _node_error('镜头运动、景别和时长不可为空')
+        content = (number,) + tuple(data.get(key, '') for key in _NODE_FIELDS[2:-2])
 
-    if ShotNumber is None:
-        return jsonify({'status': 'failed', 'message': '镜头号不可为空'})
-    if CameraMotion is None:
-        return jsonify({'status': 'failed', 'message': '镜头运动不可为空'})
-    if Shots is None:
-        return jsonify({'status': 'failed', 'message': '镜头景别不可为空'})
-    if LengthOfTime is None:
-        return jsonify({'status': 'failed', 'message': '镜头时长不可为空'})
-    if precursor is None:
-        return jsonify({'status': 'failed', 'message': '未指定后继节点'})
+    with sql.transaction() as cursor:
+        # Serialize edits even when the board has no nodes yet.
+        cursor.execute("select StoryboardId from storyboard where StoryboardId = %s FOR UPDATE", (storyboard_id,))
+        if not cursor.fetchone():
+            return _node_error('该分镜表不存在')
+        nodes = _ordered_nodes(cursor, storyboard_id)
+        if nodes is None:
+            return _node_error('分镜顺序异常，请检查分镜数据')
+        ids = [node['StoryboardNodeId'] for node in nodes]
+        if action != 'insert' and node_id not in ids:
+            return _node_error('分镜结点不存在')
+        if action == 'edit':
+            cursor.execute(
+                "update storyboardNodes set ShotNumber = %s, CameraMotion = %s, Shots = %s, LengthOfTime = %s, "
+                "Music = %s, DescriptionOfTheShots = %s, HumanAudio = %s, VideoUrl = %s "
+                "where StoryboardId = %s and StoryboardNodeId = %s",
+                content + (storyboard_id, node_id)
+            )
+            return jsonify({'status': 'success'})
 
-    StoryboardNodeId = calculate_md5(
-        Base64(str(storyboard_id)) + Base64(str(ShotNumber)) + Base64(str(CameraMotion)) + Base64(str(Shots)) + Base64(
-            str(LengthOfTime)) + Base64(str(Music)) + Base64(str(DescriptionOfTheShots)) + Base64(
-            str(HumanAudio)) + Base64(str(VideoUrl)) + Base64(str(precursor)))
+        if action in ('move', 'delete'):
+            ids.remove(node_id)
+        if action in ('insert', 'move'):
+            if precursor != '-1' and precursor not in ids:
+                return _node_error('前驱结点不存在')
+            if action == 'insert':
+                node_id = uuid4().hex
+            ids.insert(0 if precursor == '-1' else ids.index(precursor) + 1, node_id)
+        else:
+            cursor.execute("delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                           (storyboard_id, node_id))
 
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-
-    resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
-        (storyboard_id, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-
-    if precursor == '-1':
-        # 标明这个结点因当插在最前面，但是这分为两种情况：
-        # 1. 这个剧本还没有任何结点
-        # 2. 这个剧本已经有了结点
-        resultSet = sql.executeQuery(
-            "select StoryboardNodeId from storyboardNodes where StoryboardId = %s and precursor = '-1'",
-            (storyboard_id,)
-        )
-        if len(resultSet) == 0:
-            # 这个剧本还没有任何结点
-            sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
-                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
-                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', '-1')",
-                (
-                    storyboard_id,
-                    StoryboardNodeId,
-                    ShotNumber,
-                    CameraMotion,
-                    Shots,
-                    LengthOfTime,
-                    Music,
-                    DescriptionOfTheShots,
-                    HumanAudio,
-                    VideoUrl,
+        # Only write changed links. Moving never deletes or recreates the original shot.
+        old_links = {node['StoryboardNodeId']: (node['precursor'], node['successor']) for node in nodes}
+        for index, current in enumerate(ids):
+            before = ids[index - 1] if index else '-1'
+            after = ids[index + 1] if index + 1 < len(ids) else '-1'
+            if current not in old_links:
+                cursor.execute(
+                    "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
+                    "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) "
+                    "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    (storyboard_id, current) + content + (before, after)
                 )
-            )
-        else:
-            # 这个剧本已经有了结点
-            old_first_node_id = resultSet[0][0]
-            sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
-                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
-                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', %s)",
-                (
-                    storyboard_id,
-                    StoryboardNodeId,
-                    ShotNumber,
-                    CameraMotion,
-                    Shots,
-                    LengthOfTime,
-                    Music,
-                    DescriptionOfTheShots,
-                    HumanAudio,
-                    VideoUrl,
-                    old_first_node_id,
+            elif old_links[current] != (before, after):
+                cursor.execute(
+                    "update storyboardNodes set precursor = %s, successor = %s "
+                    "where StoryboardId = %s and StoryboardNodeId = %s",
+                    (before, after, storyboard_id, current)
                 )
-            )
-            sql.executeUpdate(
-                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-                (StoryboardNodeId, storyboard_id, old_first_node_id)
-            )
-    else:
-        # 标明这个结点不是第一个结点
-        resultSet = sql.executeQuery(
-            "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, precursor)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
-        # 找到前驱结点的后继结点
-        resultSet = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, precursor)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
-        old_successor_node_id = resultSet[0][0]
-        sql.executeUpdate(
-            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
-            "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (%s, "
-            "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-            (
-                storyboard_id,
-                StoryboardNodeId,
-                ShotNumber,
-                CameraMotion,
-                Shots,
-                LengthOfTime,
-                Music,
-                DescriptionOfTheShots,
-                HumanAudio,
-                VideoUrl,
-                precursor,
-                old_successor_node_id,
-            )
-        )
-        sql.executeUpdate(
-            "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-            (StoryboardNodeId, storyboard_id, precursor)
-        )
-        sql.executeUpdate(
-            "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-            (StoryboardNodeId, storyboard_id, old_successor_node_id)
-        )
-    resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
-        (storyboard_id,)
-    )
-    res = []
-    for i in resultSet:
-        res.append({
-            'StoryboardNodeId': i[0],
-            'ShotNumber': i[1],
-            'CameraMotion': i[2],
-            'Shots': i[3],
-            'LengthOfTime': i[4],
-            'Music': i[5],
-            'DescriptionOfTheShots': i[6],
-            'HumanAudio': i[7],
-            'VideoUrl': i[8],
-            'precursor': i[9],
-            'successor': i[10]
-        })
-    return jsonify({'status': 'success', 'data': res})
+        updated = _ordered_nodes(cursor, storyboard_id)
+        if updated is None:
+            raise RuntimeError('分镜顺序更新失败')
+    return jsonify({'status': 'success', 'data': updated})
 
-
-@storyboardView.route('/api/storyboard/team/insertStoryboardNode', methods=['POST'])
-def insert_storyboard_node_team():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
-    ShotNumber = data.get('ShotNumber')  # 镜头号（非空）
-    CameraMotion = data.get('CameraMotion')  # 镜头运动（非空）
-    Shots = data.get('Shots')  # 镜头景别（非空）
-    LengthOfTime = data.get('LengthOfTime')  # 镜头时长（非空）
-    Music = data.get('Music', '')
-    DescriptionOfTheShots = data.get('DescriptionOfTheShots', '')
-    HumanAudio = data.get('HumanAudio', '')
-    VideoUrl = data.get('VideoUrl', '')
-    precursor = data.get('precursor')
-
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    if storyboard_id is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
-        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
-        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
-        (uid, storyboard_id)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
-
-    elif resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                                 '剧组管理员']:
-        return jsonify({'status': 'failed', 'message': '您没有权限'})
-    if ShotNumber is None:
-        return jsonify({'status': 'failed', 'message': '镜头号不可为空'})
-    if CameraMotion is None:
-        return jsonify({'status': 'failed', 'message': '镜头运动不可为空'})
-    if Shots is None:
-        return jsonify({'status': 'failed', 'message': '镜头景别不可为空'})
-    if LengthOfTime is None:
-        return jsonify({'status': 'failed', 'message': '镜头时长不可为空'})
-    if precursor is None:
-        return jsonify({'status': 'failed', 'message': '分镜结点不可指定前驱结点'})
-    StoryboardNodeId = calculate_md5(
-        Base64(str(storyboard_id)) + Base64(str(ShotNumber)) + Base64(str(CameraMotion)) + Base64(str(Shots)) + Base64(
-            str(LengthOfTime)) + Base64(str(Music)) + Base64(str(DescriptionOfTheShots)) + Base64(
-            str(HumanAudio)) + Base64(str(VideoUrl)) + Base64(str(precursor)))
-    if precursor is None:
-        return jsonify({'status': 'failed', 'message': '未指定后继节点'})
-
-    if precursor == '-1':
-        # 标明这个结点因当插在最前面，但是这分为两种情况：
-        # 1. 这个剧本还没有任何结点
-        # 2. 这个剧本已经有了结点
-        resultSet = sql.executeQuery(
-            "select StoryboardNodeId from storyboardNodes where StoryboardId = %s and precursor = '-1'",
-            (storyboard_id,)
-        )
-        if len(resultSet) == 0:
-            # 这个剧本还没有任何结点
-            sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
-                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
-                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', '-1')",
-                (
-                    storyboard_id,
-                    StoryboardNodeId,
-                    ShotNumber,
-                    CameraMotion,
-                    Shots,
-                    LengthOfTime,
-                    Music,
-                    DescriptionOfTheShots,
-                    HumanAudio,
-                    VideoUrl,
-                )
-            )
-        else:
-            # 这个剧本已经有了结点
-            old_first_node_id = resultSet[0][0]
-            sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
-                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
-                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', %s)",
-                (
-                    storyboard_id,
-                    StoryboardNodeId,
-                    ShotNumber,
-                    CameraMotion,
-                    Shots,
-                    LengthOfTime,
-                    Music,
-                    DescriptionOfTheShots,
-                    HumanAudio,
-                    VideoUrl,
-                    old_first_node_id,
-                )
-            )
-            sql.executeUpdate(
-                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-                (StoryboardNodeId, storyboard_id, old_first_node_id)
-            )
-    else:
-        # 标明这个结点不是第一个结点
-        resultSet = sql.executeQuery(
-            "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, precursor)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
-        # 找到前驱结点的后继结点
-        resultSet = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, precursor)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
-        old_successor_node_id = resultSet[0][0]
-        sql.executeUpdate(
-            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
-            "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (%s, "
-            "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-            (
-                storyboard_id,
-                StoryboardNodeId,
-                ShotNumber,
-                CameraMotion,
-                Shots,
-                LengthOfTime,
-                Music,
-                DescriptionOfTheShots,
-                HumanAudio,
-                VideoUrl,
-                precursor,
-                old_successor_node_id,
-            )
-        )
-        sql.executeUpdate(
-            "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-            (StoryboardNodeId, storyboard_id, precursor)
-        )
-        sql.executeUpdate(
-            "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-            (StoryboardNodeId, storyboard_id, old_successor_node_id)
-        )
-    resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
-        (storyboard_id,)
-    )
-    res = []
-    for i in resultSet:
-        res.append({
-            'StoryboardNodeId': i[0],
-            'ShotNumber': i[1],
-            'CameraMotion': i[2],
-            'Shots': i[3],
-            'LengthOfTime': i[4],
-            'Music': i[5],
-            'DescriptionOfTheShots': i[6],
-            'HumanAudio': i[7],
-            'VideoUrl': i[8],
-            'precursor': i[9],
-            'successor': i[10]
-        })
-    return jsonify({'status': 'success', 'data': res})
-
-
-@storyboardView.route('/api/storyboard/user/getStoryboardNodes', methods=['GET'])
-def get_storyboard_node():
-    cookies = request.headers.get('Cookies')
-    storyboard_id = request.args.get('storyboardId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
-        (storyboard_id, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
-        (storyboard_id,)
-    )
-    res = []
-    for i in resultSet:
-        res.append({
-            'StoryboardNodeId': i[0],
-            'ShotNumber': i[1],
-            'CameraMotion': i[2],
-            'Shots': i[3],
-            'LengthOfTime': i[4],
-            'Music': i[5],
-            'DescriptionOfTheShots': i[6],
-            'HumanAudio': i[7],
-            'VideoUrl': i[8],
-            'precursor': i[9],
-            'successor': i[10]
-        })
-    return jsonify({'status': 'success', 'data': res})
-
-
-@storyboardView.route('/api/storyboard/team/getStoryboardNodes', methods=['GET'])
-def get_storyboard_node_team():
-    cookies = request.headers.get('Cookies')
-    storyboard_id = request.args.get('storyboardId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select storyboard_team.teamId from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
-        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
-        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
-        (uid, storyboard_id)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
-    resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
-        (storyboard_id,)
-    )
-    res = []
-    for i in resultSet:
-        res.append({
-            'StoryboardNodeId': i[0],
-            'ShotNumber': i[1],
-            'CameraMotion': i[2],
-            'Shots': i[3],
-            'LengthOfTime': i[4],
-            'Music': i[5],
-            'DescriptionOfTheShots': i[6],
-            'HumanAudio': i[7],
-            'VideoUrl': i[8],
-            'precursor': i[9],
-            'successor': i[10]
-        })
-    return jsonify({'status': 'success', 'data': res})
-
-
-@storyboardView.route('/api/storyboard/user/deleteStoryboardNode', methods=['POST'])
-def delete_storyboard_node():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyboard_id = int(data.get('StoryboardId'))  # 分镜ID（非空）
-    if storyboard_id is None:
-        return jsonify({'status': 'failed', 'message': '未指定分镜表'})
-    storyboard_node_id = data.get('StoryboardNodeId')  # 分镜结点ID（非空）
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
-        (storyboard_id, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    # 先看看这个节点是不是第一个节点
-    resultSet = sql.executeQuery(
-        "select precursor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-        (storyboard_id, storyboard_node_id)
-    )
-    if resultSet[0][0] == '-1':
-        # 这个节点是第一个节点
-        # 找到这个节点的后继节点
-        resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, storyboard_node_id)
-        )
-        if resultSet1[0][0] == '-1':
-            # 这个节点是分镜结点中唯一的一个节点
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-        else:
-            # 这个节点不是唯一的一个节点
-            successor_node_id = resultSet1[0][0]
-            sql.executeUpdate(
-                "update storyboardNodes set precursor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, successor_node_id)
-            )
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-    else:
-        # 这个节点是不是最后一个节点
-        resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, storyboard_node_id)
-        )
-        if resultSet1[0][0] == '-1':
-            # 这个节点是最后一个节点
-            precursor_node_id = resultSet[0][0]
-            sql.executeUpdate(
-                "update storyboardNodes set successor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, precursor_node_id)
-            )
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-        else:
-            # 这个节点是中间节点
-            precursor_node_id = resultSet[0][0]
-            successor_node_id = resultSet1[0][0]
-            sql.executeUpdate(
-                "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-                (successor_node_id, storyboard_id, precursor_node_id)
-            )
-            sql.executeUpdate(
-                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-                (precursor_node_id, storyboard_id, successor_node_id)
-            )
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-    resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
-        (storyboard_id,)
-    )
-    res = []
-    for i in resultSet:
-        res.append({
-            'StoryboardNodeId': i[0],
-            'ShotNumber': i[1],
-            'CameraMotion': i[2],
-            'Shots': i[3],
-            'LengthOfTime': i[4],
-            'Music': i[5],
-            'DescriptionOfTheShots': i[6],
-            'HumanAudio': i[7],
-            'VideoUrl': i[8],
-            'precursor': i[9],
-            'successor': i[10]
-        })
-    return jsonify({'status': 'success', 'data': res})
-
-
-@storyboardView.route('/api/storyboard/team/deleteStoryboardNode', methods=['POST'])
-def delete_storyboard_node_team():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyboard_id = int(data.get('StoryboardId'))
-
-    if storyboard_id is None:
-        return jsonify({'status': 'failed', 'message': '未指定分镜表'})
-
-    storyboard_node_id = data.get('StoryboardNodeId')  # 分镜结点ID（非空）
-
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
-        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
-        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
-        (uid, storyboard_id)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
-    elif resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                                 '剧组管理员']:
-        return jsonify({'status': 'failed', 'message': '您没有权限'})
-
-    # 先看看这个节点是不是第一个节点
-    resultSet = sql.executeQuery(
-        "select precursor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-        (storyboard_id, storyboard_node_id)
-    )
-    if resultSet[0][0] == '-1':
-        # 这个节点是第一个节点
-        # 找到这个节点的后继节点
-        resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, storyboard_node_id)
-        )
-        if resultSet1[0][0] == '-1':
-            # 这个节点是分镜结点中唯一的一个节点
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-        else:
-            # 这个节点不是唯一的一个节点
-            successor_node_id = resultSet1[0][0]
-            sql.executeUpdate(
-                "update storyboardNodes set precursor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, successor_node_id)
-            )
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-    else:
-        # 这个节点是不是最后一个节点
-        resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-            (storyboard_id, storyboard_node_id)
-        )
-        if resultSet1[0][0] == '-1':
-            # 这个节点是最后一个节点
-            precursor_node_id = resultSet[0][0]
-            sql.executeUpdate(
-                "update storyboardNodes set successor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, precursor_node_id)
-            )
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-        else:
-            # 这个节点是中间节点
-            precursor_node_id = resultSet[0][0]
-            successor_node_id = resultSet1[0][0]
-            sql.executeUpdate(
-                "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-                (successor_node_id, storyboard_id, precursor_node_id)
-            )
-            sql.executeUpdate(
-                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
-                (precursor_node_id, storyboard_id, successor_node_id)
-            )
-            sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-                (storyboard_id, storyboard_node_id)
-            )
-    resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
-        (storyboard_id,)
-    )
-    res = []
-    for i in resultSet:
-        res.append({
-            'StoryboardNodeId': i[0],
-            'ShotNumber': i[1],
-            'CameraMotion': i[2],
-            'Shots': i[3],
-            'LengthOfTime': i[4],
-            'Music': i[5],
-            'DescriptionOfTheShots': i[6],
-            'HumanAudio': i[7],
-            'VideoUrl': i[8],
-            'precursor': i[9],
-            'successor': i[10]
-        })
-    return jsonify({'status': 'success', 'data': res})
-
-
-@storyboardView.route('/api/storyboard/user/getStoryboardNodeInfo', methods=['GET'])
-def get_storyboard_node_info():
-    cookies = request.headers.get('Cookies')
-    storyboard_id = request.args.get('storyboardId')
-    storyboard_node_id = request.args.get('storyboardNodeId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
-        (storyboard_id, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s and "
-        "StoryboardNodeId = %s",
-        (storyboard_id, storyboard_node_id)
-    )
-    resultSet = resultSet[0]
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
-    res = {
-        'StoryboardNodeId': resultSet[0],
-        'ShotNumber': resultSet[1],
-        'CameraMotion': resultSet[2],
-        'Shots': resultSet[3],
-        'LengthOfTime': resultSet[4],
-        'Music': resultSet[5],
-        'DescriptionOfTheShots': resultSet[6],
-        'HumanAudio': resultSet[7],
-        'VideoUrl': resultSet[8],
-        'precursor': resultSet[9],
-        'successor': resultSet[10]
-    }
-    return jsonify({'status': 'success', 'data': res})
-
-
-@storyboardView.route('/api/storyboard/team/getStoryboardNodeInfo', methods=['GET'])
-def get_storyboard_node_info_team():
-    cookies = request.headers.get('Cookies')
-    storyboard_id = request.args.get('storyboardId')
-    storyboard_node_id = request.args.get('storyboardNodeId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select 1 from storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard_team.storyboardId = %s "
-        "and storyboard_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and "
-        "ThePermissionsOfTheUserInTheTeam.uid = %s",
-        (storyboard_id, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的成员'})
-    resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
-        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s and "
-        "StoryboardNodeId = %s",
-        (storyboard_id, storyboard_node_id)
-    )
-    resultSet = resultSet[0]
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
-    res = {
-        'StoryboardNodeId': resultSet[0],
-        'ShotNumber': resultSet[1],
-        'CameraMotion': resultSet[2],
-        'Shots': resultSet[3],
-        'LengthOfTime': resultSet[4],
-        'Music': resultSet[5],
-        'DescriptionOfTheShots': resultSet[6],
-        'HumanAudio': resultSet[7],
-        'VideoUrl': resultSet[8],
-        'precursor': resultSet[9],
-        'successor': resultSet[10]
-    }
-    return jsonify({'status': 'success', 'data': res})
-
-
-@storyboardView.route('/api/storyboard/user/updateStoryboardNodeContent', methods=['POST'])
-def update_storyboard_node_content():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyboard_id = int(data.get('StoryboardId'))  # 剧本ID（非空）
-    storyboard_node_id = data.get('StoryboardNodeId')
-    ShotNumber = data.get('ShotNumber')
-    CameraMotion = data.get('CameraMotion')
-    Shots = data.get('Shots')
-    LengthOfTime = data.get('LengthOfTime')
-    Music = data.get('Music', '')
-    DescriptionOfTheShots = data.get('DescriptionOfTheShots', '')
-    HumanAudio = data.get('HumanAudio', '')
-    VideoUrl = data.get('VideoUrl', '')
-
-    if storyboard_id is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    if ShotNumber is None:
-        return jsonify({'status': 'failed', 'message': '镜头号不可为空'})
-    if CameraMotion is None:
-        return jsonify({'status': 'failed', 'message': '镜头运动不可为空'})
-    if Shots is None:
-        return jsonify({'status': 'failed', 'message': '镜头景别不可为空'})
-    if LengthOfTime is None:
-        return jsonify({'status': 'failed', 'message': '镜头时长不可为空'})
-
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
-        (storyboard_id, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    resultSet = sql.executeQuery(
-        "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-        (storyboard_id, storyboard_node_id)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
-    sql.executeUpdate(
-        "update storyboardNodes set ShotNumber = %s, CameraMotion = %s, Shots = %s, LengthOfTime = %s, Music = "
-        "%s, DescriptionOfTheShots = %s, HumanAudio = %s, VideoUrl = %s where StoryboardId = %s and "
-        "StoryboardNodeId = %s",
-        (
-            ShotNumber,
-            CameraMotion,
-            Shots,
-            LengthOfTime,
-            Music,
-            DescriptionOfTheShots,
-            HumanAudio,
-            VideoUrl,
-            storyboard_id,
-            storyboard_node_id,
-        )
-    )
-    return jsonify({'status': 'success'})
-
-
-@storyboardView.route('/api/storyboard/team/updateStoryboardNodeContent', methods=['POST'])
-def update_storyboard_node_content_team():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyboard_id = int(data.get('StoryboardId'))
-    storyboard_node_id = data.get('StoryboardNodeId')
-    ShotNumber = data.get('ShotNumber')
-    CameraMotion = data.get('CameraMotion')
-    Shots = data.get('Shots')
-    LengthOfTime = data.get('LengthOfTime')
-    Music = data.get('Music', '')
-    DescriptionOfTheShots = data.get('DescriptionOfTheShots', '')
-    HumanAudio = data.get('HumanAudio', '')
-    VideoUrl = data.get('VideoUrl', '')
-
-    if storyboard_id is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    if ShotNumber is None:
-        return jsonify({'status': 'failed', 'message': '镜头号不可为空'})
-    if CameraMotion is None:
-        return jsonify({'status': 'failed', 'message': '镜头运动不可为空'})
-    if Shots is None:
-        return jsonify({'status': 'failed', 'message': '镜头景别不可为空'})
-    if LengthOfTime is None:
-        return jsonify({'status': 'failed', 'message': '镜头时长不可为空'})
-
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
-        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
-        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
-        (uid, storyboard_id)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
-    elif resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                                 '剧组管理员']:
-        return jsonify({'status': 'failed', 'message': '您没有权限'})
-    resultSet = sql.executeQuery(
-        "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
-        (storyboard_id, storyboard_node_id)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
-    sql.executeUpdate(
-        "update storyboardNodes set ShotNumber = %s, CameraMotion = %s, Shots = %s, LengthOfTime = %s, Music = "
-        "%s, DescriptionOfTheShots = %s, HumanAudio = %s, VideoUrl = %s where StoryboardId = %s and "
-        "StoryboardNodeId = %s",
-        (
-            ShotNumber,
-            CameraMotion,
-            Shots,
-            LengthOfTime,
-            Music,
-            DescriptionOfTheShots,
-            HumanAudio,
-            VideoUrl,
-            storyboard_id,
-            storyboard_node_id,
-        )
-    )
-    return jsonify({'status': 'success'})
 
 @storyboardView.route('/api/storyboard/search', methods=['POST'])
 def search_script():
@@ -1378,13 +681,12 @@ def search_script():
     islogin, uid = verifyUserLogin(cookies)
     if not islogin:
         return {'status': 'failed', 'message': '未登录'}
-    data = request.json
     data = request.get_json()
     keyword = data.get('keyword')
     resultSet = sql.executeQuery(
         "select distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, "
         "storyboard.StoryboardId from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam where "
-        "storyboard.StoryboardName LIKE %s and (storyboard.StoryboardId=storyboard_team.StoryboardId and "
+        "storyboard.isInTrashBin = 0 and storyboard.StoryboardName LIKE %s and (storyboard.StoryboardId=storyboard_team.StoryboardId and "
         "ThePermissionsOfTheUserInTheTeam.teamId=storyboard_team.teamId and "
         "ThePermissionsOfTheUserInTheTeam.uid=%s)",
         (f"%{keyword}%", uid)
@@ -1400,7 +702,7 @@ def search_script():
         })
     resultSet = sql.executeQuery(
         "select distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, "
-        "storyboard.StoryboardId from storyboard, storyboard_personal where storyboard.StoryboardName LIKE %s and "
+        "storyboard.StoryboardId from storyboard, storyboard_personal where storyboard.isInTrashBin = 0 and storyboard.StoryboardName LIKE %s and "
         "(storyboard.StoryboardId=storyboard_personal.StoryboardId and storyboard_personal.uid=%s)",
         (f"%{keyword}%", uid)
     )
@@ -1410,6 +712,6 @@ def search_script():
             'cover': i[1],
             'Description': i[2],
             'StoryboardId': i[3],
-            'type': 'person'
+            'type': 'personal'
         })
     return jsonify({'status': 'success', 'result': result})

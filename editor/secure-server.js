@@ -3,34 +3,34 @@
 const WebSocket = require('ws')
 const https = require('https')
 const fs = require('fs')
-const number = require('lib0/number')
-const wss = new WebSocket.Server({ noServer: true })
 const setupWSConnection = require('./utils.cjs').setupWSConnection
 
+const { canJoin } = require('./access.cjs')
+const secret = process.env.STORYLINE_EDITOR_SECRET
+if (!secret || Buffer.byteLength(secret) < 32) {
+  throw new Error('Configure the same STORYLINE_EDITOR_SECRET (32 bytes or longer) in the API and editor')
+}
+
 const host = process.env.HOST || '0.0.0.0'
-const port = number.parseInt(process.env.PORT || '9000')
+const port = Number(process.env.PORT || '9000')
 
 // 加载SSL证书和私钥
 const server = https.createServer({
-  cert: fs.readFileSync('/ssl/cert.pem'),
-  key: fs.readFileSync('/ssl/cert.key')
+  cert: fs.readFileSync(process.env.STORYLINE_EDITOR_CERT || '/ssl/cert.pem'),
+  key: fs.readFileSync(process.env.STORYLINE_EDITOR_KEY || '/ssl/cert.key')
 }, (_request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/plain' })
   response.end('okay')
 })
 
+const wss = new WebSocket.Server({
+  server,
+  verifyClient ({ req }, done) {
+    done(canJoin(req, secret), 403)
+  }
+})
 wss.on('connection', setupWSConnection)
 
-server.on('upgrade', (request, socket, head) => {
-  // You may check auth of request here..
-  // Call `wss.HandleUpgrade` *after* you checked whether the client has access
-  // (e.g. by checking cookies, or url parameters).
-  // See https://github.com/websockets/ws#client-authentication
-  wss.handleUpgrade(request, socket, head, /** @param {any} ws */ ws => {
-    wss.emit('connection', ws, request)
-  })
-})
-
 server.listen(port, host, () => {
-  console.log(`running at 'https://${host}' on port ${port}`)
+  console.log(`running at 'https://${host}' on port ${server.address().port}`)
 })

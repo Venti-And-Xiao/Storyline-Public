@@ -209,7 +209,7 @@ export class ViewScript implements OnInit {
                     'Cookies': document.cookie
                 },
                 body: JSON.stringify({
-                    scriptId: this.ScriptId
+                    ScriptId: this.ScriptId
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
@@ -252,54 +252,7 @@ export class ViewScript implements OnInit {
     }
 
     goBack() {
-        this.saveScript();
         window.location.href = this.reference;
-    }
-
-    saveScript(isShowToast: boolean = true) {
-        if (this.ScriptType === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptContent', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify({
-                    scriptId: this.ScriptId,
-                    Content: this.Script.ScriptContent
-                })
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    if (isShowToast) {
-                        this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
-                    }
-                } else {
-                    this.showErrorViaToast('保存失败', '剧本内容保存失败');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('保存失败', '剧本内容保存失败');
-            });
-        } else if (this.ScriptType === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptContent', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify({
-                    scriptId: this.ScriptId,
-                    Content: this.Script.ScriptContent
-                })
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
-                } else {
-                    this.showErrorViaToast('保存失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('保存失败', '剧本内容保存失败');
-            });
-        }
     }
 
     loadScript() {
@@ -312,7 +265,7 @@ export class ViewScript implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.editor.root.innerHTML = data.data;
+                    this.editor.setContents(this.editor.clipboard.convert({ html: data.data ?? '' }), 'silent');
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
@@ -328,7 +281,7 @@ export class ViewScript implements OnInit {
                 }
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
-                    this.editor.root.innerHTML = data.data;
+                    this.editor.setContents(this.editor.clipboard.convert({ html: data.data ?? '' }), 'silent');
                 } else {
                     this.showErrorViaToast('加载失败', data.message);
                 }
@@ -339,7 +292,6 @@ export class ViewScript implements OnInit {
     }
 
     gotoUserPanel() {
-        this.saveScript();
         window.location.href = '/dashboard';
     }
 

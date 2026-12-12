@@ -90,12 +90,12 @@ import { ApiService } from '../../../layout/service/api.service';
                     <input pInputText type="text" [(ngModel)]="storyline.coverUrl" placeholder="封面图片url"
                            style="width: 32rem;">
                     <span>是否完成</span>
-                    <p-select [(ngModel)]="tempIsStorylineFinished" [options]="finishedOptions"
+                    <p-select [(ngModel)]="storyline.isStorylineFinished" [options]="statusOptions" optionValue="value"
                               optionLabel="status"
                               placeholder="{{ storyline.isStorylineFinished? '是': '否' }}"
                               [style]="{width: '32rem'}" />
                     <span>是否公开</span>
-                    <p-select [(ngModel)]="tempIsStorylinePublic" [options]="publicOptions"
+                    <p-select [(ngModel)]="storyline.isStorylinePublic" [options]="statusOptions" optionValue="value"
                               optionLabel="status"
                               placeholder="{{ storyline.isStorylinePublic? '是': '否' }}" [style]="{width: '32rem'}" />
                     <div class="flex gap-4">
@@ -136,10 +136,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
     storylineName: string;
     showDeleteWindow: boolean = false;
     showHelpWindow: boolean = false;
-    tempIsStorylinePublic: { status: string; value: number; } = { status: '', value: 0 };
-    tempIsStorylineFinished: { status: string; value: number; } = { status: '', value: 0 };
-    finishedOptions = [{ isStorylineFinished: '是' }, { isStorylineFinished: '否' }];
-    publicOptions = [{ isStorylinePublic: '是' }, { isStorylinePublic: '否' }];
+    statusOptions = [{ status: '是', value: 1 }, { status: '否', value: 0 }];
 
     storyline: Storyline = {
         StorylineName: '',
@@ -173,11 +170,21 @@ export class EditStoryline implements OnInit, AfterViewInit {
     }
 
     graph: Graph;
+    private graphLoaded = false;
+    private destroyed = false;
+    private autosave: ReturnType<typeof setInterval>;
+
+    ngOnDestroy() {
+        this.destroyed = true;
+        clearInterval(this.autosave);
+        this.graph?.dispose();
+    }
 
     saveData(graph: Graph, needShowToast = true) {
+        if (!this.graphLoaded || this.destroyed) return;
         this.dataNeedSave = graph.toJSON();
         let data = JSON.stringify(this.dataNeedSave);
-        console.log(data);
+
         fetch(ApiService.getApiUrl() + '/api/storyline/save', {
             method: 'POST',
             headers: {
@@ -192,7 +199,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success' && needShowToast) {
                 this.showSuccessViaToast('成功', '保存成功');
-            } else if (data.status === 'fail') {
+            } else if (data.status !== 'success') {
                 this.showErrorViaToast('失败', data.message);
             }
         }).catch((error) => {
@@ -234,7 +241,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
             if (this.message === 'Export Storyline') {
                 this.showExportWindow = true;
             } else if (this.message === 'Save Storyline') {
-                this.saveData(graph);
+                this.saveData(this.graph);
             } else if (this.message === 'Delete Storyline') {
                 this.showDeleteWindow = true;
             } else if (this.message === 'Show Storyline Info') {
@@ -412,7 +419,7 @@ export class EditStoryline implements OnInit, AfterViewInit {
         // 保存
         graph.bindKey(['ctrl+alt+s', 'meta+s'], () => {
             this.showInfoViaToast('提示', '正在保存');
-            this.saveData(graph);
+            this.saveData(this.graph);
         });
 
         // 控制连接桩显示/隐藏
@@ -646,12 +653,16 @@ export class EditStoryline implements OnInit, AfterViewInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
+                if (this.destroyed) return;
                 this.storylineName = data.StorylineName + '- 故事线';
                 if (data.data !== null) {
                     graph.fromJSON(JSON.parse(data.data));
                 } else {
                     graph.fromJSON({ cells: [] });
                 }
+                graph.centerContent();
+                this.graphLoaded = true;
+                this.autosave = setInterval(() => this.saveData(graph, false), 30000);
             } else {
                 this.showErrorViaToast('失败', data.message);
             }
@@ -660,13 +671,6 @@ export class EditStoryline implements OnInit, AfterViewInit {
         });
 
         this.graph = graph;
-        graph.centerContent(); // 居中显示
-
-        // 定时保存（三十秒一次）
-        setInterval(() => {
-            this.saveData(graph, false);
-            console.log('自动保存');
-        }, 30000);
     }
 
     download() {
@@ -715,21 +719,6 @@ export class EditStoryline implements OnInit, AfterViewInit {
         if (this.storyline.StorylineName === '') {
             this.showErrorViaToast('保存失败', '故事线名称不能为空');
             return;
-        }
-        if (this.storyline.isStorylineFinished === '{ isStorylineFinished: \'是\' }') {
-            this.storyline.isStorylineFinished = 1;
-        } else {
-            this.storyline.isStorylineFinished = 0;
-        }
-        if (this.storyline.isStorylinePublic === '{ isStorylinePublic: \'是\' }') {
-            this.storyline.isStorylinePublic = 1;
-        } else {
-            this.storyline.isStorylinePublic = 0;
-        }
-        if (this.storyline.isStorylineInTrashBin === '{ isStorylineInTrashBin: \'是\' }') {
-            this.storyline.isStorylineInTrashBin = 1;
-        } else {
-            this.storyline.isStorylineInTrashBin = 0;
         }
         fetch(ApiService.getApiUrl() + '/api/storyline/save/info', {
             method: 'POST',

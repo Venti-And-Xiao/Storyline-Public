@@ -237,7 +237,7 @@ export class EditScript implements OnInit {
                     'Cookies': document.cookie
                 },
                 body: JSON.stringify({
-                    scriptId: this.ScriptId
+                    ScriptId: this.ScriptId
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {
@@ -279,105 +279,45 @@ export class EditScript implements OnInit {
         this.loadScriptInfo();
     }
 
-    goBack() {
-        this.saveScript(false);
-        window.location.href = this.reference;
+    async goBack() {
+        if (!this.loaded || await this.saveScript(false)) window.location.href = this.reference;
     }
 
-    saveScript(isShowToast: boolean = true) {
-        console.log(this.editor.root.innerHTML);
-        if (this.editor.root.innerHTML == undefined || this.editor.root.innerHTML === '') {
-            if (isShowToast) {
-                this.showInfoViaToast('信息', '剧本内容为空');
-            }
-            return;
-        }
-        if (this.ScriptType === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptContent', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify({
-                    scriptId: this.ScriptId,
-                    Content: this.editor.root.innerHTML.toString()
-                })
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    if (isShowToast) {
-                        this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
-                    }
-                } else {
-                    this.showErrorViaToast('保存失败', '剧本内容保存失败');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('保存失败', '剧本内容保存失败');
-            });
-        } else if (this.ScriptType === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptContent', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify({
-                    scriptId: this.ScriptId,
-                    Content: this.editor.root.innerHTML.toString()
-                })
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    if (isShowToast) {
-                        this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
-                    }
-                } else {
+    private loaded = false;
+    private destroyed = false;
+    private provider?: WebsocketProvider;
+    private autosave: ReturnType<typeof setInterval>;
+    private saves = Promise.resolve(true);
+
+    saveScript(isShowToast: boolean = true): Promise<boolean> {
+        if (!this.loaded || this.destroyed) return Promise.resolve(false);
+        const body = JSON.stringify({ scriptId: this.ScriptId, Content: this.editor.root.innerHTML });
+        const url = ApiService.getApiUrl() + '/api/script/' + this.ScriptType + '/updateScriptContent';
+        this.saves = this.saves.then(async () => {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Cookies': document.cookie }, body
+                });
+                const data = await response.json();
+                if (data.status !== 'success') {
                     this.showErrorViaToast('保存失败', data.message);
+                    return false;
                 }
-            }).catch(error => {
+                if (this.provider && data.editorTicket) {
+                    this.provider.protocols = ['storyline-v1', data.editorTicket];
+                }
+                if (isShowToast) this.showSuccessViaToast('保存成功', '剧本内容已成功保存');
+                return true;
+            } catch {
                 this.showErrorViaToast('保存失败', '剧本内容保存失败');
-            });
-        }
+                return false;
+            }
+        });
+        return this.saves;
     }
 
-    loadScript() {
-        if (this.ScriptType === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptContent?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.editor.root.innerHTML = data.data;
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本内容加载失败');
-            });
-        } else if (this.ScriptType === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptContent?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.editor.root.innerHTML = data.data;
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本内容加载失败');
-            });
-        }
-    }
-
-    gotoUserPanel() {
-        this.saveScript(false);
-        window.location.href = '/dashboard';
+    async gotoUserPanel() {
+        if (!this.loaded || await this.saveScript(false)) window.location.href = '/dashboard';
     }
 
     saveScriptInfo() {
@@ -490,130 +430,69 @@ export class EditScript implements OnInit {
     }
 
 
-    editorCreated(editor: Quill) {
+    async editorCreated(editor: Quill) {
         this.editor = editor;
-        const style = document.createElement('style');
-        style.innerHTML = `
-            .ql-editor {
-                font-size: 15px; /* 设置默认字体大小 */
+        editor.disable();
+        let ticket: string | undefined;
+        editor.root.style.fontSize = '15px';
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/script/' + this.ScriptType +
+                '/getScriptContent?scriptId=' + this.ScriptId, { headers: { 'Cookies': document.cookie } });
+            const data = await response.json();
+            if (this.destroyed) return;
+            if (data.status !== 'success') {
+                this.showErrorViaToast('加载失败', data.message);
+                return;
             }
-        `;
-        document.head.appendChild(style);
+            editor.setContents(editor.clipboard.convert({ html: data.data ?? '' }), 'silent');
+            editor.history.clear();
+            if (!data.canEdit) {
+                this.showWarnViaToast('只读模式', '您没有编辑此剧本的权限');
+                return;
+            }
+            ticket = data.editorTicket;
+        } catch {
+            this.showErrorViaToast('加载失败', '剧本内容加载失败');
+            return;
+        }
+
+        this.loaded = true;
+        editor.enable();
+        this.autosave = setInterval(() => this.saveScript(false), 30000);
+        if (!ticket) return;
         this.ydoc = new Y.Doc();
         this.ytext = this.ydoc.getText('quill');
-        // fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
-        //     method: 'GET',
-        //     headers: {
-        //         'Content-Type': 'application/json',
-        //         'Cookies': document.cookie
-        //     }
-        // }).then(response => response.json()).then(data => {
-        //     if (data.status === 'failed' && data.message === '未登录') {
-        //         window.location.href = '/login?redirectUrl=' + window.location.href;
-        //     } else {
-        //         this.uid = data.uid.toString();
-        //         this.username = data.username;
-        //         const cursorsModule = editor.getModule('cursors') as any;
-        //         cursorsModule.createCursor(this.uid, this.username, 'blue');
-        //     }
-        //     console.log('Avatar:', this.avatar);
-        // }).catch(error => {
-        //     console.error('Error:', error);
-        // });
-        this.loadScript();
-        if (this.ScriptType === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    const ScriptName = data.data.ScriptName;
-                    const provider = new WebsocketProvider(
-                        ApiService.getWsUrl(),
-                        ScriptName.toString(),
-                        this.ydoc
-                    );
-                    this.binding = new QuillBinding(this.ytext, this.editor, provider.awareness);
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本信息加载失败');
-            });
-        } else if (this.ScriptType === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    const ScriptName = data.data.ScriptName;
-                    const provider = new WebsocketProvider(
-                        ApiService.getWsUrl(),
-                        ScriptName.toString(),
-                        this.ydoc
-                    );
-                    this.binding = new QuillBinding(this.ytext, this.editor, provider.awareness);
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本信息加载失败');
-            });
-        }
-        // 定时保存（三十秒一次）
-        setInterval(() => {
-            this.saveScript(false);
-            console.log('自动保存');
-        }, 30000);
+        const initialContent = editor.root.innerHTML;
+        const provider = this.provider = new WebsocketProvider(ApiService.getWsUrl(), 'script-' + this.ScriptId, this.ydoc, {
+            protocols: ['storyline-v1', ticket],
+            disableBc: true
+        });
+        provider.on('sync', (synced: boolean) => {
+            if (!synced || this.destroyed || this.binding) return;
+            // Keep the database copy usable when collaboration is offline. Never discard local edits on late sync.
+            if (this.ytext.length === 0) {
+                this.ytext.applyDelta(editor.getContents().ops);
+            } else if (editor.root.innerHTML !== initialContent) {
+                provider.destroy();
+                this.showWarnViaToast('协作连接延迟', '已保留本地编辑，请保存后重新加载');
+                return;
+            }
+            this.binding = new QuillBinding(this.ytext, editor, provider.awareness);
+        });
     }
 
-    saveScriptAndGoToViewScript() {
-        if (this.ScriptType === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/script/personal/updateScriptContent', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify({
-                    scriptId: this.ScriptId,
-                    Content: this.editor.root.innerHTML.toString()
-                })
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    window.location.replace('/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference);
-                } else {
-                    this.showErrorViaToast('保存失败', '剧本内容保存失败');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('保存失败', '剧本内容保存失败');
-            });
-        } else if (this.ScriptType === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/script/team/updateScriptContent', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                },
-                body: JSON.stringify({
-                    scriptId: this.ScriptId,
-                    Content: this.editor.root.innerHTML.toString()
-                })
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    window.location.href = '/functions/viewScript?ScriptId=' + this.ScriptId + '&type=' + this.ScriptType + '&reference=' + this.reference;
-                } else {
-                    this.showErrorViaToast('保存失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('保存失败', '剧本内容保存失败');
-            });
+    ngOnDestroy() {
+        this.destroyed = true;
+        clearInterval(this.autosave);
+        this.binding?.destroy();
+        this.provider?.destroy();
+        this.ydoc?.destroy();
+    }
+
+    async saveScriptAndGoToViewScript() {
+        if (await this.saveScript(false)) {
+            const params = new URLSearchParams({ ScriptId: this.ScriptId, type: this.ScriptType, reference: this.reference });
+            window.location.replace('/functions/viewScript?' + params);
         }
     }
 }

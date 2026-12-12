@@ -65,12 +65,12 @@ import { ApiService } from '../../../layout/service/api.service';
                     <input pInputText type="text" [(ngModel)]="storyline.coverUrl" placeholder="封面图片url"
                            style="width: 32rem;">
                     <span>是否完成</span>
-                    <p-select [(ngModel)]="tempIsStorylineFinished" [options]="finishedOptions"
+                    <p-select [(ngModel)]="storyline.isStorylineFinished" [options]="finishedOptions" optionValue="value"
                               optionLabel="status"
                               placeholder="{{ storyline.isStorylineFinished? '是': '否' }}"
                               [style]="{width: '32rem'}" />
                     <span>是否公开</span>
-                    <p-select [(ngModel)]="tempIsStorylinePublic" [options]="publicOptions"
+                    <p-select [(ngModel)]="storyline.isStorylinePublic" [options]="publicOptions" optionValue="value"
                               optionLabel="status"
                               placeholder="{{ storyline.isStorylinePublic? '是': '否' }}" [style]="{width: '32rem'}" />
                     <div class="flex gap-4">
@@ -109,9 +109,6 @@ export class ViewStoryline implements OnInit, AfterViewInit {
     exportOptions = ['SVG', 'PNG', 'JPEG'];
     selectedExportOption = 'SVG';
     private storylineName: string = '';
-    tempIsStorylinePublic: { status: string; value: number; } = { status: '', value: 0 };
-    tempIsStorylineFinished: { status: string; value: number; } = { status: '', value: 0 };
-
     storyline: Storyline = {
         StorylineName: '',
         StorylineDescription: '',
@@ -149,18 +146,6 @@ export class ViewStoryline implements OnInit, AfterViewInit {
         if (this.storyline.StorylineName === '') {
             this.showErrorViaToast('保存失败', '故事线名称不能为空');
             return;
-        }
-        let isStorylineFinished = this.tempIsStorylineFinished.value,
-            isStorylinePublic = this.tempIsStorylinePublic.value;
-        if (isStorylineFinished === 1) {
-            this.storyline.isStorylineFinished = 1;
-        } else {
-            this.storyline.isStorylineFinished = 0;
-        }
-        if (isStorylinePublic === 1) {
-            this.storyline.isStorylinePublic = 1;
-        } else {
-            this.storyline.isStorylinePublic = 0;
         }
         fetch(ApiService.getApiUrl() + '/api/storyline/save/info', {
             method: 'POST',

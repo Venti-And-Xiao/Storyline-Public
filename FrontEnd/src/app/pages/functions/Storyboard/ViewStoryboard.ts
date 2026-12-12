@@ -54,11 +54,11 @@ import { ApiService } from '../../../layout/service/api.service';
                            style="width: 32rem;">
                     <span>是否完成</span>
                     <p-select [(ngModel)]="storyboard.isFinished" [options]="finishedOptions"
-                              optionLabel="isStoryboardFinished" placeholder="{{ storyboard.isFinished? '是': '否' }}"
+                              optionValue="value" optionLabel="isStoryboardFinished" placeholder="{{ storyboard.isFinished? '是': '否' }}"
                               [style]="{width: '32rem'}" />
                     <span>是否公开</span>
                     <p-select [(ngModel)]="storyboard.isPublic" [options]="publicOptions"
-                              optionLabel="isStoryboardPublic"
+                              optionValue="value" optionLabel="isStoryboardPublic"
                               placeholder="{{ storyboard.isPublic? '是': '否' }}" [style]="{width: '32rem'}" />
                     <div class="flex gap-4">
                         <p-button label="保存" icon="pi pi-check" (click)="saveStoryboardInfo()"></p-button>

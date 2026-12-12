@@ -16,14 +16,12 @@ const CALLBACK_DEBOUNCE_MAXWAIT = parseInt(process.env.CALLBACK_DEBOUNCE_MAXWAIT
 
 const wsReadyStateConnecting = 0
 const wsReadyStateOpen = 1
-const wsReadyStateClosing = 2 // eslint-disable-line
-const wsReadyStateClosed = 3 // eslint-disable-line
 
 // disable gc when using snapshots!
 const gcEnabled = process.env.GC !== 'false' && process.env.GC !== '0'
 const persistenceDir = process.env.YPERSISTENCE
 /**
- * @type {{bindState: function(string,WSSharedDoc):void, writeState:function(string,WSSharedDoc):Promise<any>, provider: any}|null}
+ * @type {{bindState: function(string,WSSharedDoc):(void|Promise<void>), writeState:function(string,WSSharedDoc):Promise<any>, provider: any}|null}
  */
 let persistence = null
 if (typeof persistenceDir === 'string') {
@@ -35,9 +33,11 @@ if (typeof persistenceDir === 'string') {
     provider: ldb,
     bindState: async (docName, ydoc) => {
       const persistedYdoc = await ldb.getYDoc(docName)
-      const newUpdates = Y.encodeStateAsUpdate(ydoc)
-      ldb.storeUpdate(docName, newUpdates)
+      if (ydoc.store.clients.size > 0) {
+        await ldb.storeUpdate(docName, Y.encodeStateAsUpdate(ydoc))
+      }
       Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(persistedYdoc))
+      persistedYdoc.destroy()
       ydoc.on('update', update => {
         ldb.storeUpdate(docName, update)
       })
@@ -47,7 +47,7 @@ if (typeof persistenceDir === 'string') {
 }
 
 /**
- * @param {{bindState: function(string,WSSharedDoc):void,
+ * @param {{bindState: function(string,WSSharedDoc):(void|Promise<void>),
  * writeState:function(string,WSSharedDoc):Promise<any>,provider:any}|null} persistence_
  */
 exports.setPersistence = persistence_ => {
@@ -55,7 +55,7 @@ exports.setPersistence = persistence_ => {
 }
 
 /**
- * @return {null|{bindState: function(string,WSSharedDoc):void,
+ * @return {null|{bindState: function(string,WSSharedDoc):(void|Promise<void>),
   * writeState:function(string,WSSharedDoc):Promise<any>}|null} used persistence layer
   */
 exports.getPersistence = () => persistence
@@ -161,13 +161,13 @@ exports.WSSharedDoc = WSSharedDoc
  * @param {boolean} gc - whether to allow gc on the doc (applies only when created)
  * @return {WSSharedDoc}
  */
-const getYDoc = (docname, gc = true) => map.setIfUndefined(docs, docname, () => {
+const getYDoc = (docname, gc = gcEnabled) => map.setIfUndefined(docs, docname, () => {
   const doc = new WSSharedDoc(docname)
   doc.gc = gc
   if (persistence !== null) {
-    persistence.bindState(docname, doc)
+    const storage = persistence
+    doc.whenInitialized = doc.whenInitialized.then(() => storage.bindState(docname, doc))
   }
-  docs.set(docname, doc)
   return doc
 })
 
@@ -239,6 +239,7 @@ const closeConn = (doc, conn) => {
 const send = (doc, conn, m) => {
   if (conn.readyState !== wsReadyStateConnecting && conn.readyState !== wsReadyStateOpen) {
     closeConn(doc, conn)
+    return
   }
   try {
     conn.send(m, {}, err => { err != null && closeConn(doc, conn) })
@@ -254,11 +255,12 @@ const pingTimeout = 30000
  * @param {import('http').IncomingMessage} req
  * @param {any} opts
  */
-exports.setupWSConnection = (conn, req, { docName = (req.url || '').slice(1).split('?')[0], gc = true } = {}) => {
+exports.setupWSConnection = async (conn, req, { docName = (req.url || '').slice(1).split('?')[0], gc = gcEnabled } = {}) => {
   conn.binaryType = 'arraybuffer'
   // get doc, initialize if it does not exist yet
   const doc = getYDoc(docName, gc)
   doc.conns.set(conn, new Set())
+  conn.on('error', () => closeConn(doc, conn))
   // listen and reply to events
   conn.on('message', /** @param {ArrayBuffer} message */ message => messageListener(conn, doc, new Uint8Array(message)))
 
@@ -287,6 +289,18 @@ exports.setupWSConnection = (conn, req, { docName = (req.url || '').slice(1).spl
   conn.on('pong', () => {
     pongReceived = true
   })
+  // A sync reply before loading LevelDB can make clients seed a saved room twice.
+  conn.pause()
+  try {
+    await doc.whenInitialized
+  } catch (error) {
+    console.error('Failed to initialize the shared document.', error)
+    closeConn(doc, conn)
+    return
+  } finally {
+    conn.resume()
+  }
+  if (!doc.conns.has(conn)) return
   // put the following in a variables in a block so the interval handlers don't keep in in
   // scope
   {

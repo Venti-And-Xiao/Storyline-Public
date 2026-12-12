@@ -1,28 +1,7 @@
-import hashlib
-from datetime import datetime
-
-import pytz
 from flask import Blueprint, request, jsonify
 
 from server.sessions import verifyUserLogin
 from server.SQL import sql
-from server.config import timezone
-
-utc_now = datetime.now(pytz.utc)
-
-currentTimezoneTime = utc_now.astimezone(pytz.timezone(timezone))
-
-
-def calculate_md5(input_string):
-    # Create a md5 hash object
-    md5_hash = hashlib.md5()
-
-    # Update the hash object with the bytes of the input string
-    md5_hash.update(input_string.encode('utf-8'))
-
-    # Get the hexadecimal representation of the digest
-    return md5_hash.hexdigest()
-
 
 storylineView = Blueprint('storylineView', __name__, template_folder='templates')
 
@@ -269,19 +248,15 @@ def create_personal_storyline():
     cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
     if StorylineName is None or StorylineDescription is None:
         return jsonify({'status': 'failed', 'message': '参数错误'})
-    resultSet = sql.executeQuery("select max(StorylineId) from Storyline")
-    if len(resultSet) == 0 or resultSet[0][0] is None:
-        newStorylineId = 1
-    else:
-        newStorylineId = resultSet[0][0] + 1
-    sql.executeUpdate(
-        "insert into Storyline (StorylineId, StorylineName, StorylineDescription, cover) values (%s, %s, %s, %s)",
-        (newStorylineId, StorylineName, StorylineDescription, cover)
-    )
-    sql.executeUpdate(
-        "insert into Storyline_personal (uid, StorylineId) values (%s, %s)",
-        (uid, newStorylineId)
-    )
+    with sql.transaction() as cursor:
+        cursor.execute(
+            "insert into Storyline (StorylineName, StorylineDescription, cover) values (%s, %s, %s)",
+            (StorylineName, StorylineDescription, cover)
+        )
+        cursor.execute(
+            "insert into Storyline_personal (uid, StorylineId) values (%s, %s)",
+            (uid, cursor.lastrowid)
+        )
     return jsonify({'status': 'success', 'message': '创建成功'})
 
 
@@ -307,19 +282,15 @@ def create_team_storyline():
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
-    resultSet = sql.executeQuery("select max(StorylineId) from Storyline")
-    if len(resultSet) == 0 or resultSet[0][0] is None:
-        newStorylineId = 1
-    else:
-        newStorylineId = resultSet[0][0] + 1
-    sql.executeUpdate(
-        "insert into Storyline (StorylineId, StorylineName, StorylineDescription, cover) values (%s, %s, %s, %s)",
-        (newStorylineId, StorylineName, StorylineDescription, cover)
-    )
-    sql.executeUpdate(
-        "insert into Storyline_team (teamId, StorylineId) values (%s, %s)",
-        (teamId, newStorylineId)
-    )
+    with sql.transaction() as cursor:
+        cursor.execute(
+            "insert into Storyline (StorylineName, StorylineDescription, cover) values (%s, %s, %s)",
+            (StorylineName, StorylineDescription, cover)
+        )
+        cursor.execute(
+            "insert into Storyline_team (teamId, StorylineId) values (%s, %s)",
+            (teamId, cursor.lastrowid)
+        )
     return jsonify({'status': 'success', 'message': '创建成功'})
 
 
@@ -481,7 +452,7 @@ def storyline_save_info():
     is_storyline_public = data.get('isStorylinePublic')
     is_storyline_finished = data.get('isStorylineFinished')
     is_storyline_in_trash_bin = data.get('isStorylineInTrashBin')
-    storyline_cover = data.get('Cover', 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg')
+    storyline_cover = data.get('Cover', data.get('coverUrl'))
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -494,7 +465,7 @@ def storyline_save_info():
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
         sql.executeUpdate(
             "update Storyline set StorylineName = %s, StorylineDescription = %s, isPublic = %s, isFinished = %s, "
-            "isInTrashBin = %s, cover = %s where StorylineId = %s",
+            "isInTrashBin = %s, cover = COALESCE(%s, cover) where StorylineId = %s",
             (
                 storyline_name,
                 storyline_description,
@@ -525,7 +496,7 @@ def storyline_save_info():
             return jsonify({'status': 'failed', 'message': '您没有权限'})
         sql.executeUpdate(
             "update Storyline set StorylineName = %s, StorylineDescription = %s, isPublic = %s, isFinished = %s, "
-            "isInTrashBin = %s, cover = %s where StorylineId = %s",
+            "isInTrashBin = %s, cover = COALESCE(%s, cover) where StorylineId = %s",
             (
                 storyline_name,
                 storyline_description,
@@ -537,6 +508,7 @@ def storyline_save_info():
             )
         )
         return jsonify({'status': 'success'})
+    return jsonify({'status': 'failed', 'message': '参数错误'})
 
 
 @storylineView.route('/api/storyline/get/info', methods=['GET'])
@@ -644,13 +616,12 @@ def search_storyline():
     islogin, uid = verifyUserLogin(cookies)
     if not islogin:
         return {'status': 'failed', 'message': '未登录'}
-    data = request.json
     data = request.get_json()
     keyword = data.get('keyword')
     resultSet = sql.executeQuery(
         "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, "
         "Storyline.StorylineId from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where "
-        "Storyline.StorylineName LIKE %s and (Storyline.StorylineId=Storyline_team.StorylineId and "
+        "Storyline.isInTrashBin = 0 and Storyline.StorylineName LIKE %s and (Storyline.StorylineId=Storyline_team.StorylineId and "
         "ThePermissionsOfTheUserInTheTeam.teamId=Storyline_team.teamId and "
         "ThePermissionsOfTheUserInTheTeam.uid=%s)",
         (f"%{keyword}%", uid)
@@ -666,7 +637,7 @@ def search_storyline():
         })
     resultSet = sql.executeQuery(
         "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, "
-        "Storyline.StorylineId from Storyline, Storyline_personal where Storyline.StorylineName LIKE %s and "
+        "Storyline.StorylineId from Storyline, Storyline_personal where Storyline.isInTrashBin = 0 and Storyline.StorylineName LIKE %s and "
         "(Storyline.StorylineId=Storyline_personal.StorylineId and Storyline_personal.uid=%s)",
         (f"%{keyword}%", uid)
     )
@@ -676,6 +647,6 @@ def search_storyline():
             'cover': i[1],
             'StorylineDescription': i[2],
             'StorylineId': i[3],
-            'type': 'person'
+            'type': 'personal'
         })
     return jsonify({'status': 'success', 'result': result})
