@@ -1,5 +1,6 @@
 {
   "name": "storyline-editor",
+  "license": "GPL-3.0-only",
   "private": true,
   "scripts": {
     "start:editor": "node editor/secure-server.js",
