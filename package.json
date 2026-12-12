@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start:editor": "node editor/secure-server.js",
+    "check": "python -m unittest discover -s tests && npm run test:editor && npm --prefix FrontEnd test -- --watch=false && npm --prefix FrontEnd run build",
     "test:editor": "node --test editor/sync.test.cjs"
   },
   "devDependencies": {

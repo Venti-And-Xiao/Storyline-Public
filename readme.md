@@ -49,6 +49,17 @@ Windows 下可先运行 `install.cmd`，再运行 `run.cmd`。也可以分别运
 
 ## 开发和测试
 
+在仓库根目录激活 Python 虚拟环境，按本地启动步骤安装依赖，并执行一次 `npm ci` 安装协作服务依赖。运行 `npm run check` 会依次执行后端、协作服务和前端测试，再构建生产前端。任一步失败都会中止检查。
+
+### 维护文档与剧组功能
+
+- 仪表盘和剧组详情共用 [文档列表](FrontEnd/src/app/pages/documents/document-list.ts)。三类文档的路由参数、创建字段和回收站接口集中在 [documents.ts](FrontEnd/src/app/pages/service/documents.ts)。旧链接区分大小写，改动后请检查原页面的返回地址。
+- [前端请求模块](FrontEnd/src/app/pages/service/api-request.ts) 处理登录信息、JSON 和 HTTP 错误。普通操作用 `apiRequest`。协作编辑器通过 `apiJson` 读取包含冲突快照的响应，再交给各自的会话处理。切换文档时要取消旧请求。
+- [后端文档模块](server/api/documents.py) 统一列表查询和剧组角色。权限以文档所属剧组的成员记录为准。调整筛选时，可用 [多剧组测试](tests/test_document_lists.py) 检查角色隔离。
+- 剧组详情和管理共用 [需求表格](FrontEnd/src/app/pages/team/team-requirements.ts)。人才、物品的接口字段与单位映射在 [requirements.ts](FrontEnd/src/app/pages/team/requirements.ts)。
+
+### 单独运行检查
+
 接口通过 Flask 蓝图注册到 `server/app.py`。数据库操作复用 `from server.SQL import sql` 提供的连接池，使用参数绑定。多条关联写入请放在 `with sql.transaction() as cursor` 中，发生异常时自动回滚。
 
 ```sh
@@ -57,8 +68,6 @@ npm --prefix FrontEnd test -- --watch=false
 npm --prefix FrontEnd run build
 npm run test:editor
 ```
-
-最后一项需要先安装根目录的协作服务依赖。
 
 ## 开源许可证
 
