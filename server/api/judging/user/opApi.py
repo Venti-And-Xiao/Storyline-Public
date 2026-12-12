@@ -1,27 +1,12 @@
 from flask import Blueprint, app, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import local_now, session_token, verifyUserLogin
 from server.SQL import DatabasePool
 from server.config import db_config
 
 sql = DatabasePool('StorylineWeb', **db_config)
 
 judgingUserOpApi = Blueprint('judgingUserOpApi', __name__, template_folder='templates')
-CORS(judgingUserOpApi, supports_credentials=True)
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
-    if token is None:
-        return False, None
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
-
 @judgingUserOpApi.route('/api/judgingUser/list', methods=['GET'])
 def judgingUserList():
     # 使用sessionId获取用户信息
@@ -31,7 +16,10 @@ def judgingUserList():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录账号'})
     res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = \'' + str(uid) + '\' and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and "
+        "permissionGiven.uid = %s and TheRoleOfUsers.PermissionName = 'RoleChecker'",
+        (uid,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息
@@ -78,10 +66,13 @@ def judgingUserApprove():
     data = request.get_json()
     ApplicationId = data.get('ApplicationId', None)
     Cookies = request.headers.get('Cookies')
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
+    res = sql.executeQuery(
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     # 获得uid
@@ -90,19 +81,26 @@ def judgingUserApprove():
     if ApplicationId is None:
         return jsonify({'status': 'fail', 'message': '申请不存在'})
     res = sql.executeQuery(
-        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = '" + str(uid) + "' and TheRoleOfUsers.PermissionName = \'RoleChecker\'")
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and "
+        "permissionGiven.uid = %s and TheRoleOfUsers.PermissionName = 'RoleChecker'",
+        (uid,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        "select * from judgingUserVerified where uid = " + ApplicationId + " and (ApplicationStatus = \'等待审核\' or ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') ")
+        "select * from judgingUserVerified where uid = %s and (ApplicationStatus = '等待审核' or ApplicationStatus = "
+        "'通过' or ApplicationStatus = '不通过')",
+        (ApplicationId,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '申请不存在'})
     # 修改申请状态
     sql.executeUpdate(
-        'update judgingUserVerified set ApplicationStatus = \'通过\' where uid = ' + ApplicationId)
-    sql.executeUpdate(
-        'update users set isVerified = \'1\' where uid = ' + ApplicationId)
+        "update judgingUserVerified set ApplicationStatus = '通过' where uid = %s",
+        (ApplicationId,)
+    )
+    sql.executeUpdate("update users set isVerified = '1' where uid = %s", (ApplicationId,))
     return jsonify({'status': 'success', 'message': '操作成功'})
 
 
@@ -113,29 +111,39 @@ def judgingUserReject():
     ApplicationId = data.get('ApplicationId', None)
     RejectedReason = data.get('RejectedReason', None)
     Cookies = request.headers.get('Cookies')
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
+    res = sql.executeQuery(
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     # 获得uid
     uid = res[0][0]
     # 判断用户是否为管理员
     res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = ' + str(uid) + ' and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and "
+        "permissionGiven.uid = %s and TheRoleOfUsers.PermissionName = 'RoleChecker'",
+        (uid,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        'select * from judgingUserVerified where uid = ' + ApplicationId + ' and (ApplicationStatus = \'等待审核\' or ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') ')
+        "select * from judgingUserVerified where uid = %s and (ApplicationStatus = '等待审核' or ApplicationStatus = "
+        "'通过' or ApplicationStatus = '不通过')",
+        (ApplicationId,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '申请不存在'})
     # 修改申请状态
     sql.executeUpdate(
-        'update judgingUserVerified set ApplicationStatus = \'不通过\', rejectedReason = \'' + str(RejectedReason) + '\' where uid = ' + ApplicationId)
-    sql.executeUpdate(
-        'update users set isVerified = \'0\' where uid = ' + ApplicationId)
+        "update judgingUserVerified set ApplicationStatus = '不通过', rejectedReason = %s where uid = %s",
+        (RejectedReason, ApplicationId)
+    )
+    sql.executeUpdate("update users set isVerified = '0' where uid = %s", (ApplicationId,))
     return jsonify({'status': 'success', 'message': '操作成功'})
 
 
@@ -144,7 +152,7 @@ def judgingUserAdd():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
     data = request.get_json()
@@ -181,26 +189,60 @@ def judgingUserAdd():
     EducationBackground = data.get('educationBackground', None)
     if EducationBackground is None or EducationBackground == '':
         return jsonify({'status': 'failed', 'message': '教育背景不能为空'})
-    res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
+    res = sql.executeQuery(
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': 'token已过期'})
     uid = res[0][0]
-    res = sql.executeQuery('select 1 from judgingUserVerified where uid = ' + str(uid))
+    res = sql.executeQuery("select 1 from judgingUserVerified where uid = %s", (uid,))
     if res is not None and len(res) > 0:
         # 已经申请过，属于更新申请内容行为
         sql.executeUpdate(
-            'update judgingUserVerified set realname = \'' + realName + '\', name = \'' + name + '\', age = ' + str(
-                age) + ', email = \'' + email + '\', phone = \'' + phone + '\', QQ = \'' + QQ + '\', Wechat = \'' + WeChat + '\', WorkExperience = \'' + WorkExperience + '\', RepresentativeWork = \'' + RepresentativeWorks + '\', EducationBackground = \'' + EducationBackground + '\', sex = \'' + sex + '\', ApplicationStatus = \'等待审核\' where uid = ' + str(
-                uid))
+            "update judgingUserVerified set realname = %s, name = %s, age = %s, email = %s, phone = %s, QQ = %s, "
+            "Wechat = %s, WorkExperience = %s, RepresentativeWork = %s, EducationBackground = %s, sex = %s, "
+            "ApplicationStatus = '等待审核' where uid = %s",
+            (
+                realName,
+                name,
+                age,
+                email,
+                phone,
+                QQ,
+                WeChat,
+                WorkExperience,
+                RepresentativeWorks,
+                EducationBackground,
+                sex,
+                uid,
+            )
+        )
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:
         # 未申请过，属于新增申请行为
         currentTime = sql.executeQuery('select now()')[0][0]
         currentTime = currentTime.strftime('%Y-%m-%d')
         sql.executeUpdate(
-            'insert into judgingUserVerified (uid, realname, name, age, email, phone, sex, QQ, Wechat, WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus) values (' + str(
-                uid) + ', \'' + realName + '\', \'' + name + '\', ' + str(
-                age) + ', \'' + email + '\', \'' + phone + '\'' + ', \'' + sex + '\', \'' + QQ + '\', \'' + WeChat + '\', \'' + WorkExperience + '\', \'' + RepresentativeWorks + '\', \'' + EducationBackground + '\', \'' + currentTime + '\', \'等待审核\')')
+            "insert into judgingUserVerified (uid, realname, name, age, email, phone, sex, QQ, Wechat, "
+            "WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus) values "
+            "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '等待审核')",
+            (
+                uid,
+                realName,
+                name,
+                age,
+                email,
+                phone,
+                sex,
+                QQ,
+                WeChat,
+                WorkExperience,
+                RepresentativeWorks,
+                EducationBackground,
+                currentTime,
+            )
+        )
         return jsonify({'status': 'success', 'message': '提交成功'})
 
 
@@ -210,11 +252,14 @@ def judgingUserSave():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
     else:
-        res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
+        res = sql.executeQuery(
+            "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+            (token, local_now())
+        )
         if res is None or len(res) == 0:
             return jsonify({'status': 'failed', 'message': 'token已过期'})
         uid = res[0][0]
@@ -233,20 +278,51 @@ def judgingUserSave():
     WorkExperience = data.get('workExperience', '')
     RepresentativeWorks = data.get('representativeWork', '')
     EducationBackground = data.get('educationBackground', '')
-    res = sql.executeQuery('select 1 from judgingUserVerified where uid = ' + str(uid))
+    res = sql.executeQuery("select 1 from judgingUserVerified where uid = %s", (uid,))
     if res is not None and len(res) > 0:
         # 已经申请过，属于更新申请内容行为
         sql.executeUpdate(
-            'update judgingUserVerified set realname = \'' + realName + '\', name = \'' + name + '\', age = ' + str(
-                age) + ', email = \'' + email + '\', phone = \'' + phone + '\', QQ = \'' + QQ + '\', Wechat = \'' + WeChat + '\', WorkExperience = \'' + WorkExperience + '\', RepresentativeWork = \'' + RepresentativeWorks + '\', EducationBackground = \'' + EducationBackground + '\', sex = \'' + sex + '\' where uid = ' + str(
-                uid))
+            "update judgingUserVerified set realname = %s, name = %s, age = %s, email = %s, phone = %s, QQ = %s, "
+            "Wechat = %s, WorkExperience = %s, RepresentativeWork = %s, EducationBackground = %s, sex = %s where "
+            "uid = %s",
+            (
+                realName,
+                name,
+                age,
+                email,
+                phone,
+                QQ,
+                WeChat,
+                WorkExperience,
+                RepresentativeWorks,
+                EducationBackground,
+                sex,
+                uid,
+            )
+        )
         return jsonify({'status': 'success', 'message': '保存成功'})
     else:
         # 未申请过，属于新增申请行为
         currentTime = sql.executeQuery('select now()')[0][0]
         currentTime = currentTime.strftime('%Y-%m-%d')
         sql.executeUpdate(
-            'insert into judgingUserVerified (uid, realname, name, age, email, phone, sex, QQ, Wechat, WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus) values (' + str(
-                uid) + ', \'' + realName + '\', \'' + name + '\', ' + str(
-                age) + ', \'' + email + '\', \'' + phone + '\'' + ', \'' + sex + '\', \'' + QQ + '\', \'' + WeChat + '\', \'' + WorkExperience + '\', \'' + RepresentativeWorks + '\', \'' + EducationBackground + '\', \'' + currentTime + '\', \'未提交\')')
+            "insert into judgingUserVerified (uid, realname, name, age, email, phone, sex, QQ, Wechat, "
+            "WorkExperience, RepresentativeWork, EducationBackground, applyingTime, ApplicationStatus) values "
+            "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '未提交')",
+            (
+                uid,
+                realName,
+                name,
+                age,
+                email,
+                phone,
+                sex,
+                QQ,
+                WeChat,
+                WorkExperience,
+                RepresentativeWorks,
+                EducationBackground,
+                currentTime,
+            )
+        )
         return jsonify({'status': 'success', 'message': '保存成功'})

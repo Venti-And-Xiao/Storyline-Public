@@ -3,8 +3,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import verifyUserLogin
 from server.SQL import sql
 from server.config import timezone
 
@@ -13,23 +13,6 @@ utc_now = datetime.now(pytz.utc)
 currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 messageSystem = Blueprint('messageSystem', __name__, template_folder='templates')
-
-CORS(messageSystem, supports_credentials=True)
-
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    try:
-        token = dict([i.split('=') for i in cookies.split('; ')])['token']
-        resultSet = sql.executeQuery(
-            "select uid from OnlineUser where token = '" + token + "'")
-    except KeyError:
-        return False, None
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
 
 
 def calculate_md5(input_string):
@@ -50,13 +33,17 @@ def list_message():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        f"select messageHash, senderId, username, senderType, messageContent, receiverId, messageType, sendDataTime, status from MessageForUser, users where receiverId = {uid} and senderId = uid and senderType = 'user' and status = 'unread' " +
-        f"union " +
-        f"select messageHash, senderId, teamName, senderType, messageContent, receiverId, messageType, sendDataTime, status from MessageForUser, teams where receiverId = {uid} and senderId = teamId and senderType = 'team' and status = 'unread' " +
-        f"union " +
-        f"select messageHash, senderId, username, senderType, messageContent, receiverId, messageType, sendDataTime, status from MessageForUser, users where receiverId = {uid} and senderId = uid and senderType = 'user' and status = 'read' " +
-        f"union " +
-        f"select messageHash, senderId, teamName, senderType, messageContent, receiverId, messageType, sendDataTime, status from MessageForUser, teams where receiverId = {uid} and senderId = teamId and senderType = 'team' and status = 'read'"
+        "select messageHash, senderId, username, senderType, messageContent, receiverId, messageType, "
+        "sendDataTime, status from MessageForUser, users where receiverId = %s and senderId = uid and senderType "
+        "= 'user' and status = 'unread' union select messageHash, senderId, teamName, senderType, messageContent, "
+        "receiverId, messageType, sendDataTime, status from MessageForUser, teams where receiverId = %s and "
+        "senderId = teamId and senderType = 'team' and status = 'unread' union select messageHash, senderId, "
+        "username, senderType, messageContent, receiverId, messageType, sendDataTime, status from MessageForUser, "
+        "users where receiverId = %s and senderId = uid and senderType = 'user' and status = 'read' union select "
+        "messageHash, senderId, teamName, senderType, messageContent, receiverId, messageType, sendDataTime, "
+        "status from MessageForUser, teams where receiverId = %s and senderId = teamId and senderType = 'team' "
+        "and status = 'read'",
+        (uid, uid, uid, uid)
     )
     messageList = []
     dictChinese = {
@@ -90,9 +77,7 @@ def send_message():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     receiverName = data.get('receiverName')
-    resultSet = sql.executeQuery(
-        f"select uid from users where username = '{receiverName}'"
-    )
+    resultSet = sql.executeQuery("select uid from users where username = %s", (receiverName,))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '用户不存在'})
     receiverId = resultSet[0][0]
@@ -102,7 +87,9 @@ def send_message():
     messageHash = calculate_md5(f'{teamId}{messageContent}{receiverId}{currentTime}')
     senderId = teamId
     sql.executeUpdate(
-        f"insert into MessageForUser (messageHash, senderId, receiverId, senderType, messageContent, messageType, status, sendDataTime) values ('{messageHash}', {senderId}, {receiverId}, 'team', '{messageContent}', 'invitation', 'unread', '{currentTime}')"
+        "insert into MessageForUser (messageHash, senderId, receiverId, senderType, messageContent, messageType, "
+        "status, sendDataTime) values (%s, %s, %s, 'team', %s, 'invitation', 'unread', %s)",
+        (messageHash, senderId, receiverId, messageContent, currentTime)
     )
     return jsonify({'status': 'success', 'messageHash': messageHash})
 
@@ -111,9 +98,7 @@ def send_message():
 def set_message_read():
     data = request.get_json()
     messageHash = data.get('messageHash')
-    sql.executeUpdate(
-        f"update MessageForUser set status = 'read' where messageHash = '{messageHash}'"
-    )
+    sql.executeUpdate("update MessageForUser set status = 'read' where messageHash = %s", (messageHash,))
     return jsonify({'status': 'success'})
 
 @messageSystem.route('/api/message/clear', methods=['POST'])
@@ -122,9 +107,7 @@ def clear_message():
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    sql.executeUpdate(
-        f"delete from MessageForUser where receiverId = {uid}"
-    )
+    sql.executeUpdate("delete from MessageForUser where receiverId = %s", (uid,))
     return jsonify({'status': 'success', 'message': '现在收件箱里面已经是空的了哦~'})
 
 @messageSystem.route('/api/message/readAll', methods=['POST'])
@@ -134,7 +117,8 @@ def read_all_message():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     sql.executeUpdate(
-        f"update MessageForUser set status = 'read' where receiverId = {uid} and status = 'unread'"
+        "update MessageForUser set status = 'read' where receiverId = %s and status = 'unread'",
+        (uid,)
     )
     return jsonify({'status': 'success', 'message': '已全部标记为已读'})
 
@@ -145,7 +129,8 @@ def count_message():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        f"select count(messageHash) from MessageForUser where receiverId = {uid} and status = 'unread'"
+        "select count(messageHash) from MessageForUser where receiverId = %s and status = 'unread'",
+        (uid,)
     )
     count = resultSet[0][0]
     return jsonify({'status': 'success', 'count': count})

@@ -2,8 +2,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import local_now, session_token
 from server.SQL import sql
 from server.config import timezone
 
@@ -12,8 +12,6 @@ utc_now = datetime.now(pytz.utc)
 currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 teamInfo = Blueprint('teamInfo', __name__, template_folder='templates')
-
-CORS(teamInfo, supports_credentials=True)
 
 
 @teamInfo.route('/api/team/teamInfo', methods=['GET'])
@@ -24,9 +22,11 @@ def team_info():
     res['isInTeam'] = False
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = session_token(Cookies)
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -36,8 +36,11 @@ def team_info():
     else:
         teamId = int(teamId)
     resultSet = sql.executeQuery(
-        "select teams.teamName, teams.teamDescription, teams.teamAvatar, teams.theWechatOfTeam, teams.thePhoneOfTeam, teams.location, teams.theEmailOfTeam, teams.teamIntroduce from teams where teams.teamId = " + str(
-            teamId))
+        "select teams.teamName, teams.teamDescription, teams.teamAvatar, teams.theWechatOfTeam, "
+        "teams.thePhoneOfTeam, teams.location, teams.theEmailOfTeam, teams.teamIntroduce from teams where "
+        "teams.teamId = %s",
+        (teamId,)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '团队不存在'}
     for i in resultSet:
@@ -51,8 +54,10 @@ def team_info():
         res['teamIntroduce'] = i[7]
         break
     resultSet = sql.executeQuery(
-        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
-            teamId))
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from "
+        "ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = %s",
+        (teamId,)
+    )
     for i in resultSet:
         if i[1] == uid:
             res['permission'] = i[0]
@@ -72,9 +77,11 @@ def save_team_info():
     teamId = request.args.get('teamId')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = session_token(Cookies)
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -83,14 +90,14 @@ def save_team_info():
         return jsonify({'status': 'failed', 'message': '未指定团队'})
     else:
         teamId = int(teamId)
-    resultSet = sql.executeQuery(
-        "select 1 from teams where teams.teamId = " + str(
-            teamId))
+    resultSet = sql.executeQuery("select 1 from teams where teams.teamId = %s", (teamId,))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '团队不存在'}
     resultSet = sql.executeQuery(
-        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
-            teamId))
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from "
+        "ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = %s",
+        (teamId,)
+    )
     res['isInTeamAndHasPermission'] = False
     for i in resultSet:
         if i[1] == uid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
@@ -101,10 +108,18 @@ def save_team_info():
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     data = request.get_json()
     sql.executeUpdate(
-        "update teams set teamAvatar = '" + str(data['teamAvatar']) + "', teamDescription = '" + str(data[
-                                                                                                         'teamDescription']) + "', teamName = '" + str(
-            data['teamName']) + "', theWechatOfTeam = '" + str(data['theWechatOfTeam']) + "', thePhoneOfTeam = '" + str(
-            data['thePhoneOfTeam']) + "', location = '" + str(data['location']) + "', theEmailOfTeam = '" + str(
-            data['theEmailOfTeam']) + "', teamIntroduce = '" + str(data['teamIntroduce']) + "' where teamId = " + str(
-            teamId))
+        "update teams set teamAvatar = %s, teamDescription = %s, teamName = %s, theWechatOfTeam = %s, "
+        "thePhoneOfTeam = %s, location = %s, theEmailOfTeam = %s, teamIntroduce = %s where teamId = %s",
+        (
+            data['teamAvatar'],
+            data['teamDescription'],
+            data['teamName'],
+            data['theWechatOfTeam'],
+            data['thePhoneOfTeam'],
+            data['location'],
+            data['theEmailOfTeam'],
+            data['teamIntroduce'],
+            teamId,
+        )
+    )
     return jsonify({'status': 'success', 'message': '保存成功'})

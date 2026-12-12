@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { InputText } from 'primeng/inputtext';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { ButtonDirective } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { MultiSelect } from 'primeng/multiselect';
@@ -13,7 +13,7 @@ import { ApiService } from '../../layout/service/api.service';
     standalone: true,
     imports: [
         InputText,
-        InputTextarea,
+        Textarea,
         ButtonDirective,
         FormsModule,
         MultiSelect,
@@ -29,7 +29,7 @@ import { ApiService } from '../../layout/service/api.service';
                 <span class="text-lg">标题（必填）</span>
                 <input pInputText type="text" class="w-10/12" placeholder="标题" [(ngModel)]="title" />
                 <span class="text-lg">内容（必填）</span>
-                <textarea pInputTextarea type="text" class="w-10/12" style="height: 40vw" placeholder="内容"
+                <textarea pTextarea type="text" class="w-10/12" style="height: 40vw" placeholder="内容"
                           id="contect" [(ngModel)]="content"></textarea>
                 <span class="text-lg">标签</span>
                 <p-multiselect class="w-10/12" [options]="multiselectYourTags" [(ngModel)]="multiselectSelectedTags"

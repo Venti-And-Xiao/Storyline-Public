@@ -2,8 +2,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import local_now, session_token
 from server.SQL import sql
 from server.config import timezone
 
@@ -12,8 +12,6 @@ utc_now = datetime.now(pytz.utc)
 currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 overviewTeam = Blueprint('overviewTeam', __name__, template_folder='templates')
-
-CORS(overviewTeam, supports_credentials=True)
 
 
 @overviewTeam.route('/api/team/overview', methods=['GET'])
@@ -24,12 +22,14 @@ def overview_team():
     if Cookies is None or len(Cookies) == 0:
         uid = "-1"
     else:
-        token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+        token = session_token(Cookies)
         if token is None:
             uid = "-1"
         else:
             resultSet = sql.executeQuery(
-                "select uid from OnlineUser where token = '" + token + "'")
+                "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+                (token, local_now())
+            )
             if len(resultSet) > 0:
                 uid = resultSet[0][0]
             else:
@@ -40,8 +40,11 @@ def overview_team():
     else:
         teamId = int(teamId)
     resultSet = sql.executeQuery(
-        "select teams.teamName, teams.teamDescription, teams.teamAvatar, teams.theWechatOfTeam, teams.thePhoneOfTeam, teams.location, teams.theEmailOfTeam, teams.teamIntroduce from teams where teams.teamId = " + str(
-            teamId))
+        "select teams.teamName, teams.teamDescription, teams.teamAvatar, teams.theWechatOfTeam, "
+        "teams.thePhoneOfTeam, teams.location, teams.theEmailOfTeam, teams.teamIntroduce from teams where "
+        "teams.teamId = %s",
+        (teamId,)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '团队不存在'})
     for i in resultSet:
@@ -55,8 +58,10 @@ def overview_team():
         res['teamIntroduce'] = i[7]
         break
     resultSet = sql.executeQuery(
-        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
-            teamId))
+        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from "
+        "ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = %s",
+        (teamId,)
+    )
     res['isInTeam'] = False
     for i in resultSet:
         if i[1] == uid:
@@ -70,13 +75,18 @@ def overview_team():
     if res['isInTeam']:
         # 统计所有的成员
         resultSet = sql.executeQuery(
-            "select ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
-                teamId))
+            "select ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where "
+            "ThePermissionsOfTheUserInTheTeam.teamId = %s",
+            (teamId,)
+        )
         res['memberCount'] = len(resultSet)
         # 统计所有的storyboard
         resultSet = sql.executeQuery(
-            "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and storyboard_team.teamId = " + str(
-                teamId))
+            "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, "
+            "storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and "
+            "storyboard_team.teamId = %s",
+            (teamId,)
+        )
         res1 = []
         for i in resultSet:
             res1.append({
@@ -95,8 +105,11 @@ def overview_team():
                 res['storyboardCountTrash'] += 1
         # 统计所有的Storyline
         resultSet = sql.executeQuery(
-            "select Storyline_team.StorylineId, Storyline.isFinished, Storyline.isInTrashBin from Storyline, Storyline_team where Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = " + str(
-                teamId))
+            "select Storyline_team.StorylineId, Storyline.isFinished, Storyline.isInTrashBin from Storyline, "
+            "Storyline_team where Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = "
+            "%s",
+            (teamId,)
+        )
         res1 = []
         for i in resultSet:
             res1.append({
@@ -115,8 +128,10 @@ def overview_team():
                 res['storylineCountTrash'] += 1
         # 统计所有的Script
         resultSet = sql.executeQuery(
-            "select script_team.ScriptId, Script.isFinished, Script.isInTrashBin from Script, script_team where script_team.ScriptId = Script.ScriptId and script_team.teamId = " + str(
-                teamId))
+            "select script_team.ScriptId, Script.isFinished, Script.isInTrashBin from Script, script_team where "
+            "script_team.ScriptId = Script.ScriptId and script_team.teamId = %s",
+            (teamId,)
+        )
         res1 = []
         for i in resultSet:
             res1.append({
@@ -136,13 +151,19 @@ def overview_team():
     else:
         # 统计公开的成员
         resultSet = sql.executeQuery(
-            "select ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = " + str(
-                teamId) + " and ThePermissionsOfTheUserInTheTeam.showYouInThisTeam = 1")
+            "select ThePermissionsOfTheUserInTheTeam.uid from ThePermissionsOfTheUserInTheTeam where "
+            "ThePermissionsOfTheUserInTheTeam.teamId = %s and ThePermissionsOfTheUserInTheTeam.showYouInThisTeam "
+            "= 1",
+            (teamId,)
+        )
         res['memberCount'] = len(resultSet)
         # 统计公开的storyboard
         resultSet = sql.executeQuery(
-            "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and storyboard_team.teamId = " + str(
-                teamId) + " and isPublic = 1")
+            "select storyboard_team.storyboardId, storyboard.isFinished, storyboard.isInTrashBin from storyboard, "
+            "storyboard_team where storyboard_team.storyboardId = storyboard.StoryboardId and "
+            "storyboard_team.teamId = %s and isPublic = 1",
+            (teamId,)
+        )
         res1 = []
         for i in resultSet:
             res1.append({
@@ -161,8 +182,11 @@ def overview_team():
                 res['storyboardCountTrash'] += 1
         # 统计公开的Storyline
         resultSet = sql.executeQuery(
-            "select Storyline_team.StorylineId, Storyline.isFinished, Storyline.isInTrashBin from Storyline, Storyline_team where Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = " + str(
-                teamId) + " and isPublic = 1")
+            "select Storyline_team.StorylineId, Storyline.isFinished, Storyline.isInTrashBin from Storyline, "
+            "Storyline_team where Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = "
+            "%s and isPublic = 1",
+            (teamId,)
+        )
         res1 = []
         for i in resultSet:
             res1.append({
@@ -181,8 +205,10 @@ def overview_team():
                 res['storylineCountTrash'] += 1
         # 统计公开的Script
         resultSet = sql.executeQuery(
-            "select script_team.ScriptId, Script.isFinished, Script.isInTrashBin from Script, script_team where script_team.ScriptId = Script.ScriptId and script_team.teamId = " + str(
-                teamId) + " and isPublic = 1")
+            "select script_team.ScriptId, Script.isFinished, Script.isInTrashBin from Script, script_team where "
+            "script_team.ScriptId = Script.ScriptId and script_team.teamId = %s and isPublic = 1",
+            (teamId,)
+        )
         res1 = []
         for i in resultSet:
             res1.append({

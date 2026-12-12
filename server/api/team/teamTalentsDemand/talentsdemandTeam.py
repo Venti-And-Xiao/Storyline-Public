@@ -2,8 +2,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request
+from server.sessions import local_now, session_token
 from server.config import timezone
-from flask_cors import CORS
 
 from server.SQL import sql
 
@@ -15,8 +15,6 @@ currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 talentsdemand = Blueprint('talentsdemand', __name__, template_folder='templates')
 
-CORS(talentsdemand, supports_credentials=True)
-
 
 @talentsdemand.route('/api/team/talentsdemand_Team', methods=['GET'])
 def talentsdemand_team():
@@ -27,8 +25,11 @@ def talentsdemand_team():
     else:
         teamId = int(teamId)
     resultSet = sql.executeQuery(
-        "select PersonnelDemandInformationId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact from PersonnelDemandInformation where PersonnelDemandInformation.teamId = " + str(
-            teamId))
+        "select "
+        "PersonnelDemandInformationId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact "
+        "from PersonnelDemandInformation where PersonnelDemandInformation.teamId = %s",
+        (teamId,)
+    )
     res1 = []
     # 1为未开始，2为进行中，3为已结束
     condition1 = {'1': '未开始', '2': '进行中', '3': '已结束'}
@@ -58,8 +59,12 @@ def talentsdemand_team_getTalentsdemand():
     if TalentDemandId is None:
         return {'status': 'failed', 'message': '未指定需求'}
     resultSet = sql.executeQuery(
-        "select PersonnelDemandInformationId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact from PersonnelDemandInformation where PersonnelDemandInformation.teamId = " + str(
-            teamId) + " and PersonnelDemandInformationId = " + str(TalentDemandId))
+        "select "
+        "PersonnelDemandInformationId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact "
+        "from PersonnelDemandInformation where PersonnelDemandInformation.teamId = %s and "
+        "PersonnelDemandInformationId = %s",
+        (teamId, TalentDemandId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '需求不存在'}
     # 1为未开始，2为进行中，3为已结束
@@ -95,11 +100,13 @@ def talentsdemand_team_add():
     contact = data.get('contact')
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -111,14 +118,27 @@ def talentsdemand_team_add():
     if position is None or SurplusNumber is None or RequirementDescription is None or salary is None or MeansOfPayments is None or contact is None or condition is None:
         return {'status': 'failed', 'message': '信息不完整'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
-            "insert into PersonnelDemandInformation (teamId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact) values ({},'{}',{},'{}',{},{},{},'{}')".format(
-                teamId, position, SurplusNumber, RequirementDescription, salary, MeansOfPayments, condition, contact))
+            "insert into PersonnelDemandInformation "
+            "(teamId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact) "
+            "values (%s,%s,%s,%s,%s,%s,%s,%s)",
+            (
+                teamId,
+                position,
+                SurplusNumber,
+                RequirementDescription,
+                salary,
+                MeansOfPayments,
+                condition,
+                contact,
+            )
+        )
         return {'status': 'success'}
     else:
         return {'status': 'failed', 'message': '您没有权限'}
@@ -132,11 +152,13 @@ def talentsdemand_team_delete():
     TalentDemandId = request.args.get('id')
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -146,14 +168,16 @@ def talentsdemand_team_delete():
     if TalentDemandId is None:
         return {'status': 'failed', 'message': '未指定需求'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
-            "delete from PersonnelDemandInformation where PersonnelDemandInformationId = " + str(
-                TalentDemandId) + " and teamId = " + str(teamId))
+            "delete from PersonnelDemandInformation where PersonnelDemandInformationId = %s and teamId = %s",
+            (TalentDemandId, teamId)
+        )
         return {'status': 'success'}
     else:
         return {'status': 'failed', 'message': '您没有权限'}
@@ -177,11 +201,13 @@ def talentsdemand_team_update():
           type(condition), type(contact))
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -193,15 +219,28 @@ def talentsdemand_team_update():
     if position is None or SurplusNumber is None or RequirementDescription is None or salary is None or MeansOfPayments is None or contact is None or condition is None:
         return {'status': 'failed', 'message': '信息不完整'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         sql.executeUpdate(
-            "update PersonnelDemandInformation set position = '{}',SurplusNumber = {},RequirementDescription = '{}',salary = {},MeansOfPayments = {},`condition` = '{}',contact = '{}' where PersonnelDemandInformationId = {} and teamId = {}".format(
-                position, SurplusNumber, RequirementDescription, salary, MeansOfPayments, condition, contact,
-                TalentDemandId, teamId))
+            "update PersonnelDemandInformation set position = %s,SurplusNumber = %s,RequirementDescription = "
+            "%s,salary = %s,MeansOfPayments = %s,`condition` = %s,contact = %s where PersonnelDemandInformationId "
+            "= %s and teamId = %s",
+            (
+                position,
+                SurplusNumber,
+                RequirementDescription,
+                salary,
+                MeansOfPayments,
+                condition,
+                contact,
+                TalentDemandId,
+                teamId,
+            )
+        )
         return {'status': 'success'}
     else:
         return {'status': 'failed', 'message': '您没有权限'}

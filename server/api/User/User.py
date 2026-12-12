@@ -1,53 +1,23 @@
-import hashlib
-import random
-import os
-import smtplib
-from datetime import datetime, timedelta
-from email.mime.text import MIMEText
-from email.utils import formataddr
+import re
+import secrets
+from datetime import timedelta
 
 import pymysql
-import pytz
-from flask import Blueprint, request, jsonify
-from flask_cors import CORS
+from flask import Blueprint, jsonify, request
+from werkzeug.security import generate_password_hash
 
+from server.api.User.credentials import (
+    code_matches, issue_code, password_matches, password_record, valid_email,
+)
+from server.config import webmaster
+from server.sessions import local_now, session_token, verifyUserLogin
 from server.SQL import sql
-from server.config import timezone, webmaster
-
-utc_now = datetime.now(pytz.utc)
-
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
-
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    try:
-        token = dict([i.split('=') for i in cookies.split('; ')])['token']
-        resultSet = sql.executeQuery(
-            "select uid from OnlineUser where token = '" + token + "'")
-    except KeyError:
-        return False, None
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
-
-
-def calculate_md5(input_string):
-    # Create a md5 hash object
-    md5_hash = hashlib.md5()
-
-    # Update the hash object with the bytes of the input string
-    md5_hash.update(input_string.encode('utf-8'))
-
-    # Get the hexadecimal representation of the digest
-    return md5_hash.hexdigest()
-
 
 user = Blueprint('user', __name__, template_folder='templates')
 
-CORS(user, supports_credentials=True)
+
+def failed(message):
+    return jsonify({'status': 'failed', 'message': message})
 
 
 @user.route('/api/user/login', methods=['POST'])
@@ -55,53 +25,52 @@ def login():
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
-    rememberMe = data.get('rememberMe', False)
-    resultSet = sql.executeQuery("select uid, password, pwdSalt from users where username = '" + username + "'")
-    if len(resultSet) == 1:
-        newpassword = calculate_md5(password + resultSet[0][2])
-        if resultSet[0][1] == newpassword:
-            currentTime = utc_now.astimezone(pytz.timezone(timezone))
-            token = calculate_md5(username + currentTime.strftime('%Y-%m-%d %H:%M:%S'))
-            if rememberMe:
-                expireTime = currentTime + timedelta(days=7)
-            else:
-                expireTime = currentTime + timedelta(days=1)
-            resultSet1 = sql.executeQuery("select 1 from OnlineUser where token = '" + token + "'")
-            if len(resultSet1) != 0:
-                sql.executeUpdate("delete from OnlineUser where token = '" + token + "'")
-            sql.executeUpdate("insert into OnlineUser (uid, token, expireTime) values ('" + str(
-                resultSet[0][0]) + "', '" + token + "', '" + expireTime.strftime(
-                '%Y-%m-%d %H:%M:%S') + "')")
-            return jsonify({'status': 'success', 'message': '登录成功', 'token': token})
-        else:
-            return jsonify({'status': 'failed', 'message': '密码错误'})
-    else:
-        return jsonify({'status': 'failed', 'message': '用户不存在'})
+    if not isinstance(username, str) or not username:
+        return failed('用户名或密码错误')
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT uid, password, pwdSalt FROM users WHERE username = %s FOR UPDATE", (username,))
+        account = cursor.fetchone()
+        if not account or not password_matches(password, account[1], account[2]):
+            return failed('用户名或密码错误')
+        uid, stored, salt = account
+        if salt or not stored.startswith('scrypt:'):
+            cursor.execute(
+                "UPDATE users SET password = %s, pwdSalt = NULL WHERE uid = %s",
+                (generate_password_hash(password, method='scrypt'), uid),
+            )
+        token = secrets.token_hex(32)
+        expiry = local_now() + timedelta(days=7 if data.get('rememberMe') is True else 1)
+        cursor.execute(
+            "INSERT INTO OnlineUser (uid, token, expireTime) VALUES (%s, %s, %s)",
+            (uid, token, expiry),
+        )
+    return jsonify({'status': 'success', 'message': '登录成功', 'token': token})
 
 
 @user.route('/api/user/register', methods=['POST'])
 def register():
     data = request.get_json()
     username = data.get('username')
-    # username must be characters or numbers
-    if not username.isalnum():
-        return jsonify({'status': 'failed', 'message': '用户名只能包含字母和数字'})
-    password = data.get('password')
-    passwordConfirm = data.get('passwordConfirm')
     email = data.get('email')
-    salt = data.get('token')
-    if password != passwordConfirm:
-        return jsonify({'status': 'failed', 'message': '两次密码不一致'})
-    resultSet = sql.executeQuery("select username from users where username = '" + username + "'")
-    if len(resultSet) == 0:
-        maxUid = sql.executeQuery("select max(uid) from users")[0][0]
-        if maxUid is None:
-            maxUid = 0
-        sql.executeUpdate("insert into users (uid, username, password, pwdSalt, email) values (" + str(
-            maxUid + 1) + ", '" + username + "', '" + password + "', '" + salt + "', '" + email + "')")
-        return jsonify({'status': 'success', 'message': '注册成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '用户已存在'})
+    if not isinstance(username, str) or not re.fullmatch('[a-zA-Z0-9]{1,100}', username):
+        return failed('用户名只能包含字母和数字')
+    if not valid_email(email):
+        return failed('邮箱格式错误')
+    record = password_record(data)
+    if not record:
+        return failed('密码为空或两次密码不一致')
+    try:
+        with sql.transaction() as cursor:
+            cursor.execute("SELECT uid FROM users ORDER BY uid DESC LIMIT 1 FOR UPDATE")
+            last = cursor.fetchone()
+            uid = last[0] + 1 if last else 1
+            cursor.execute(
+                "INSERT INTO users (uid, username, password, pwdSalt, email) VALUES (%s, %s, %s, %s, %s)",
+                (uid, username, record[0], record[1], email),
+            )
+    except pymysql.err.IntegrityError:
+        return failed('用户名或邮箱已被使用')
+    return jsonify({'status': 'success', 'message': '注册成功'})
 
 
 @user.route('/api/user/avatar', methods=['GET'])
@@ -109,16 +78,10 @@ def avatar():
     cookies = request.headers.get('Cookies')
     if cookies is None or len(cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    try:
-        token = dict([i.split('=') for i in cookies.split('; ')])['token']
-        resultSet = sql.executeQuery(
-            "select uid from OnlineUser where token = '" + token + "'")
-    except KeyError:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select avatar from users where uid = '" + str(resultSet[0][0]) + "'")
+    logged_in, uid = verifyUserLogin(cookies)
+    if not logged_in:
+        return failed('未登录')
+    resultSet = sql.executeQuery("select avatar from users where uid = %s", (uid,))
     return jsonify({'status': 'success', 'avatar': resultSet[0][0]})
 
 
@@ -127,10 +90,13 @@ def verifyLogin():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token')
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select 1 from OnlineUser where token = '" + token + "' LIMIT 1")
+    resultSet = sql.executeQuery(
+        "select 1 from OnlineUser where token = %s and OnlineUser.expireTime > %s LIMIT 1",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
         return jsonify({'status': 'success', 'message': '已登录'})
     else:
@@ -148,17 +114,19 @@ def getUserInfo():
         Cookies = request.headers.get('Cookies')
         if Cookies is None or len(Cookies) == 0:
             return jsonify({'status': 'failed', 'message': '未登录'})
-        token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+        token = session_token(Cookies)
         if token is None:
             return jsonify({'status': 'failed', 'message': '未登录'})
         resultSet = sql.executeQuery(
-            "select distinct uid from OnlineUser where token = '" + token + "'")
+            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+            (token, local_now())
+        )
         if len(resultSet) == 1:
             uid = resultSet[0][0]
             onlyUseCookie = True
         else:
             return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
+    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = %s", (uid,))
     if len(resultSet) != 0 and resultSet[0][0] == 1:
         canJudge = True
         hasPermissionManagePermission = False
@@ -173,8 +141,10 @@ def getUserInfo():
     else:
         isWebmaster = False
     resultSet = sql.executeQuery(
-        "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, displayEmail, displayPhone, displayQQ, displayWechat, isVerified from users where uid = " + str(
-            uid))
+        "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, "
+        "displayEmail, displayPhone, displayQQ, displayWechat, isVerified from users where uid = %s",
+        (uid,)
+    )
     if len(resultSet) == 1:
         if onlyUseCookie:
             if str(webmaster) == str(resultSet[0][0]):
@@ -226,14 +196,17 @@ def getUserInfo():
             })
         elif not onlyUseCookie and teamId is not None:
             resultSet1 = sql.executeQuery(
-                "select 1 from StorylineWeb.ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                    uid) + " and teamId = " + str(teamId))
+                "select 1 from StorylineWeb.ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+                (uid, teamId)
+            )
             if len(resultSet1) == 0:
                 return jsonify({'status': 'failed', 'message': '没有权限'})
             else:
                 resultSet2 = sql.executeQuery(
-                    "select PermissionName from StorylineWeb.ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                        uid) + " and teamId = " + str(teamId))
+                    "select PermissionName from StorylineWeb.ThePermissionsOfTheUserInTheTeam where uid = %s and "
+                    "teamId = %s",
+                    (uid, teamId)
+                )
                 role = resultSet2[0][0]
                 if str(webmaster) == str(resultSet[0][0]):
                     isWebmaster = True
@@ -342,9 +315,12 @@ def updateQQ():
     token = request.headers.get('token')
     data = request.get_json()
     QQ = data.get('QQ')
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
-        sql.executeUpdate("update users set QQ = '" + QQ + "' where uid = '" + resultSet[0][0] + "'")
+        sql.executeUpdate("update users set QQ = %s where uid = %s", (QQ, resultSet[0][0]))
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -355,9 +331,12 @@ def updateWechat():
     token = request.headers.get('token')
     data = request.get_json()
     wechat = data.get('wechat')
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
-        sql.executeUpdate("update users set wechat = '" + wechat + "' where uid = '" + resultSet[0][0] + "'")
+        sql.executeUpdate("update users set wechat = %s where uid = %s", (wechat, resultSet[0][0]))
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -368,9 +347,12 @@ def updatePhone():
     token = request.headers.get('Cookies')
     data = request.get_json()
     phone = data.get('phone')
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
-        sql.executeUpdate("update users set phone = '" + phone + "' where uid = '" + resultSet[0][0] + "'")
+        sql.executeUpdate("update users set phone = %s where uid = %s", (phone, resultSet[0][0]))
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -378,90 +360,46 @@ def updatePhone():
 
 @user.route('/api/user/updateEmail', methods=['POST'])
 def updateEmail():
-    Cookie = request.headers.get('Cookies')
-    if Cookie is None or len(Cookie) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookie.split('; ')])['token']
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
     data = request.get_json()
     email = data.get('email')
-    code = data.get('code')
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) == 1:
-        res1 = sql.executeQuery(
-            "select code, expireDate from verifyCode where email = '" + email + "' and uid = " + str(
-                resultSet[0][0]) + " order by expireDate desc limit 1")
-        if len(res1) == 0:
-            return jsonify({'status': 'failed', 'message': '验证码错误'})
-        if res1[0][0] != code:
-            return jsonify({'status': 'failed', 'message': '验证码错误'})
-        currentTime = utc_now.astimezone(pytz.timezone(timezone))
-        if currentTime.strftime('%Y-%m-%d %H:%M:%S') > res1[0][1].strftime('%Y-%m-%d %H:%M:%S'):
-            return jsonify({'status': 'failed', 'message': '验证码过期'})
-        sql.executeUpdate("update users set email = '" + email + "' where uid = " + str(resultSet[0][0]))
-        sql.executeUpdate("delete from verifyCode where email = '" + email + "' and uid = " + str(resultSet[0][0]))
-        return jsonify({'status': 'success', 'message': '更新成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    if not valid_email(email):
+        return failed('邮箱格式错误')
+    try:
+        with sql.transaction() as cursor:
+            cursor.execute("SELECT email FROM users WHERE uid = %s FOR UPDATE", (uid,))
+            account = cursor.fetchone()
+            if not account or not code_matches(cursor, email, data.get('code'), uid):
+                return failed('验证码错误或已过期')
+            cursor.execute("UPDATE users SET email = %s WHERE uid = %s", (email, uid))
+            cursor.execute("DELETE FROM verifyCode WHERE uid = %s", (uid,))
+            cursor.execute("DELETE FROM recoverCode WHERE email IN (%s, %s)", (account[0], email))
+    except pymysql.err.IntegrityError:
+        return failed('邮箱已被注册')
+    return jsonify({'status': 'success', 'message': '更新成功'})
 
 
-@user.route('/api/user/sendVerifyCode', methods=['POST'])  # 用于更改邮箱发送验证码的部分
+@user.route('/api/user/sendVerifyCode', methods=['POST'])
 def sendVerifyCode():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    sender = os.getenv('STORYLINE_SMTP_USER')
-    if cookies is None or len(cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in cookies.split('; ')])['token']
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
-    uid = resultSet[0][0]
-    if len(resultSet) == 1:
-        resultSet = sql.executeQuery("select name from users where uid = " + str(uid))
-        Tosomeone = resultSet[0][0]
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    email = data.get('email')
-    resultSet = sql.executeQuery("select distinct uid from users where email = '" + email + "'")
-    if len(resultSet) != 0:
-        return jsonify({'status': 'failed', 'message': '邮箱已被注册'})
-    else:
-        verifyCode = str(random.randint(100000, 999999))
-        try:
-            mail_host = os.getenv('STORYLINE_SMTP_HOST')  # 设置服务器
-            mail_user = os.getenv('STORYLINE_SMTP_USER')  # 用户名
-            mail_pass = os.getenv('STORYLINE_SMTP_PASSWORD')  # 口令
-            if not (mail_host and mail_user and mail_pass):
-                return jsonify({'status': 'failed', 'message': '邮件服务未配置'})
-            smtpObj = smtplib.SMTP(mail_host, 25)  # 25 为 SMTP 端口号
-            smtpObj.login(mail_user, mail_pass)
-            msg = MIMEText('当前，您正在修改 Storyline 网站的邮箱，您的验证码是：' + verifyCode, 'plain', 'utf-8')
-            msg['From'] = formataddr(('Storyline网站', sender))  # 发件人昵称和邮箱
-            msg['To'] = formataddr((Tosomeone, email))  # 收件人昵称和邮箱
-            msg['Subject'] = 'Storyline网站邮箱修改'  # 邮件标题
-            smtpObj.sendmail(sender, email, msg.as_string())
-        except smtplib.SMTPException as e:
-            print(e)
-            return jsonify({'status': 'failed', 'message': '发送失败' + e.__str__()})
-        currentTime = utc_now.astimezone(pytz.timezone(timezone))
-        expireDate = currentTime + timedelta(minutes=10)
-        sql.executeUpdate(
-            "insert into verifyCode (uid, email, code, expireDate) values ('" + str(
-                uid) + "', '" + email + "', '" + verifyCode + "', '" + expireDate.strftime("%Y-%m-%d %H:%M:%S") + "')")
-        smtpObj.quit()
-        return jsonify({'status': 'success', 'message': '发送成功'})
-
-
-# 弃用 signature
-# @user.route('/api/user/updateSignature', methods=['POST'])
-# def updateSignature():
-#     token = request.headers.get('token')
-#     data = request.get_json()
-#     signature = data.get('signature')
-#     resultSet = sql.executeQuery("select * from OnlineUser where token = '" + token + "'")
-#     if len(resultSet) == 1:
-#         sql.executeUpdate("update users set signature = '" + signature + "' where uid = '" + resultSet[0][1] + "'")
-#         return jsonify({'status': 'success', 'message': '更新成功'})
-#     else:
-#         return jsonify({'status': 'failed', 'message': '未登录'})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
+    email = request.get_json().get('email')
+    if not valid_email(email):
+        return failed('邮箱格式错误')
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT uid FROM users WHERE uid = %s FOR UPDATE", (uid,))
+        if not cursor.fetchone():
+            return failed('未登录')
+        cursor.execute("SELECT uid FROM users WHERE email = %s", (email,))
+        if cursor.fetchone():
+            return failed('邮箱已被注册')
+        error = issue_code(cursor, email, uid)
+    if error:
+        return failed(error)
+    return jsonify({'status': 'success', 'message': '发送成功'})
 
 
 @user.route('/api/user/updateAvatar', methods=['POST'])
@@ -469,30 +407,48 @@ def updateAvatar():
     token = request.headers.get('Cookies')
     data = request.get_json()
     avatar = data.get('avatar')
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
-        sql.executeUpdate("update users set avatar = '" + avatar + "' where uid = '" + resultSet[0][0] + "'")
+        sql.executeUpdate("update users set avatar = %s where uid = %s", (avatar, resultSet[0][0]))
         return jsonify({'status': 'success', 'message': '更新成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
 
 
 @user.route('/api/user/updatePassword', methods=['POST'])
-def updatePassword():
-    token = request.headers.get('Cookies')
+@user.route('/api/user/changePassword', methods=['POST'])
+def user_change_password():
     data = request.get_json()
-    oldPassword = data.get('oldPassword')
-    newPassword = data.get('newPassword')
-    resultSet = sql.executeQuery(
-        "select distinct uid, password from OnlineUser, users where OnlineUser.token = '" + token + "' and OnlineUser.uid = users.uid")
-    if len(resultSet) == 1:
-        if resultSet[0][1] == oldPassword:
-            sql.executeUpdate("update users set password = '" + newPassword + "' where uid = '" + resultSet[0][0] + "'")
-            return jsonify({'status': 'success', 'message': '更新成功'})
-        else:
-            return jsonify({'status': 'failed', 'message': '密码错误'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    old = data.get('oldPassword')
+    new = data.get('newPassword')
+    if not isinstance(new, str) or not new or len(new) > 1024:
+        return failed('新密码格式错误')
+    if request.path.endswith('/changePassword') and new != data.get('newPasswordAgain'):
+        return failed('两次密码不一致')
+    cookies = request.headers.get('Cookies', '')
+    token = session_token(cookies) if '=' in cookies else cookies
+    if not token:
+        return failed('未登录')
+    with sql.transaction() as cursor:
+        cursor.execute(
+            "SELECT users.uid, password, pwdSalt, email FROM users JOIN OnlineUser ON users.uid = OnlineUser.uid "
+            "WHERE OnlineUser.token = %s AND OnlineUser.expireTime > %s FOR UPDATE", (token, local_now())
+        )
+        account = cursor.fetchone()
+        if not account:
+            return failed('未登录')
+        if not password_matches(old, account[1], account[2]):
+            return failed('原密码错误')
+        cursor.execute(
+            "UPDATE users SET password = %s, pwdSalt = NULL WHERE uid = %s",
+            (generate_password_hash(new, method='scrypt'), account[0]),
+        )
+        cursor.execute("DELETE FROM OnlineUser WHERE uid = %s AND token <> %s", (account[0], token))
+        cursor.execute("DELETE FROM recoverCode WHERE email = %s", (account[3],))
+    return jsonify({'status': 'success', 'message': '修改成功'})
 
 
 @user.route('/api/user/logout', methods=['GET'])
@@ -500,10 +456,13 @@ def logout():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    token = session_token(Cookies)
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
-        sql.executeUpdate("delete from OnlineUser where token = '" + token + "'")
+        sql.executeUpdate("delete from OnlineUser where token = %s", (token,))
         return jsonify({'status': 'success', 'message': '登出成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -514,20 +473,18 @@ def saveUserInfo():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    token = session_token(Cookies)
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
         currentUid = resultSet[0][0]
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select username from users where uid = " + str(currentUid))
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '用户不存在'})
-    originalUsername = resultSet[0][0]
     data = request.get_json()
     name = data.get('name')
     phone = data.get('phone')
-    email = data.get('email')
     sex = data.get('sex')
     age = data.get('age')
     avatar = data.get('avatar')
@@ -536,8 +493,6 @@ def saveUserInfo():
     location = data.get('location')
     if phone is None:
         phone = ''
-    if email is None:
-        return jsonify({'status': 'failed', 'message': '邮箱不能为空'})
     if name is None or len(name) == 0:
         return jsonify({'status': 'failed', 'message': '艺名不能为空'})
     if sex is None:
@@ -573,11 +528,25 @@ def saveUserInfo():
     else:
         displayWeChat = 0
     sql.executeUpdate(
-        "update users set name = '" + name + "', phone = '" + phone + "', email = '" + email + "', sex = '" + sex + "', age = " + str(
-            age) + ", avatar = '" + avatar + "', QQ = '" + QQ + "', WeChat = '" + WeChat + "', location = '" + location + "', displayEmail = '" + str(
-            displayEmail) + "', displayPhone = '" + str(displayPhone) + "', displayQQ = '" + str(
-            displayQQ) + "', displayWeChat = '" + str(displayWeChat) + "' where uid = " + str(
-            currentUid))
+        "update users set name = %s, phone = %s, sex = %s, age = %s, avatar = %s, QQ = %s, WeChat = "
+        "%s, location = %s, displayEmail = %s, displayPhone = %s, displayQQ = %s, displayWeChat = %s where uid = "
+        "%s",
+        (
+            name,
+            phone,
+            sex,
+            age,
+            avatar,
+            QQ,
+            WeChat,
+            location,
+            displayEmail,
+            displayPhone,
+            displayQQ,
+            displayWeChat,
+            currentUid,
+        )
+    )
     return jsonify({'status': 'success', 'message': '更新成功'})
 
 
@@ -586,7 +555,9 @@ def SearchUser():
     data = request.get_json()
     keyword = data.get('keyword')
     resultSet = sql.executeQuery(
-        "select distinct uid, username, name, avatar from users where username LIKE '%" + keyword + "%' or name LIKE '%" + keyword + "%'")
+        "select distinct uid, username, name, avatar from users where username LIKE %s or name LIKE %s",
+        (f"%{keyword}%", f"%{keyword}%")
+    )
     result = []
     for i in resultSet:
         result.append({
@@ -603,15 +574,19 @@ def follow():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = session_token(Cookies)
     uid = request.args.get('uid')
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
         currentUid = resultSet[0][0]
         try:
             sql.executeUpdate(
-                "insert into followingAndFollower (followingUid, FollowerUid) values (" + str(currentUid) + ", " + str(
-                    uid) + ")")
+                "insert into followingAndFollower (followingUid, FollowerUid) values (%s, %s)",
+                (currentUid, uid)
+            )
             return jsonify({'status': 'success', 'message': '关注成功'})
         except pymysql.err.OperationalError as e:
             return jsonify({'status': 'failed', 'message': '关注失败'})
@@ -624,14 +599,18 @@ def unfollow():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
+    token = session_token(Cookies)
     uid = request.args.get('uid')
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
         currentUid = resultSet[0][0]
         sql.executeUpdate(
-            "delete from followingAndFollower where followingUid = " + str(currentUid) + " and FollowerUid = " + str(
-                uid))
+            "delete from followingAndFollower where followingUid = %s and FollowerUid = %s",
+            (currentUid, uid)
+        )
         return jsonify({'status': 'success', 'message': '取消关注成功'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
@@ -642,13 +621,18 @@ def getFollowing():
     FollowerUid = request.args.get('uid')
     Cookies = request.headers.get('Cookies')
     if Cookies is not None and len(Cookies) > 0:
-        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-        resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+        token = session_token(Cookies)
+        resultSet = sql.executeQuery(
+            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+            (token, local_now())
+        )
         if len(resultSet) == 1:
             FollowingUid = resultSet[0][0]
             resultSet = sql.executeQuery(
-                "select distinct followingUid, FollowerUid from followingAndFollower where followingUid = " + str(
-                    FollowingUid) + " and FollowerUid = " + str(FollowerUid))
+                "select distinct followingUid, FollowerUid from followingAndFollower where followingUid = %s and "
+                "FollowerUid = %s",
+                (FollowingUid, FollowerUid)
+            )
             if len(resultSet) > 0:
                 return jsonify({'status': 'success', 'result': True})
             else:
@@ -662,11 +646,14 @@ def updateOtherThings():
     introduce = data.get('introduce')
     Cookies = request.headers.get('Cookies')
     if Cookies is not None and len(Cookies) > 0:
-        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-        resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+        token = session_token(Cookies)
+        resultSet = sql.executeQuery(
+            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+            (token, local_now())
+        )
         if len(resultSet) == 1:
             currentUid = resultSet[0][0]
-            sql.executeUpdate("update users set introduce = '" + introduce + "' where uid = " + str(currentUid))
+            sql.executeUpdate("update users set introduce = %s where uid = %s", (introduce, currentUid))
             return jsonify({'status': 'success', 'message': '更新成功'})
     return jsonify({'status': 'failed', 'message': '未登录'})
 
@@ -677,20 +664,27 @@ def user_remove():
     password = data.get('password')
     Cookies = request.headers.get('Cookies')
     if Cookies is not None and len(Cookies) > 0:
-        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-        resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+        token = session_token(Cookies)
+        resultSet = sql.executeQuery(
+            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+            (token, local_now())
+        )
         if len(resultSet) == 1:
             currentUid = resultSet[0][0]
-            resultSet = sql.executeQuery("select password, pwdSalt from users where uid = " + str(currentUid))
-            password = calculate_md5(password + resultSet[0][1])
-            if resultSet[0][0] == password:
-                sql.executeUpdate("delete from users where uid = " + str(currentUid))
-                sql.executeUpdate("delete from OnlineUser where uid = " + str(currentUid))
-                sql.executeUpdate("delete from followingAndFollower where followingUid = " + str(
-                    currentUid) + " or FollowerUid = " + str(currentUid))
-                sql.executeUpdate("delete from permissionGiven where uid = " + str(currentUid))
-                sql.executeUpdate("delete from ThePermissionsOfTheUserInTheTeam where uid = " + str(currentUid))
-                sql.executeUpdate("delete from inspiration where uid = " + str(currentUid))
+            resultSet = sql.executeQuery("select password, pwdSalt from users where uid = %s", (currentUid,))
+            if resultSet and password_matches(password, *resultSet[0]):
+                sql.executeUpdate("delete from users where uid = %s", (currentUid,))
+                sql.executeUpdate("delete from OnlineUser where uid = %s", (currentUid,))
+                sql.executeUpdate(
+                    "delete from followingAndFollower where followingUid = %s or FollowerUid = %s",
+                    (currentUid, currentUid)
+                )
+                sql.executeUpdate("delete from permissionGiven where uid = %s", (currentUid,))
+                sql.executeUpdate(
+                    "delete from ThePermissionsOfTheUserInTheTeam where uid = %s",
+                    (currentUid,)
+                )
+                sql.executeUpdate("delete from inspiration where uid = %s", (currentUid,))
                 return jsonify({'status': 'success', 'message': '删除成功'})
             else:
                 return jsonify({'status': 'failed', 'message': '密码错误'})
@@ -734,8 +728,11 @@ def givePermission():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    token = session_token(Cookies)
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
         currentUid = resultSet[0][0]
         if currentUid == uid:
@@ -744,22 +741,21 @@ def givePermission():
             return jsonify({'status': 'failed', 'message': '没有权限'})
     else:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select ROUId from TheRoleOfUsers where PermissionName = '" + permission + "'")
+    resultSet = sql.executeQuery("select ROUId from TheRoleOfUsers where PermissionName = %s", (permission,))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '权限不存在'})
     ROUId = resultSet[0][0]
-    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = " + str(uid))
+    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = %s", (uid,))
     if len(resultSet) != 0:
-        sql.executeUpdate(
-            "delete from permissionGiven where uid = " + str(uid))
+        sql.executeUpdate("delete from permissionGiven where uid = %s", (uid,))
     if ROUId == 4:
-        sql.executeUpdate(
-            "delete from permissionGiven where uid = " + str(uid))
+        sql.executeUpdate("delete from permissionGiven where uid = %s", (uid,))
         return jsonify({'status': 'success', 'message': '取消成功'})
     sql.executeUpdate(
-        "insert into permissionGiven (uid, ROUId, Description, GivenDate, expireTime, OperatorId) values (" + str(
-            uid) + ", " + str(ROUId) + ", '" + reason + "', '" + giveTime + "', '" + expireTime + "', " + str(
-            currentUid) + ")")
+        "insert into permissionGiven (uid, ROUId, Description, GivenDate, expireTime, OperatorId) values (%s, %s, "
+        "%s, %s, %s, %s)",
+        (uid, ROUId, reason, giveTime, expireTime, currentUid)
+    )
     return jsonify({'status': 'success', 'message': '授权成功'})
 
 
@@ -775,8 +771,11 @@ def uploadAvatar():
     Cookies = request.headers.get('Cookies')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-    resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+    token = session_token(Cookies)
+    resultSet = sql.executeQuery(
+        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) == 1:
         currentUid = resultSet[0][0]
     else:
@@ -787,122 +786,52 @@ def uploadAvatar():
 
 @user.route('/api/user/forgetPassword/getRecoverycode', methods=['POST'])
 def forgetPassword():
-    data = request.get_json()
-    sender = os.getenv('STORYLINE_SMTP_USER')
-    email = data.get('email')
-    recoverCode = str(random.randint(100000, 999999))
-    if email is None:
-        return jsonify({'status': 'failed', 'message': '邮箱不能为空'})
-    elif email.find('@') == -1:
-        return jsonify({'status': 'failed', 'message': '邮箱格式错误'})
-    resultSet = sql.executeQuery("select name from users where email = '" + email + "'")
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '没有与之关联的账号'})
-    ToSomeOne = resultSet[0][0]
-    try:
-        mail_host = os.getenv('STORYLINE_SMTP_HOST')  # 设置服务器
-        mail_user = os.getenv('STORYLINE_SMTP_USER')  # 用户名
-        mail_pass = os.getenv('STORYLINE_SMTP_PASSWORD')  # 口令
-        if not (mail_host and mail_user and mail_pass):
-            return jsonify({'status': 'failed', 'message': '邮件服务未配置'})
-        smtpObj = smtplib.SMTP(mail_host, 25)  # 25 为 SMTP 端口号
-        smtpObj.login(mail_user, mail_pass)
-        msg = MIMEText('您的验证码是：' + recoverCode, 'plain', 'utf-8')
-        msg['From'] = formataddr(('Storyline网站', sender))  # 发件人昵称和邮箱
-        msg['To'] = formataddr((ToSomeOne, email))  # 收件人昵称和邮箱
-        msg['Subject'] = 'Storyline网站密码找回'  # 邮件标题
-        smtpObj.sendmail(sender, email, msg.as_string())
-    except smtplib.SMTPException as e:
-        print(e)
-        return jsonify({'status': 'failed', 'message': '发送失败' + e.__str__()})
-    currentTime = utc_now.astimezone(pytz.timezone(timezone))
-    expireDate = currentTime + timedelta(minutes=10)
-    sql.executeUpdate(
-        "insert into recoverCode (email, code, expireDate) values ('" + email + "', '" + recoverCode + "' , '" + expireDate.strftime(
-            '%Y-%m-%d %H:%M:%S') + "')")
-    smtpObj.quit()
-    return jsonify({'status': 'success', 'message': '发送成功'})
+    email = request.get_json().get('email')
+    if not valid_email(email):
+        return failed('邮箱格式错误')
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT email FROM users WHERE email = %s FOR UPDATE", (email,))
+        account = cursor.fetchone()
+        if account:
+            error = issue_code(cursor, account[0])
+            if error:
+                return failed(error)
+    return jsonify({'status': 'success', 'message': '如邮箱已注册，请查收验证码'})
 
 
 @user.route('/api/user/forgetPassword/verifyRecoverycode', methods=['POST'])
 def verifyRecoverycode():
     data = request.get_json()
     email = data.get('email')
-    code = data.get('code')
-    resultSet = sql.executeQuery("select code, expireDate from recoverCode where email = '" + email + "'")
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '没有这个邮箱的验证码'})
-    res = []
-    for i in resultSet:
-        res.append(i[0])
-    currentTime = utc_now.astimezone(pytz.timezone(timezone))
-    if code not in res:
-        return jsonify({'status': 'failed', 'message': '验证码错误'})
-    elif currentTime.strftime('%Y-%m-%d %H:%M:%S') > resultSet[0][1].strftime('%Y-%m-%d %H:%M:%S'):
-        sql.executeUpdate("delete from recoverCode where email = '" + email + "'")
-        return jsonify({'status': 'failed', 'message': '验证码已过期'})
-    else:
-        return jsonify({'status': 'success', 'message': '验证成功'})
+    if not valid_email(email):
+        return failed('邮箱格式错误')
+    with sql.transaction() as cursor:
+        if not code_matches(cursor, email, data.get('code')):
+            return failed('验证码错误或已过期')
+    return jsonify({'status': 'success', 'message': '验证成功'})
 
 
 @user.route('/api/user/forgetPassword/resetPassword', methods=['POST'])
 def resetPassword():
     data = request.get_json()
     email = data.get('email')
-    code = data.get('code')
-    password = data.get('password')
-    passwordConfirm = data.get('passwordConfirm')
-    salt = data.get('token')
-    if password != passwordConfirm:
-        return jsonify({'status': 'failed', 'message': '两次密码不一致'})
-    resultSet = sql.executeQuery("select uid from users where email = '" + email + "'")
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '没有这个邮箱的账号'})
-    else:
-        resultSet = sql.executeQuery("select code, expireDate from recoverCode where email = '" + email + "'")
-        res = []
-        for i in resultSet:
-            res.append(i[0])
-        currentTime = utc_now.astimezone(pytz.timezone(timezone))
-        if code not in res:
-            return jsonify({'status': 'failed', 'message': '诶！曲线救国的办法是不行的！'})
-        elif str(currentTime.strftime('%Y-%m-%d %H:%M:%S')) > str(resultSet[0][1].strftime('%Y-%m-%d %H:%M:%S')):
-            sql.executeUpdate("delete from recoverCode where email = '" + email + "'")
-            return jsonify({'status': 'failed', 'message': '快点呐！验证码都等到过期了！'})
-        else:
-
-            sql.executeUpdate(
-                "update users set password = '" + password + "', pwdSalt = '" + salt + "' where email = '" + email + "'")
-            sql.executeUpdate("delete from recoverCode where email = '" + email + "'")
-            return jsonify({'status': 'success', 'message': '重置成功'})
-
-
-@user.route('/api/user/changePassword', methods=['POST'])
-def user_change_password():
-    data = request.get_json()
-    oldPassword = data.get('oldPassword')
-    newPassword = data.get('newPassword')
-    newPasswordConfirm = data.get('newPasswordAgain')
-    if newPassword != newPasswordConfirm:
-        return jsonify({'status': 'failed', 'message': '两次密码不一致'})
-    Cookies = request.headers.get('Cookies')
-    if Cookies is not None and len(Cookies) > 0:
-        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-        resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
-        if len(resultSet) == 1:
-            uid = resultSet[0][0]
-            resultSet = sql.executeQuery("select password, pwdSalt from users where uid = " + str(uid))
-            if len(resultSet) == 1:
-                if calculate_md5(oldPassword + resultSet[0][1]) == resultSet[0][0]:
-                    if newPassword == newPasswordConfirm:
-                        sql.executeUpdate("update users set password = '" + calculate_md5(
-                            newPassword + resultSet[0][1]) + "' where uid = " + str(uid))
-                        return jsonify({'status': 'success', 'message': '修改成功'})
-                    else:
-                        return jsonify({'status': 'failed', 'message': '两次密码不一致'})
-                else:
-                    return jsonify({'status': 'failed', 'message': '原密码错误'})
-    return jsonify({'status': 'failed', 'message': '未登录'})
+    if not valid_email(email):
+        return failed('邮箱格式错误')
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT uid FROM users WHERE email = %s FOR UPDATE", (email,))
+        account = cursor.fetchone()
+        if not account or not code_matches(cursor, email, data.get('code')):
+            return failed('验证码错误或已过期')
+        record = password_record(data)
+        if not record:
+            return failed('密码为空或两次密码不一致')
+        cursor.execute(
+            "UPDATE users SET password = %s, pwdSalt = %s WHERE uid = %s", (record[0], record[1], account[0])
+        )
+        cursor.execute("DELETE FROM recoverCode WHERE email = %s", (email,))
+        cursor.execute("DELETE FROM verifyCode WHERE uid = %s", (account[0],))
+        cursor.execute("DELETE FROM OnlineUser WHERE uid = %s", (account[0],))
+    return jsonify({'status': 'success', 'message': '重置成功'})
 
 
 @user.route('/api/user/changeUsername', methods=['POST'])
@@ -911,16 +840,22 @@ def user_change_username():
     username = data.get('newUsername')
     Cookies = request.headers.get('Cookies')
     if Cookies is not None and len(Cookies) > 0:
-        token = dict([i.split('=') for i in Cookies.split('; ')])['token']
-        resultSet = sql.executeQuery("select distinct uid from OnlineUser where token = '" + token + "'")
+        token = session_token(Cookies)
+        resultSet = sql.executeQuery(
+            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+            (token, local_now())
+        )
         if len(resultSet) == 1:
             uid = resultSet[0][0]
-            resultSet = sql.executeQuery("select username from users where uid = " + str(uid))
+            resultSet = sql.executeQuery("select username from users where uid = %s", (uid,))
             if len(resultSet) == 1:
                 if username != resultSet[0][0]:
-                    resultSet = sql.executeQuery("select 1 from users where username = '" + username + "'")
+                    resultSet = sql.executeQuery("select 1 from users where username = %s", (username,))
                     if len(resultSet) == 0:
-                        sql.executeUpdate("update users set username = '" + username + "' where uid = " + str(uid))
+                        sql.executeUpdate(
+                            "update users set username = %s where uid = %s",
+                            (username, uid)
+                        )
                         return jsonify({'status': 'success', 'message': '修改成功'})
                     else:
                         return jsonify({'status': 'failed', 'message': '用户名已存在'})
@@ -936,48 +871,82 @@ def countAllThings():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = " + str(
-            uid) + " and storyboard.isInTrashBin = 0")
+        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where "
+        "storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = %s and "
+        "storyboard.isInTrashBin = 0",
+        (uid,)
+    )
     storyboardCountAll = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(storyboard.storyboardId) from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and storyboard.isInTrashBin = 0")
+        "select count(storyboard.storyboardId) from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam "
+        "where storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = "
+        "ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = %s and "
+        "storyboard.isInTrashBin = 0",
+        (uid,)
+    )
     storyboardCountAll += resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = " + str(
-            uid) + " and storyboard.isFinished = 0 and storyboard.isInTrashBin = 0")
+        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where "
+        "storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = %s and "
+        "storyboard.isFinished = 0 and storyboard.isInTrashBin = 0",
+        (uid,)
+    )
     storyboardCountUnfinished = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = Script.ScriptId and script_personal.uid = " + str(
-            uid) + " and Script.isInTrashBin = 0")
+        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = "
+        "Script.ScriptId and script_personal.uid = %s and Script.isInTrashBin = 0",
+        (uid,)
+    )
     scriptCountAll = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and Script.isInTrashBin = 0")
+        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where "
+        "script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
+        "and ThePermissionsOfTheUserInTheTeam.uid = %s and Script.isInTrashBin = 0",
+        (uid,)
+    )
     scriptCountAll += resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = Script.ScriptId and script_personal.uid = " + str(
-            uid) + " and Script.isFinished = 0 and Script.isInTrashBin = 0")
+        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = "
+        "Script.ScriptId and script_personal.uid = %s and Script.isFinished = 0 and Script.isInTrashBin = 0",
+        (uid,)
+    )
     scriptCountUnfinished = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and Script.isFinished = 0 and Script.isInTrashBin = 0")
+        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where "
+        "script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
+        "and ThePermissionsOfTheUserInTheTeam.uid = %s and Script.isFinished = 0 and Script.isInTrashBin = 0",
+        (uid,)
+    )
     scriptCountUnfinished += resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_personal where Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = " + str(
-            uid) + " and Storyline.isInTrashBin = 0")
+        "select count(Storyline.storylineId) from Storyline, Storyline_personal where "
+        "Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = %s and "
+        "Storyline.isInTrashBin = 0",
+        (uid,)
+    )
     storylineCountAll = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and Storyline.isInTrashBin = 0")
+        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam "
+        "where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = "
+        "ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = %s and "
+        "Storyline.isInTrashBin = 0",
+        (uid,)
+    )
     storylineCountAll += resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_personal where Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = " + str(
-            uid) + " and Storyline.isFinished = 0 and Storyline.isInTrashBin = 0")
+        "select count(Storyline.storylineId) from Storyline, Storyline_personal where "
+        "Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = %s and "
+        "Storyline.isFinished = 0 and Storyline.isInTrashBin = 0",
+        (uid,)
+    )
     storylineCountUnfinished = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and Storyline.isFinished = 0 and Storyline.isInTrashBin = 0")
+        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam "
+        "where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = "
+        "ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = %s and "
+        "Storyline.isFinished = 0 and Storyline.isInTrashBin = 0",
+        (uid,)
+    )
     storylineCountUnfinished += resultSet[0][0]
     if storyboardCountUnfinished is None:
         storyboardCountUnfinished = 0

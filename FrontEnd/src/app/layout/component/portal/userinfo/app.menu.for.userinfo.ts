@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { visible } from 'ansi-colors';
 import { ToastModule } from 'primeng/toast';
 import { ApiService } from '../../../service/api.service';
 
@@ -222,7 +221,6 @@ export class AppMenu implements AfterViewInit, OnInit {
         window.location.href = '/usr/userinfo';
     }
 
-    protected readonly visible = visible;
 
 
     followUser() {

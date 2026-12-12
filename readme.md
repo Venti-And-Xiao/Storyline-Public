@@ -92,5 +92,6 @@ ng serve
 ## 公开版配置
 
 - 数据库连接参数在 `server/config.json`。请创建相应的本地 MySQL 用户和数据库，通过环境变量 `STORYLINE_DB_PASSWORD` 提供密码。表结构见 `database/combined.sql`。`webmaster` 默认为 `null`，需要站长权限时填写本地用户的数字 UID。
-- 邮箱验证码和密码找回使用 `STORYLINE_SMTP_HOST`、`STORYLINE_SMTP_USER` 和 `STORYLINE_SMTP_PASSWORD`，发件地址为 SMTP 用户名。当前使用 25 端口。
-- 在 `FrontEnd/src/environments/` 中配置 API 和协作服务地址。启用 HTTPS 或运行协作服务前，需在运行环境提供 `/ssl/localhost.crt` 和 `/ssl/localhost.key`。如需启用 FastGPT，请在相应布局组件中填写自己的 `shareId`。
+- 邮箱验证码和密码找回使用 `STORYLINE_SMTP_HOST`、`STORYLINE_SMTP_USER` 和 `STORYLINE_SMTP_PASSWORD`，发件地址为 SMTP 用户名。默认通过 587 端口使用 STARTTLS。可用 `STORYLINE_SMTP_PORT` 指定端口，465 端口使用隐式 TLS。
+- 前端构建使用 Node.js 22.22.3+ 或 24.15+，建议在 `FrontEnd` 中运行 `npm ci`。后端默认允许来自 `http://localhost:4200` 和 `http://127.0.0.1:4200` 的跨域请求。部署时用 `STORYLINE_ALLOWED_ORIGINS` 设置允许的前端来源，多个来源用逗号分隔。
+- 在 `FrontEnd/src/environments/` 中配置 API 和协作服务地址。Flask 启用 HTTPS 时和协作服务均使用 `/ssl/cert.pem` 和 `/ssl/cert.key`。如需启用 FastGPT，请在相应布局组件中填写自己的 `shareId`。

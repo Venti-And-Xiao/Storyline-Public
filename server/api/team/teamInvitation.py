@@ -3,9 +3,9 @@ from datetime import datetime, timedelta
 
 import pytz
 from flask import Blueprint, request, jsonify
-from flask_cors import CORS
 
 from server import SQL
+from server.sessions import verifyUserLogin
 from server.config import db_config, db
 from server.config import timezone
 
@@ -17,8 +17,6 @@ teamInvitation = Blueprint('teamInvitation', __name__, template_folder='template
 
 sql = SQL.DatabasePool(db, **db_config)
 
-CORS(teamInvitation, supports_credentials=True)
-
 
 def calculate_md5(input_string):
     # Create a md5 hash object
@@ -29,21 +27,6 @@ def calculate_md5(input_string):
 
     # Get the hexadecimal representation of the digest
     return md5_hash.hexdigest()
-
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    try:
-        token = dict([i.split('=') for i in cookies.split('; ')])['token']
-        resultSet = sql.executeQuery(
-            "select uid from OnlineUser where token = '" + token + "'")
-    except KeyError:
-        return False, None
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
 
 
 # using Invitations database
@@ -70,9 +53,7 @@ def add_invitation():
     teamId = data.get('teamId')
     receiverName = data.get('receiverId')
     permissionName = data.get('permissionName')
-    resultSet = sql.executeQuery(
-        f"select uid from users where username = '{receiverName}'"
-    )
+    resultSet = sql.executeQuery("select uid from users where username = %s", (receiverName,))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '接受者不存在'})
     receiverId = resultSet[0][0]
@@ -80,7 +61,9 @@ def add_invitation():
     expireTime = currentTime + timedelta(days=7)
     InvitationHashId = calculate_md5(f'{teamId}{receiverId}{currentTime}{expireTime}')
     sql.executeUpdate(
-        f"insert into Invitations (InvitationHashId, teamId, receiverId, status, expireTime, sendTime, permissionName) values ('{InvitationHashId}', {teamId}, {receiverId}, 'pending', '{expireTime}', '{currentTime}', '{permissionName}')"
+        "insert into Invitations (InvitationHashId, teamId, receiverId, status, expireTime, sendTime, "
+        "permissionName) values (%s, %s, %s, 'pending', %s, %s, %s)",
+        (InvitationHashId, teamId, receiverId, expireTime, currentTime, permissionName)
     )
     return jsonify({'status': 'success', 'InvitationHashId': InvitationHashId})
 
@@ -94,15 +77,19 @@ def accept_invitation():
     InvitationHashId = request.args.get('InvitationHashId')
     currentTime = utc_now.astimezone(pytz.timezone(timezone))
     sql.executeUpdate(
-        f"update Invitations set status = 'accept' where InvitationHashId = '{InvitationHashId}' and receiverId = {uid} and status = 'pending' and expireTime > '{currentTime}'"
+        "update Invitations set status = 'accept' where InvitationHashId = %s and receiverId = %s and status = "
+        "'pending' and expireTime > %s",
+        (InvitationHashId, uid, currentTime)
     )
     resultSet = sql.executeQuery(
-        "select teamId, permissionName from Invitations where InvitationHashId = '" + InvitationHashId + "'"
+        "select teamId, permissionName from Invitations where InvitationHashId = %s",
+        (InvitationHashId,)
     )
     teamId = resultSet[0][0]
     permissionName = resultSet[0][1]
     sql.executeUpdate(
-        f"insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values ({teamId}, {uid}, '{permissionName}')"
+        "insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values (%s, %s, %s)",
+        (teamId, uid, permissionName)
     )
     return jsonify({'status': 'success'})
 
@@ -116,7 +103,9 @@ def reject_invitation():
     InvitationHashId = request.args.get('InvitationHashId')
     currentTime = utc_now.astimezone(pytz.timezone(timezone))
     sql.executeUpdate(
-        f"update Invitations set status = 'reject' where InvitationHashId = '{InvitationHashId}' and receiverId = {uid} and status = 'pending' and expireTime > '{currentTime}'"
+        "update Invitations set status = 'reject' where InvitationHashId = %s and receiverId = %s and status = "
+        "'pending' and expireTime > %s",
+        (InvitationHashId, uid, currentTime)
     )
     return jsonify({'status': 'success'})
 
@@ -130,7 +119,9 @@ def list_invitations():
         return jsonify({'status': 'failed', 'message': '未登录'})
     currentTime = utc_now.astimezone(pytz.timezone(timezone))
     resultSet = sql.executeQuery(
-        f"select InvitationHashId, teamId, status, expireTime, sendTime, name, permissionName from Invitations, StorylineWeb.users where receiverId = uid and expireTime > '{currentTime}' and status = 'pending' and teamId = {teamId}"
+        "select InvitationHashId, teamId, status, expireTime, sendTime, name, permissionName from Invitations, "
+        "StorylineWeb.users where receiverId = uid and expireTime > %s and status = 'pending' and teamId = %s",
+        (currentTime, teamId)
     )
     invitations = []
     statusDict = {
@@ -160,7 +151,8 @@ def cancel_invitation():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        f"select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = {teamId} and uid = {uid}"
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
+        (teamId, uid)
     )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在团队中'})
@@ -169,6 +161,8 @@ def cancel_invitation():
     InvitationHashId = request.args.get('InvitationHashId')
     currentTime = utc_now.astimezone(pytz.timezone(timezone))
     sql.executeUpdate(
-        f"delete from Invitations where InvitationHashId = '{InvitationHashId}' and teamId = {teamId} and status = 'pending' and expireTime > '{currentTime}'"
+        "delete from Invitations where InvitationHashId = %s and teamId = %s and status = 'pending' and "
+        "expireTime > %s",
+        (InvitationHashId, teamId, currentTime)
     )
     return jsonify({'status': 'success'})

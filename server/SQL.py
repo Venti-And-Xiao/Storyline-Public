@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 import pymysql
 from dbutils.pooled_db import PooledDB
 
@@ -25,31 +27,35 @@ class DatabasePool:
             self.createPool()
         return self.pool.connection()
 
-    def execute(self, sql):
+    @contextmanager
+    def transaction(self):
         conn = self.getConnection()
-        cur = conn.cursor()
-        cur.execute(sql)
-        data = cur.fetchall()
-        cur.close()
-        conn.close()
-        return data
+        try:
+            conn.begin()
+            with conn.cursor() as cursor:
+                yield cursor
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
-    def executeUpdate(self, sql):
-        conn = self.getConnection()
-        cur = conn.cursor()
-        cur.execute(sql)
-        conn.commit()
-        cur.close()
-        conn.close()
+    def execute(self, sql, params=None):
+        return self.executeQuery(sql, params)
 
-    def executeQuery(self, sql):
+    def executeUpdate(self, sql, params=None):
+        with self.transaction() as cursor:
+            return cursor.execute(sql, params)
+
+    def executeQuery(self, sql, params=None):
         conn = self.getConnection()
-        cur = conn.cursor()
-        cur.execute(sql)
-        data = cur.fetchall()
-        cur.close()
-        conn.close()
-        return data
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(sql, params)
+                return cursor.fetchall()
+        finally:
+            conn.close()
 
     def close(self):
         if self.pool is not None:

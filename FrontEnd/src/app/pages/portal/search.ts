@@ -73,7 +73,7 @@ interface expandedRows {
         <div class="card flex flex-col gap-4" id="resTable" style="display: none;">
             <div class="font-semibold text-xl">搜索结果</div>
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true" *ngIf="selectedItem === 'user'">
+                     [scrollable]="true" *ngIf="selectedItem === 'user'">
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">
@@ -103,7 +103,7 @@ interface expandedRows {
             </p-table>
 
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'crew'">
+                     [scrollable]="true"  *ngIf="selectedItem === 'crew'">
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">
@@ -133,7 +133,7 @@ interface expandedRows {
             </p-table>
 
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'inspiration'">
+                     [scrollable]="true"  *ngIf="selectedItem === 'inspiration'">
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">
@@ -188,7 +188,7 @@ interface expandedRows {
             </p-dialog>
 
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'storyline'">
+                     [scrollable]="true"  *ngIf="selectedItem === 'storyline'">
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">
@@ -220,7 +220,7 @@ interface expandedRows {
             </p-table>
 
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'script'">
+                     [scrollable]="true"  *ngIf="selectedItem === 'script'">
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">
@@ -256,7 +256,7 @@ interface expandedRows {
             </p-table>
 
             <p-table [value]="userResult" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true"  *ngIf="selectedItem === 'storyboard'">
+                     [scrollable]="true"  *ngIf="selectedItem === 'storyboard'">
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">

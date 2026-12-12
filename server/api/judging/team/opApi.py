@@ -1,27 +1,12 @@
 from flask import Blueprint, app, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import local_now, session_token, verifyUserLogin
 from server.SQL import DatabasePool
 from server.config import db_config
 
 sql = DatabasePool('StorylineWeb', **db_config)
 
 judgingTeamOpApi = Blueprint('judgingTeamOpApi', __name__, template_folder='templates')
-CORS(judgingTeamOpApi, supports_credentials=True)
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
-    if token is None:
-        return False, None
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
-
 @judgingTeamOpApi.route('/api/judgingTeam/list', methods=['GET'])
 def judgingTeamList():
     # 使用sessionId获取用户信息
@@ -31,7 +16,10 @@ def judgingTeamList():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录账号'})
     res = sql.executeQuery(
-        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = '" + str(uid) + "' and TheRoleOfUsers.PermissionName = \'RoleChecker\'")
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and "
+        "permissionGiven.uid = %s and TheRoleOfUsers.PermissionName = 'RoleChecker'",
+        (uid,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息
@@ -76,10 +64,13 @@ def judgingTeamApprove():
     data = request.get_json()
     ApplicationId = data.get('ApplicationId', None)
     Cookies = request.headers.get('Cookies')
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
+    res = sql.executeQuery(
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     # 获得uid
@@ -88,17 +79,25 @@ def judgingTeamApprove():
     if ApplicationId is None:
         return jsonify({'status': 'fail', 'message': '申请不存在'})
     res = sql.executeQuery(
-        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = '" + str(uid) + "' and TheRoleOfUsers.PermissionName = \'RoleChecker\'")
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and "
+        "permissionGiven.uid = %s and TheRoleOfUsers.PermissionName = 'RoleChecker'",
+        (uid,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        'select * from judgingTeamVerified where applicationId = ' + ApplicationId + ' and (ApplicationStatus = \'等待审核\' or ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') ')
+        "select * from judgingTeamVerified where applicationId = %s and (ApplicationStatus = '等待审核' or "
+        "ApplicationStatus = '通过' or ApplicationStatus = '不通过')",
+        (ApplicationId,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'message': '申请不存在'})
     # 修改申请状态
     sql.executeUpdate(
-        'update judgingTeamVerified set ApplicationStatus = \'通过\' where applicationId = ' + ApplicationId)
+        "update judgingTeamVerified set ApplicationStatus = '通过' where applicationId = %s",
+        (ApplicationId,)
+    )
     return jsonify({'status': 'success', 'message': '操作成功'})
 
 
@@ -109,25 +108,36 @@ def judgingTeamReject():
     ApplicationId = data.get('ApplicationId', None)
     RejectedReason = data.get('RejectedReason', None)
     Cookies = request.headers.get('Cookies')
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    res = sql.executeQuery('select uid from OnlineUser where token = \'' + token + '\'')
+    res = sql.executeQuery(
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
     # 获得uid
     uid = res[0][0]
     # 判断用户是否为管理员
     res = sql.executeQuery(
-        'select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and permissionGiven.uid = ' + str(uid) + ' and TheRoleOfUsers.PermissionName = \'RoleChecker\'')
+        "select * from permissionGiven, TheRoleOfUsers where permissionGiven.ROUId = TheRoleOfUsers.ROUId and "
+        "permissionGiven.uid = %s and TheRoleOfUsers.PermissionName = 'RoleChecker'",
+        (uid,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '您的权限不足'})
     # 查看申请的详细信息
     res = sql.executeQuery(
-        'select * from judgingTeamVerified where applicationId = ' + ApplicationId + ' and (ApplicationStatus = \'等待审核\' or ApplicationStatus = \'通过\' or ApplicationStatus = \'不通过\') ')
+        "select * from judgingTeamVerified where applicationId = %s and (ApplicationStatus = '等待审核' or "
+        "ApplicationStatus = '通过' or ApplicationStatus = '不通过')",
+        (ApplicationId,)
+    )
     if res is None or len(res) == 0:
         return jsonify({'status': 'fail', 'massage': '申请不存在'})
     # 修改申请状态
     sql.executeUpdate(
-        'update judgingTeamVerified set ApplicationStatus = \'不通过\', rejectedReason = \'' + str(RejectedReason) + '\' where applicationId = ' + ApplicationId)
+        "update judgingTeamVerified set ApplicationStatus = '不通过', rejectedReason = %s where applicationId = %s",
+        (RejectedReason, ApplicationId)
+    )
     return jsonify({'status': 'success', 'message': '操作成功'})

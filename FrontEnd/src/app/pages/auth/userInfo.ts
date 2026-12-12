@@ -26,7 +26,7 @@ import { ApiService } from '../../layout/service/api.service';
     template: `
         <p-toast />
 
-        <p-dialog header="删除账号" [(visible)]="deleteUserWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="删除账号" [(visible)]="deleteUserWindowDisplay" modal="modal"
                   [style]="{width: '30vw', height: '40vh'}">
             <div class="flex flex-col gap-4">
                 <span>{{ message }}</span>
@@ -44,7 +44,7 @@ import { ApiService } from '../../layout/service/api.service';
             </div>
         </p-dialog>
 
-        <p-dialog header="修改邮箱" [(visible)]="ChangeEamilWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="修改邮箱" [(visible)]="ChangeEamilWindowDisplay" modal="modal"
                   [style]="{width: '32vw'}" [class]="{'h-full': true, 'flex': true, 'flex-col': true}">
             <div class="flex flex-col gap-4">
                 <span>{{ message }}</span>
@@ -67,7 +67,7 @@ import { ApiService } from '../../layout/service/api.service';
             </div>
         </p-dialog>
 
-        <p-dialog header="修改用户名" [(visible)]="ChangeUsernameWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="修改用户名" [(visible)]="ChangeUsernameWindowDisplay" modal="modal"
                   [style]="{width: '30vw'}" [class]="{'h-full': true, 'flex': true, 'flex-col': true}">
             <div class="flex flex-col gap-4">
                 <span>{{ message }}</span>
@@ -86,7 +86,7 @@ import { ApiService } from '../../layout/service/api.service';
             </div>
         </p-dialog>
 
-        <p-dialog header="修改密码" [(visible)]="ChangePasswordWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="修改密码" [(visible)]="ChangePasswordWindowDisplay" modal="modal"
                   [style]="{width: '30vw'}" [class]="{'h-full': true, 'flex': true, 'flex-col': true}">
             <div class="flex flex-col gap-4">
                 <span>{{ message }}</span>

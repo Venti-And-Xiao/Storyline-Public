@@ -63,7 +63,14 @@ app.register_blueprint(teamInfo)
 app.register_blueprint(storylineView)
 app.register_blueprint(scriptView)
 
-CORS(app, supports_credentials=True)
+allowed_origins = os.getenv(
+    'STORYLINE_ALLOWED_ORIGINS', 'http://localhost:4200,http://127.0.0.1:4200'
+)
+CORS(
+    app,
+    origins=[origin.strip() for origin in allowed_origins.split(',') if origin.strip()],
+    supports_credentials=True,
+)
 
 config = {
     "CACHE_TYPE": "SimpleCache",
@@ -92,13 +99,21 @@ def removeExpiringToken():
         curentTime = utc_now.astimezone(pytz.timezone(timezone))
         print(curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         sql.executeUpdate(
-            "delete from OnlineUser where expireTime < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
+            "delete from OnlineUser where expireTime < %s",
+            (curentTime.strftime('%Y-%m-%d %H:%M:%S'),)
+        )
         sql.executeUpdate(
-            "delete from permissionGiven where expireTime < '" + curentTime.strftime('%Y-%m-%d') + "'")
+            "delete from permissionGiven where expireTime < %s",
+            (curentTime.strftime('%Y-%m-%d'),)
+        )
         sql.executeUpdate(
-            "delete from recoverCode where expireDate < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
+            "delete from recoverCode where expireDate < %s",
+            (curentTime.strftime('%Y-%m-%d %H:%M:%S'),)
+        )
         sql.executeUpdate(
-            "delete from verifyCode where expireDate < '" + curentTime.strftime('%Y-%m-%d %H:%M:%S') + "'")
+            "delete from verifyCode where expireDate < %s",
+            (curentTime.strftime('%Y-%m-%d %H:%M:%S'),)
+        )
         print('delete from OnlineUser where expireTime < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
         print('delete from permissionGiven where expireTime < ' + curentTime.strftime('%Y-%m-%d'))
         print('delete from recoverCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))

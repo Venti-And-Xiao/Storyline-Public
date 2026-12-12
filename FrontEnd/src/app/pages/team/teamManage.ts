@@ -10,7 +10,7 @@ import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { ActivatedRoute } from '@angular/router';
 import { TalentsDemand } from '../service/talentsdemand.service';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { marked } from 'marked';
 import { Base64 } from '../../../base64';
 import { MessageService } from 'primeng/api';
@@ -46,7 +46,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         TableModule,
         Tag,
         Button,
-        InputTextarea,
+        Textarea,
         ToastModule,
         Dialog,
         Select,
@@ -85,7 +85,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         </p-dialog>
 
         <p-dialog header="退出剧组" [(visible)]="displayExitTeamDialog" [modal]="true" [closable]="false"
-                  [responsive]="true" [style]="{ width: '350px' }" [class]="'h-fit'">
+                  [style]="{ width: '350px' }" [class]="'h-fit'">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
                 <span>是否确定退出该剧组</span>
@@ -98,7 +98,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             </ng-template>
         </p-dialog>
 
-        <p-dialog header="添加人才需求" [(visible)]="showTalentsdemand1Window" modal="modal" [responsive]="true"
+        <p-dialog header="添加人才需求" [(visible)]="showTalentsdemand1Window" modal="modal"
                   [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -106,7 +106,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="招募职位"
                            style="width: 32rem;">
                     <span>职位描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
+                    <textarea pTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
                               placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>需要人数（必填）</span>
@@ -134,7 +134,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             </div>
         </p-dialog>
 
-        <p-dialog header="添加物品需求" [(visible)]="showRequirementsForItemsWindow" modal="modal" [responsive]="true"
+        <p-dialog header="添加物品需求" [(visible)]="showRequirementsForItemsWindow" modal="modal"
                   [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -142,7 +142,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="招募职位"
                            style="width: 32rem;">
                     <span>需求描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
+                    <textarea pTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
                               placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>需要物品数量（必填）</span>
@@ -171,7 +171,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             </div>
         </p-dialog>
 
-        <p-dialog header="修改人才需求" [(visible)]="showUpdateTalentsdemand1Window" modal="modal" [responsive]="true"
+        <p-dialog header="修改人才需求" [(visible)]="showUpdateTalentsdemand1Window" modal="modal"
                   [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -179,7 +179,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <input pInputText type="text" [(ngModel)]="newTalentsdemand1.position" placeholder="物品的名字"
                            style="width: 32rem;">
                     <span>职位描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
+                    <textarea pTextarea type="text" [(ngModel)]="newTalentsdemand1.RequirementDescription"
                               placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>需要人数（必填）</span>
@@ -210,7 +210,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         </p-dialog>
 
         <p-dialog header="修改添加物品需求" [(visible)]="showUpdateRequirementsForItemsWindow" modal="modal"
-                  [responsive]="true"
+
                   [style]="{width: '38rem', height: '60%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -218,7 +218,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     <input pInputText type="text" [(ngModel)]="newRequirementForItems.ItemName" placeholder="物品的名字"
                            style="width: 32rem;">
                     <span>需求描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
+                    <textarea pTextarea type="text" [(ngModel)]="newRequirementForItems.RequirementDescription"
                               placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>需要物品数量（必填）</span>
@@ -767,7 +767,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                             <span class="text-base">如果您觉得这很不方便，可以直接输入，对于分段要用两个空行分开</span>
                             <div class="flex">
                                 <div class="auto-resize-div">
-                                    <textarea pInputTextarea type="text" [(ngModel)]="teamIntro"
+                                    <textarea pTextarea type="text" [(ngModel)]="teamIntro"
                                               placeholder="请写上团队介绍"
                                               style="width: 100%; height: 100%;"
                                               (ngModelChange)="transformIntroduce()"></textarea>

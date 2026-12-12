@@ -2,7 +2,7 @@ import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { Button, ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { marked } from 'marked';
 // @ts-ignore
 import { Base64 } from '../../../base64';
@@ -23,7 +23,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         FormsModule,
         DialogModule,
         ButtonModule,
-        InputTextarea,
+        Textarea,
         ToastModule
     ],
     template: `
@@ -34,7 +34,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex">
                 <div class="auto-resize-div">
-                    <textarea pInputTextarea type="text" [(ngModel)]="introduce" placeholder="个人介绍"
+                    <textarea pTextarea type="text" [(ngModel)]="introduce" placeholder="个人介绍"
                               style="width: 100%; height: 100%;"
                               (ngModelChange)="transformIntroduce()"></textarea>
                 </div>

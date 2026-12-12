@@ -3,8 +3,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import verifyUserLogin
 from server.SQL import sql
 from server.config import timezone
 
@@ -26,22 +26,6 @@ def calculate_md5(input_string):
 
 storylineView = Blueprint('storylineView', __name__, template_folder='templates')
 
-CORS(storylineView, supports_credentials=True)
-
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
-    if token is None:
-        return False, None
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
-
 
 @storylineView.route('/api/storyline/list', methods=['GET'])
 def list_storyline():
@@ -54,79 +38,80 @@ def list_storyline():
         return jsonify({'status': 'failed', 'message': '未登录账号，无法获得故事线列表'})
     if type == 'all' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, users.name, 'personal', true "
-            "from Storyline_personal, Storyline, users "
-            "where Storyline_personal.StorylineId = Storyline.StorylineId "
-            "and Storyline_personal.uid = users.uid "
-            "and Storyline_personal.uid = " + str(uid) + " and isInTrashBin = 0 "
-                                                         "union "
-                                                         "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                                                         "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-                                                         "where Storyline_team.StorylineId   = Storyline.StorylineId "
-                                                         "and Storyline_team.teamId = teams.teamId "
-                                                         "and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-                                                         "and Storyline_team.teamId in ("
-                                                         "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, users.name, 'personal', true from Storyline_personal, Storyline, users where "
+            "Storyline_personal.StorylineId = Storyline.StorylineId and Storyline_personal.uid = users.uid and "
+            "Storyline_personal.uid = %s and isInTrashBin = 0 union select Storyline.StorylineId, "
+            "Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', "
+            "ThePermissionsOfTheUserInTheTeam.PermissionName from Storyline_team, Storyline, teams, "
+            "ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = Storyline.StorylineId and "
+            "Storyline_team.teamId = teams.teamId and Storyline_team.teamId = "
+            "ThePermissionsOfTheUserInTheTeam.teamId and Storyline_team.teamId in (select teamId from "
+            "ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 0 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid, uid)
         )
     elif type == 'personal' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, users.name, 'personal', true "
-            "from Storyline_personal, Storyline, users "
-            "where Storyline_personal.StorylineId = Storyline.StorylineId "
-            "and Storyline_personal.uid = users.uid "
-            "and Storyline_personal.uid = " + str(uid) + " and isInTrashBin = 0"
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, users.name, 'personal', true from Storyline_personal, Storyline, users where "
+            "Storyline_personal.StorylineId = Storyline.StorylineId and Storyline_personal.uid = users.uid and "
+            "Storyline_personal.uid = %s and isInTrashBin = 0",
+            (uid,)
         )
     elif type == 'team' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-            "where Storyline_team.StorylineId = Storyline.StorylineId "
-            "and Storyline_team.teamId = teams.teamId "
-            "and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-            "and Storyline_team.teamId in ("
-            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId "
+            "= Storyline.StorylineId and Storyline_team.teamId = teams.teamId and Storyline_team.teamId = "
+            "ThePermissionsOfTheUserInTheTeam.teamId and Storyline_team.teamId in (select teamId from "
+            "ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 0 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid)
         )
     elif type == 'team' and teamId is not None and status is None:
         resultSet = sql.executeQuery(
-            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+            (uid, teamId)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-            "where Storyline_team.StorylineId = Storyline.StorylineId "
-            "and Storyline_team.teamId = teams.teamId "
-            "and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-            "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                uid)
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId "
+            "= Storyline.StorylineId and Storyline_team.teamId = teams.teamId and Storyline_team.teamId = "
+            "ThePermissionsOfTheUserInTheTeam.teamId and Storyline_team.teamId = %s and isInTrashBin = 0 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (teamId, uid)
         )
     elif type == 'team' and teamId is not None and status is not None:
         resultSet = sql.executeQuery(
-            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+            (uid, teamId)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         if status == 'doing':
             resultSet = sql.executeQuery(
-                "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-                "where Storyline_team.StorylineId = Storyline.StorylineId "
-                "and Storyline_team.teamId = teams.teamId "
-                "and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-                "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 0 "
-                                                          "and isFinished = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                    uid)
+                "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+                "Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+                "Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam where "
+                "Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = teams.teamId and "
+                "Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and Storyline_team.teamId = %s "
+                "and isInTrashBin = 0 and isFinished = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
+                (teamId, uid)
             )
         elif status == 'done':
             resultSet = sql.executeQuery(
-                "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-                "where Storyline_team.StorylineId = Storyline.StorylineId "
-                "and Storyline_team.teamId = teams.teamId "
-                "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 0 "
-                                                          "and isFinished = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                    uid)
+                "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+                "Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+                "Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam where "
+                "Storyline_team.StorylineId = Storyline.StorylineId and Storyline_team.teamId = teams.teamId and "
+                "Storyline_team.teamId = %s and isInTrashBin = 0 and isFinished = 1 and "
+                "ThePermissionsOfTheUserInTheTeam.uid = %s",
+                (teamId, uid)
             )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -181,53 +166,53 @@ def list_storyline_trash():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if type == 'all':
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, users.name, 'personal', true "
-            "from Storyline_personal, Storyline, users "
-            "where Storyline_personal.StorylineId = Storyline.StorylineId "
-            "and Storyline_personal.uid = users.uid "
-            "and Storyline_personal.uid = " + str(uid) + " and isInTrashBin = 1 "
-                                                         "union "
-                                                         "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                                                         "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-                                                         "where Storyline_team.StorylineId   = Storyline.StorylineId "
-                                                         "and Storyline_team.teamId = teams.teamId "
-                                                         "and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-                                                         "and Storyline_team.teamId in ("
-                                                         "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, users.name, 'personal', true from Storyline_personal, Storyline, users where "
+            "Storyline_personal.StorylineId = Storyline.StorylineId and Storyline_personal.uid = users.uid and "
+            "Storyline_personal.uid = %s and isInTrashBin = 1 union select Storyline.StorylineId, "
+            "Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', "
+            "ThePermissionsOfTheUserInTheTeam.PermissionName from Storyline_team, Storyline, teams, "
+            "ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = Storyline.StorylineId and "
+            "Storyline_team.teamId = teams.teamId and Storyline_team.teamId = "
+            "ThePermissionsOfTheUserInTheTeam.teamId and Storyline_team.teamId in (select teamId from "
+            "ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 1 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid, uid)
         )
     elif type == 'personal':
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, users.name, 'personal', true "
-            "from Storyline_personal, Storyline, users "
-            "where Storyline_personal.StorylineId = Storyline.StorylineId "
-            "and Storyline_personal.uid = users.uid "
-            "and Storyline_personal.uid = " + str(uid) + " and isInTrashBin = 1"
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, users.name, 'personal', true from Storyline_personal, Storyline, users where "
+            "Storyline_personal.StorylineId = Storyline.StorylineId and Storyline_personal.uid = users.uid and "
+            "Storyline_personal.uid = %s and isInTrashBin = 1",
+            (uid,)
         )
     elif type == 'team' and teamId is None:
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-            "where Storyline_team.StorylineId = Storyline.StorylineId "
-            "and Storyline_team.teamId = teams.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = Storyline_team.teamId "
-            "and Storyline_team.teamId in ("
-            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId "
+            "= Storyline.StorylineId and Storyline_team.teamId = teams.teamId and "
+            "ThePermissionsOfTheUserInTheTeam.teamId = Storyline_team.teamId and Storyline_team.teamId in (select "
+            "teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 1 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid)
         )
     elif type == 'team' and teamId is not None:
         resultSet = sql.executeQuery(
-            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + teamId)
+            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+            (uid, teamId)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet = sql.executeQuery(
-            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam "
-            "where Storyline_team.StorylineId = Storyline.StorylineId "
-            "and Storyline_team.teamId = teams.teamId "
-            "and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-            "and Storyline_team.teamId = " + teamId + " and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                uid)
+            "select Storyline.StorylineId, Storyline.StorylineName, Storyline.StorylineDescription, "
+            "Storyline.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "Storyline_team, Storyline, teams, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId "
+            "= Storyline.StorylineId and Storyline_team.teamId = teams.teamId and Storyline_team.teamId = "
+            "ThePermissionsOfTheUserInTheTeam.teamId and Storyline_team.teamId = %s and isInTrashBin = 1 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (teamId, uid)
         )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -290,10 +275,13 @@ def create_personal_storyline():
     else:
         newStorylineId = resultSet[0][0] + 1
     sql.executeUpdate(
-        "insert into Storyline (StorylineId, StorylineName, StorylineDescription, cover) values (" + str(
-            newStorylineId) + ", '" + StorylineName + "', '" + StorylineDescription + "', '" + cover + "')")
+        "insert into Storyline (StorylineId, StorylineName, StorylineDescription, cover) values (%s, %s, %s, %s)",
+        (newStorylineId, StorylineName, StorylineDescription, cover)
+    )
     sql.executeUpdate(
-        "insert into Storyline_personal (uid, StorylineId) values (" + str(uid) + ", " + str(newStorylineId) + ")")
+        "insert into Storyline_personal (uid, StorylineId) values (%s, %s)",
+        (uid, newStorylineId)
+    )
     return jsonify({'status': 'success', 'message': '创建成功'})
 
 
@@ -311,8 +299,9 @@ def create_team_storyline():
     if StorylineName is None or StorylineDescription is None or teamId is None:
         return jsonify({'status': 'failed', 'message': '参数错误'})
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
@@ -324,10 +313,13 @@ def create_team_storyline():
     else:
         newStorylineId = resultSet[0][0] + 1
     sql.executeUpdate(
-        "insert into Storyline (StorylineId, StorylineName, StorylineDescription, cover) values (" + str(
-            newStorylineId) + ", '" + StorylineName + "', '" + StorylineDescription + "', '" + cover + "')")
+        "insert into Storyline (StorylineId, StorylineName, StorylineDescription, cover) values (%s, %s, %s, %s)",
+        (newStorylineId, StorylineName, StorylineDescription, cover)
+    )
     sql.executeUpdate(
-        "insert into Storyline_team (teamId, StorylineId) values (" + str(teamId) + ", " + str(newStorylineId) + ")")
+        "insert into Storyline_team (teamId, StorylineId) values (%s, %s)",
+        (teamId, newStorylineId)
+    )
     return jsonify({'status': 'success', 'message': '创建成功'})
 
 
@@ -340,11 +332,12 @@ def storyline_delete():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from Storyline_personal where StorylineId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    sql.executeUpdate(
-        "update Storyline set isInTrashBin = 1 where StorylineId = " + str(storyboard_id))
+    sql.executeUpdate("update Storyline set isInTrashBin = 1 where StorylineId = %s", (storyboard_id,))
     return jsonify({'status': 'success'})
 
 
@@ -357,11 +350,12 @@ def storyline_user_restore():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+        "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
+        (storyline_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    sql.executeUpdate(
-        "update Storyline set isInTrashBin = 0 where StorylineId = " + str(storyline_id))
+    sql.executeUpdate("update Storyline set isInTrashBin = 0 where StorylineId = %s", (storyline_id,))
     return jsonify({'status': 'success'})
 
 
@@ -374,20 +368,22 @@ def storyline_team_restore():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select teamId from Storyline_team where Storyline_team.StorylineId = " + str(storyline_id))
+        "select teamId from Storyline_team where Storyline_team.StorylineId = %s",
+        (storyline_id,)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '该剧本不在团队中'})
     teamId = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select permissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select permissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
-    sql.executeUpdate(
-        "update Storyline set isInTrashBin = 0 where StorylineId = " + str(storyline_id))
+    sql.executeUpdate("update Storyline set isInTrashBin = 0 where StorylineId = %s", (storyline_id,))
     return jsonify({'status': 'success'})
 
 
@@ -403,23 +399,25 @@ def save_storyline():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyline_type == 'personal':
         resultSet = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-        sql.executeUpdate(
-            "update Storyline set data = '" + data + "' where StorylineId = " + str(storyline_id))
+        sql.executeUpdate("update Storyline set data = %s where StorylineId = %s", (data, storyline_id))
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
-            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
-                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                uid))
+            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
+            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
+            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                    '剧组管理员']:
             return jsonify({'status': 'failed', 'message': '您没有权限'})
-        sql.executeUpdate(
-            "update Storyline set data = '" + data + "' where StorylineId = " + str(storyline_id))
+        sql.executeUpdate("update Storyline set data = %s where StorylineId = %s", (data, storyline_id))
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
     return jsonify({'status': 'success'})
@@ -438,17 +436,23 @@ def load_storyline():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyline_type == 'personal':
         resultSet = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
         resultSet1 = sql.executeQuery(
-            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = " + str(storyline_id))
+            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = %s",
+            (storyline_id,)
+        )
         isOwner = True
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
-            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
-                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                uid))
+            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
+            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
+            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         isAdminInTeam = False
@@ -456,7 +460,9 @@ def load_storyline():
             isAdminInTeam = True
         PermissionName = resultSet[0][0]
         resultSet1 = sql.executeQuery(
-            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = " + str(storyline_id))
+            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = %s",
+            (storyline_id,)
+        )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
     return jsonify({'status': 'success', 'data': resultSet1[0][0], 'StorylineName': resultSet1[0][1],
@@ -481,34 +487,55 @@ def storyline_save_info():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyline_type == 'personal':
         resultSet = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
         sql.executeUpdate(
-            "update Storyline set StorylineName = '" + storyline_name + "', StorylineDescription = '" + storyline_description + "', isPublic = " + str(
-                is_storyline_public) + ", isFinished = " + str(is_storyline_finished) + ", isInTrashBin = " + str(
-                is_storyline_in_trash_bin) + ", cover = '" + storyline_cover + "' where StorylineId = " + str(
-                storyline_id))
+            "update Storyline set StorylineName = %s, StorylineDescription = %s, isPublic = %s, isFinished = %s, "
+            "isInTrashBin = %s, cover = %s where StorylineId = %s",
+            (
+                storyline_name,
+                storyline_description,
+                is_storyline_public,
+                is_storyline_finished,
+                is_storyline_in_trash_bin,
+                storyline_cover,
+                storyline_id,
+            )
+        )
         return jsonify({'status': 'success'})
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
-            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
-                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                uid))
+            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
+            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
+            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         teamId = resultSet[0][0]
         resultSet1 = sql.executeQuery(
-            "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + " and teamId = " + str(teamId))
+            "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+            (uid, teamId)
+        )
         if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                     '剧组管理员']:
             return jsonify({'status': 'failed', 'message': '您没有权限'})
         sql.executeUpdate(
-            "update Storyline set StorylineName = '" + storyline_name + "', StorylineDescription = '" + storyline_description + "', isPublic = " + str(
-                is_storyline_public) + ", isFinished = " + str(is_storyline_finished) + ", isInTrashBin = " + str(
-                is_storyline_in_trash_bin) + ", cover = '" + storyline_cover + "' where StorylineId = " + str(
-                storyline_id))
+            "update Storyline set StorylineName = %s, StorylineDescription = %s, isPublic = %s, isFinished = %s, "
+            "isInTrashBin = %s, cover = %s where StorylineId = %s",
+            (
+                storyline_name,
+                storyline_description,
+                is_storyline_public,
+                is_storyline_finished,
+                is_storyline_in_trash_bin,
+                storyline_cover,
+                storyline_id,
+            )
+        )
         return jsonify({'status': 'success'})
 
 
@@ -522,12 +549,16 @@ def get_storyline_info():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyline_type == 'personal':
         resultSet1 = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet1) == 0:
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
         resultSet = sql.executeQuery(
-            "select StorylineName, StorylineDescription, isPublic, isFinished, isInTrashBin, cover from Storyline where StorylineId = " + str(
-                storyline_id))
+            "select StorylineName, StorylineDescription, isPublic, isFinished, isInTrashBin, cover from Storyline "
+            "where StorylineId = %s",
+            (storyline_id,)
+        )
         res = {
             'StorylineName': resultSet[0][0],
             'StorylineDescription': resultSet[0][1],
@@ -540,14 +571,18 @@ def get_storyline_info():
         }
     elif storyline_type == 'team':
         resultSet1 = sql.executeQuery(
-            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
-                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                uid))
+            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
+            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
+            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet1) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         resultSet = sql.executeQuery(
-            "select StorylineName, StorylineDescription, isPublic, isFinished, isInTrashBin, cover from Storyline where StorylineId = " + str(
-                storyline_id))
+            "select StorylineName, StorylineDescription, isPublic, isFinished, isInTrashBin, cover from Storyline "
+            "where StorylineId = %s",
+            (storyline_id,)
+        )
         res = {
             'StorylineName': resultSet[0][0],
             'StorylineDescription': resultSet[0][1],
@@ -574,28 +609,31 @@ def delete_storyline():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if storyline_type == 'personal':
         resultSet = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = " + str(storyline_id) + " and uid = " + str(uid))
+            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-        sql.executeUpdate(
-            "update Storyline set isInTrashBin = 1 where StorylineId = " + str(storyline_id))
+        sql.executeUpdate("update Storyline set isInTrashBin = 1 where StorylineId = %s", (storyline_id,))
         return jsonify({'status': 'success'})
     elif storyline_type == 'team':
         resultSet = sql.executeQuery(
-            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline_team.StorylineId = " + str(
-                storyline_id) + " and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                uid))
+            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
+            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
+            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (storyline_id, uid)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '您不在此团队中'})
         teamId = resultSet[0][0]
         resultSet1 = sql.executeQuery(
-            "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + " and teamId = " + str(teamId))
+            "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+            (uid, teamId)
+        )
         if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                     '剧组管理员']:
             return jsonify({'status': 'failed', 'message': '您没有权限'})
-        sql.executeUpdate(
-            "update Storyline set isInTrashBin = 1 where StorylineId = " + str(storyline_id))
+        sql.executeUpdate("update Storyline set isInTrashBin = 1 where StorylineId = %s", (storyline_id,))
         return jsonify({'status': 'success'})
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -610,8 +648,13 @@ def search_storyline():
     data = request.get_json()
     keyword = data.get('keyword')
     resultSet = sql.executeQuery(
-        "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, Storyline.StorylineId from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where Storyline.StorylineName LIKE '%" + keyword + "%' " + 
-        "and (Storyline.StorylineId=Storyline_team.StorylineId and ThePermissionsOfTheUserInTheTeam.teamId=Storyline_team.teamId and ThePermissionsOfTheUserInTheTeam.uid=" + str(uid) + ")")
+        "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, "
+        "Storyline.StorylineId from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam where "
+        "Storyline.StorylineName LIKE %s and (Storyline.StorylineId=Storyline_team.StorylineId and "
+        "ThePermissionsOfTheUserInTheTeam.teamId=Storyline_team.teamId and "
+        "ThePermissionsOfTheUserInTheTeam.uid=%s)",
+        (f"%{keyword}%", uid)
+    )
     result = []
     for i in resultSet:
         result.append({
@@ -622,8 +665,11 @@ def search_storyline():
             'type': 'team'
         })
     resultSet = sql.executeQuery(
-        "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, Storyline.StorylineId from Storyline, Storyline_personal where Storyline.StorylineName LIKE '%" + keyword + "%' " + 
-        "and (Storyline.StorylineId=Storyline_personal.StorylineId and Storyline_personal.uid=" + str(uid) + ")" )
+        "select distinct Storyline.StorylineName, Storyline.cover, Storyline.StorylineDescription, "
+        "Storyline.StorylineId from Storyline, Storyline_personal where Storyline.StorylineName LIKE %s and "
+        "(Storyline.StorylineId=Storyline_personal.StorylineId and Storyline_personal.uid=%s)",
+        (f"%{keyword}%", uid)
+    )
     for i in resultSet:
         result.append({
             'StorylineName': i[0],

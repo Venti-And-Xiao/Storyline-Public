@@ -1,3 +1,4 @@
+import { returnUrl, saveSession } from './session';
 import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -1317,8 +1318,7 @@ export class Login implements AfterViewInit, OnInit {
 
     ngOnInit() {
         const referer = this.route.snapshot.queryParams['referer'] || document.referrer;
-        this.referer = referer;
-        console.log('Referer:', referer);
+        this.referer = returnUrl(referer);
     }
 
     // 当页面加载时，判断是否存在Cookie
@@ -1333,11 +1333,7 @@ export class Login implements AfterViewInit, OnInit {
             }
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
-                if (this.referer.includes('auth') || this.referer.includes('login') || this.referer === '' || this.referer.includes('register') || this.referer.includes('forgetPassword')) {
-                    window.location.href = '/portal';
-                } else {
-                    window.location.href = this.referer;
-                }
+                window.location.href = this.referer;
             }
         }).catch(error => {
             alert(error);
@@ -1396,25 +1392,9 @@ export class Login implements AfterViewInit, OnInit {
             },
             body: JSON.stringify({ username: username, password: password, rememberMe: rememberMe })
         }).then(response => response.json()).then(data => {
-            console.log('Success:', data);
             if (data.status === 'success') {
-                // 登录成功
-                // 创建Cookie
-                if (!rememberMe) {
-                    document.cookie = 'token=' + data.token + '; path=/';
-                    document.cookie = 'username=' + username + '; path=/';
-                    // 跳转到首页
-                    window.location.href = this.referer;
-                } else {
-                    document.cookie = 'token=' + data.token + '; path=/; max-age=' + 60 * 60 * 24 * 7;
-                    document.cookie = 'username=' + username + '; path=/; max-age' + 60 * 60 * 24 * 7;
-                    // 跳转到首页
-                    if (this.referer.includes('auth') || this.referer.includes('login') || this.referer === '' || this.referer.includes('register') || this.referer.includes('forgetPassword')) {
-                        window.location.href = '/portal';
-                    } else {
-                        window.location.href = this.referer;
-                    }
-                }
+                saveSession(data.token, username, rememberMe);
+                window.location.href = this.referer;
             } else {
                 // 登录失败
                 this.showWarnViaToast('错误', data.message);

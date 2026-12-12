@@ -11,7 +11,7 @@ import { NgIf } from '@angular/common';
 import { DataViewModule } from 'primeng/dataview';
 import { FormsModule } from '@angular/forms';
 import { InputText } from 'primeng/inputtext';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { Select } from 'primeng/select';
 import Quill from 'quill';
 import { QuillEditorComponent } from 'ngx-quill';
@@ -30,7 +30,7 @@ import { ApiService } from '../../../layout/service/api.service';
         FormsModule,
         DataViewModule,
         InputText,
-        InputTextarea,
+        Textarea,
         Select,
         QuillEditorComponent
     ],
@@ -50,7 +50,7 @@ import { ApiService } from '../../../layout/service/api.service';
             </ng-template>
         </p-dialog>
 
-        <p-dialog header="剧本信息" [(visible)]="showScriptInfoWindow" modal="modal" [responsive]="true"
+        <p-dialog header="剧本信息" [(visible)]="showScriptInfoWindow" modal="modal"
                   [style]="{width: '38rem', height: '50%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -58,7 +58,7 @@ import { ApiService } from '../../../layout/service/api.service';
                     <input pInputText type="text" [(ngModel)]="Script.ScriptName" placeholder="剧本名称"
                            style="width: 32rem;">
                     <span>剧本描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="Script.ScriptDescription" placeholder=""
+                    <textarea pTextarea type="text" [(ngModel)]="Script.ScriptDescription" placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>封面图片url</span>
                     <input pInputText type="text" [(ngModel)]="Script.coverUrl" placeholder="封面图片url"

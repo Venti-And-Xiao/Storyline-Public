@@ -2,8 +2,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import local_now, session_token
 from server.SQL import sql
 from server.config import timezone
 
@@ -12,8 +12,6 @@ utc_now = datetime.now(pytz.utc)
 currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 teamApplication = Blueprint('teamApplication', __name__, template_folder='templates')
-
-CORS(teamApplication, supports_credentials=True)
 
 teamApplication.route('/api/team/application', methods=['GET'])
 
@@ -47,11 +45,13 @@ def team_application():
     teamId = request.args.get('teamId')
     if Cookies is None or len(Cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in Cookies.split('; ')]).get('token', None)
+    token = session_token(Cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -63,9 +63,14 @@ def team_application():
         teamId = int(teamId)
     # 从judgingTeamVerified获得所有内容
     resultSet = sql.executeQuery(
-        "select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason, judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, judgingTeamVerified.SocialMediaOfTheTeam, " +
-        "teams.theEmailOfTeam, teams.theWechatOfTeam, teams.location, teams.thePhoneOfTeam " +
-        "from judgingTeamVerified, teams where teams.teamId = " + str(teamId) + " and judgingTeamVerified.teamId = teams.teamId")
+        "select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, "
+        "judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason, "
+        "judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, "
+        "judgingTeamVerified.SocialMediaOfTheTeam, teams.theEmailOfTeam, teams.theWechatOfTeam, teams.location, "
+        "teams.thePhoneOfTeam from judgingTeamVerified, teams where teams.teamId = %s and "
+        "judgingTeamVerified.teamId = teams.teamId",
+        (teamId,)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'success', 'message': '没有申请'})
     for i in resultSet:
@@ -93,11 +98,13 @@ def team_application_update():
     cookies = request.headers.get('Cookies')
     if cookies is None or len(cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
+    token = session_token(cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -114,15 +121,21 @@ def team_application_update():
         return jsonify({'status': 'failed', 'message': '请填写完整信息'})
 
     resultRes1 = sql.executeQuery(
-        "select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason, judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, judgingTeamVerified.SocialMediaOfTheTeam, " +
-        "teams.theEmailOfTeam, teams.theWechatOfTeam, teams.location, teams.thePhoneOfTeam " +
-        "from judgingTeamVerified, teams where teams.teamId = " + str(teamId) + " and judgingTeamVerified.teamId = teams.teamId")
+        "select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, "
+        "judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason, "
+        "judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, "
+        "judgingTeamVerified.SocialMediaOfTheTeam, teams.theEmailOfTeam, teams.theWechatOfTeam, teams.location, "
+        "teams.thePhoneOfTeam from judgingTeamVerified, teams where teams.teamId = %s and "
+        "judgingTeamVerified.teamId = teams.teamId",
+        (teamId,)
+    )
 
     if len(resultRes1) == 0:
         currentTime = utc_now.astimezone(pytz.timezone(timezone))
         sql.executeUpdate(
-            "insert into judgingTeamVerified (teamId, applyingTime, RepresentativeWorksOfTeam, theHistoryOfTheTeam, SocialMediaOfTheTeam, ApplicationStatus) values (" +
-            str(teamId) + ", '" + str(currentTime) + "', '" + RepresentativeWorksOfTeam + "', '" + theHistoryOfTheTeam + "', '" + SocialMediaOfTheTeam + "', '等待审核')"
+            "insert into judgingTeamVerified (teamId, applyingTime, RepresentativeWorksOfTeam, "
+            "theHistoryOfTheTeam, SocialMediaOfTheTeam, ApplicationStatus) values (%s, %s, %s, %s, %s, '等待审核')",
+            (teamId, currentTime, RepresentativeWorksOfTeam, theHistoryOfTheTeam, SocialMediaOfTheTeam)
         )
         return jsonify({'status': 'success', 'message': '已创建申请'})
     else:
@@ -130,7 +143,10 @@ def team_application_update():
             return jsonify({'status': 'failed', 'message': '已通过，不能修改'})
         else:
             sql.executeUpdate(
-                "update judgingTeamVerified set RepresentativeWorksOfTeam = '" + RepresentativeWorksOfTeam + "', theHistoryOfTheTeam = '" + theHistoryOfTheTeam + "', SocialMediaOfTheTeam = '" + SocialMediaOfTheTeam + "', ApplicationStatus = '等待审核' where teamId = " + str(teamId))
+                "update judgingTeamVerified set RepresentativeWorksOfTeam = %s, theHistoryOfTheTeam = %s, "
+                "SocialMediaOfTheTeam = %s, ApplicationStatus = '等待审核' where teamId = %s",
+                (RepresentativeWorksOfTeam, theHistoryOfTheTeam, SocialMediaOfTheTeam, teamId)
+            )
             return jsonify({'status': 'success', 'message': '已更新申请'})
 
 
@@ -141,11 +157,13 @@ def team_application_save():
     cookies = request.headers.get('Cookies')
     if cookies is None or len(cookies) == 0:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
+    token = session_token(cookies)
     if token is None:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
+        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
+        (token, local_now())
+    )
     if len(resultSet) > 0:
         uid = resultSet[0][0]
     else:
@@ -158,15 +176,21 @@ def team_application_save():
     SocialMediaOfTheTeam = data.get('SocialMediaOfTheTeam', '')
 
     resultRes = sql.executeQuery(
-        "select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason, judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, judgingTeamVerified.SocialMediaOfTheTeam, " +
-        "teams.theEmailOfTeam, teams.theWechatOfTeam, teams.location, teams.thePhoneOfTeam " +
-        "from judgingTeamVerified, teams where teams.teamId = " + str(teamId) + " and judgingTeamVerified.teamId = teams.teamId")
+        "select judgingTeamVerified.applicationId, judgingTeamVerified.teamId, teams.teamName, teams.teamAvatar, "
+        "judgingTeamVerified.ApplicationStatus, judgingTeamVerified.rejectedReason, "
+        "judgingTeamVerified.RepresentativeWorksOfTeam, judgingTeamVerified.theHistoryOfTheTeam, "
+        "judgingTeamVerified.SocialMediaOfTheTeam, teams.theEmailOfTeam, teams.theWechatOfTeam, teams.location, "
+        "teams.thePhoneOfTeam from judgingTeamVerified, teams where teams.teamId = %s and "
+        "judgingTeamVerified.teamId = teams.teamId",
+        (teamId,)
+    )
 
     if len(resultRes) == 0:
         currentTime = utc_now.astimezone(pytz.timezone(timezone))
         sql.executeUpdate(
-            "insert into judgingTeamVerified (teamId, applyingTime, RepresentativeWorksOfTeam, theHistoryOfTheTeam, SocialMediaOfTheTeam) values (" +
-            str(teamId) + ", '" + str(currentTime) + "', '" + RepresentativeWorksOfTeam + "', '" + theHistoryOfTheTeam + "', '" + SocialMediaOfTheTeam + "')"
+            "insert into judgingTeamVerified (teamId, applyingTime, RepresentativeWorksOfTeam, "
+            "theHistoryOfTheTeam, SocialMediaOfTheTeam) values (%s, %s, %s, %s, %s)",
+            (teamId, currentTime, RepresentativeWorksOfTeam, theHistoryOfTheTeam, SocialMediaOfTheTeam)
         )
         return jsonify({'status': 'success', 'message': '已保存申请'})
     else:
@@ -174,5 +198,8 @@ def team_application_save():
             return jsonify({'status': 'failed', 'message': '已通过，不能修改'})
         else:
             sql.executeUpdate(
-                "update judgingTeamVerified set RepresentativeWorksOfTeam = '" + RepresentativeWorksOfTeam + "', theHistoryOfTheTeam = '" + theHistoryOfTheTeam + "', SocialMediaOfTheTeam = '" + SocialMediaOfTheTeam + "' where teamId = " + str(teamId))
+                "update judgingTeamVerified set RepresentativeWorksOfTeam = %s, theHistoryOfTheTeam = %s, "
+                "SocialMediaOfTheTeam = %s where teamId = %s",
+                (RepresentativeWorksOfTeam, theHistoryOfTheTeam, SocialMediaOfTheTeam, teamId)
+            )
             return jsonify({'status': 'success', 'message': '已保存申请'})

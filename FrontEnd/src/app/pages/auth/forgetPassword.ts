@@ -1469,11 +1469,6 @@ export class ForgetPassword implements AfterViewInit, OnInit {
                 this.showWarnViaToast('错误', '两次密码不一致');
                 return;
             }
-            const salt = md5(new Date().getTime().toString());
-            let password = md5(this.password);
-            password = md5(password + salt);
-            let passwordConfirm = md5(this.passwordConfirm);
-            passwordConfirm = md5(passwordConfirm + salt);
             fetch(ApiService.getApiUrl() + '/api/user/forgetPassword/resetPassword', {
                 method: 'POST',
                 headers: {
@@ -1482,9 +1477,8 @@ export class ForgetPassword implements AfterViewInit, OnInit {
                 body: JSON.stringify({
                     email: this.email,
                     code: this.recoveryCode,
-                    password: password,
-                    passwordConfirm: passwordConfirm,
-                    token: salt
+                    password: md5(this.password),
+                    passwordConfirm: md5(this.passwordConfirm)
                 })
             }).then(response => response.json()).then(data => {
                 if (data.status === 'success') {

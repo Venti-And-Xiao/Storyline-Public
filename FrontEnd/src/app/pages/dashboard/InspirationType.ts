@@ -26,7 +26,7 @@ import { ApiService } from '../../layout/service/api.service';
         <p-toast />
 
         <p-dialog header="编辑标签" [(visible)]="displayEditInspirationTypeWindow" [modal]="true" [closable]="true"
-                  [responsive]="true" [style]="{width: '25vw'}">
+                  [style]="{width: '25vw'}">
             <div class="flex flex-col gap-4 w-full">
                 <input pInputText type="text" placeholder="标签名称" class="w-11/12" [(ngModel)]="editTag" />
             </div>

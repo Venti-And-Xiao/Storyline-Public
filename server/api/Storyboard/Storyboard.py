@@ -4,8 +4,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request, jsonify
-from flask_cors import CORS
 
+from server.sessions import verifyUserLogin
 from server.SQL import sql
 from server.config import timezone
 
@@ -33,23 +33,7 @@ def calculate_md5(input_string):
     return md5_hash.hexdigest()
 
 
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    token = dict([i.split('=') for i in cookies.split('; ')]).get('token', None)
-    if token is None:
-        return False, None
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
-
-
 storyboardView = Blueprint('storyboardView', __name__, template_folder='templates')
-
-CORS(storyboardView, supports_credentials=True)
 
 
 @storyboardView.route('/api/storyboard/list', methods=['GET'])
@@ -63,72 +47,67 @@ def list_storyboard():
         return jsonify({'status': 'failed', 'message': '未登录账号，无法查看分镜表列表'})
     if type == 'all' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal', true "
-            "from storyboard_personal, storyboard, users "
-            "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
-            "and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 0 "
-                                                          "union "
-                                                          "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                                                          "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-                                                          "where storyboard_team.StoryboardId = storyboard.StoryboardId "
-                                                          "and storyboard_team.teamId = teams.teamId "
-                                                          "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId "
-                                                          "and storyboard_team.teamId in ("
-                                                          "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
+            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
+            "and storyboard_personal.uid = %s and isInTrashBin = 0 union select storyboard.StoryboardId, "
+            "storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, "
+            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from storyboard_team, storyboard, teams, "
+            "ThePermissionsOfTheUserInTheTeam where storyboard_team.StoryboardId = storyboard.StoryboardId and "
+            "storyboard_team.teamId = teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and "
+            "storyboard_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
+            "isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid, uid)
         )
     elif type == 'personal' and status is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal', true "
-            "from storyboard_personal, storyboard, users "
-            "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
-            "and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 0"
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
+            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
+            "and storyboard_personal.uid = %s and isInTrashBin = 0",
+            (uid,)
         )
     elif type == 'team' and teamId is None and status is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-            "where storyboard_team.storyboardId = storyboard.storyboardId "
-            "and storyboard_team.teamId = teams.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId "
-            "and storyboard_team.teamId in ("
-            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
+            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
+            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId in (select teamId "
+            "from ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 0 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid)
         )
     elif type == 'team' and teamId is not None and status is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-            "where storyboard_team.storyboardId = storyboard.storyboardId "
-            "and storyboard_team.teamId = teams.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId "
-            "and storyboard_team.teamId = " + str(
-                teamId) + " and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
+            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
+            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId = %s and "
+            "isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (teamId, uid)
         )
     elif type == 'team' and teamId is not None and status is not None:
         if status == 'doing':
             resultSet = sql.executeQuery(
-                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-                "where storyboard_team.storyboardId = storyboard.storyboardId "
-                "and storyboard_team.teamId = teams.teamId "
-                "and storyboard_team.teamId = teams.teamId "
-                "and storyboard_team.teamId = " + str(
-                    teamId) + " and isInTrashBin = 0 and isFinished = 0 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                    uid)
+                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+                "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+                "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
+                "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId "
+                "and storyboard_team.teamId = teams.teamId and storyboard_team.teamId = %s and isInTrashBin = 0 "
+                "and isFinished = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
+                (teamId, uid)
             )
         elif status == 'done':
             resultSet = sql.executeQuery(
-                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-                "where storyboard_team.storyboardId = storyboard.storyboardId "
-                "and storyboard_team.teamId = teams.teamId "
-                "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId "
-                "and storyboard_team.teamId = " + str(
-                    teamId) + " and isInTrashBin = 0 and isFinished = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-                    uid)
+                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+                "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+                "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
+                "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId "
+                "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId = %s and "
+                "isInTrashBin = 0 and isFinished = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
+                (teamId, uid)
             )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -183,49 +162,46 @@ def list_storyboard_trash():
         return jsonify({'status': 'failed', 'message': '未登录'})
     if type == 'all':
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal', true "
-            "from storyboard_personal, storyboard, users "
-            "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
-            "and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 1 "
-                                                          "union "
-                                                          "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-                                                          "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-                                                          "where storyboard_team.StoryboardId = storyboard.StoryboardId "
-                                                          "and storyboard_team.teamId = teams.teamId "
-                                                          "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId "
-                                                          "and storyboard_team.teamId in ("
-                                                          "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
+            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
+            "and storyboard_personal.uid = %s and isInTrashBin = 1 union select storyboard.StoryboardId, "
+            "storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, "
+            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from storyboard_team, storyboard, teams, "
+            "ThePermissionsOfTheUserInTheTeam where storyboard_team.StoryboardId = storyboard.StoryboardId and "
+            "storyboard_team.teamId = teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and "
+            "storyboard_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
+            "isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid, uid)
         )
     elif type == 'personal':
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, users.name, 'personal', true "
-            "from storyboard_personal, storyboard, users "
-            "where storyboard_personal.StoryboardId = storyboard.StoryboardId "
-            "and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = " + str(uid) + " and isInTrashBin = 1"
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
+            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
+            "and storyboard_personal.uid = %s and isInTrashBin = 1",
+            (uid,)
         )
     elif type == 'team' and teamId is None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-            "where storyboard_team.storyboardId = storyboard.storyboardId "
-            "and storyboard_team.teamId = teams.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId "
-            "and storyboard_team.teamId in ("
-            "select teamId from ThePermissionsOfTheUserInTheTeam where uid = " + str(
-                uid) + ") and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
+            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
+            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId in (select teamId "
+            "from ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 1 and "
+            "ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (uid, uid)
         )
     elif type == 'team' and teamId is not None:
         resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName "
-            "from storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam "
-            "where storyboard_team.storyboardId = storyboard.storyboardId "
-            "and storyboard_team.teamId = teams.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId "
-            "and storyboard_team.teamId = " + str(
-                teamId) + " and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = " + str(uid)
+            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
+            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
+            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
+            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
+            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId = %s and "
+            "isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
+            (teamId, uid)
         )
     else:
         return jsonify({'status': 'failed', 'message': '参数错误'})
@@ -288,10 +264,14 @@ def storyboard_user_create():
     else:
         new_id = resultSet[0][0] + 1
     sql.executeUpdate(
-        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (" + str(
-            new_id) + ", '" + StoryboardName + "', '" + StoryboardDescription + "', '" + Cover + "')")
+        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (%s, %s, %s, "
+        "%s)",
+        (new_id, StoryboardName, StoryboardDescription, Cover)
+    )
     sql.executeUpdate(
-        "insert into storyboard_personal (StoryboardId, uid) values (" + str(new_id) + ", " + str(uid) + ")")
+        "insert into storyboard_personal (StoryboardId, uid) values (%s, %s)",
+        (new_id, uid)
+    )
     return jsonify({'status': 'success'})
 
 
@@ -309,8 +289,9 @@ def storyboard_team_create():
     if StoryboardName is None or StoryboardDescription is None or teamId is None:
         return jsonify({'status': 'failed', 'message': '参数错误'})
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
@@ -322,10 +303,14 @@ def storyboard_team_create():
     else:
         new_id = resultSet[0][0] + 1
     sql.executeUpdate(
-        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (" + str(
-            new_id) + ", '" + StoryboardName + "', '" + StoryboardDescription + "', '" + Cover + "')")
+        "insert into storyboard (StoryboardId, StoryboardName, StoryboardDescription, cover) values (%s, %s, %s, "
+        "%s)",
+        (new_id, StoryboardName, StoryboardDescription, Cover)
+    )
     sql.executeUpdate(
-        "insert into storyboard_team (StoryboardId, teamId) values (" + str(new_id) + ", " + str(teamId) + ")")
+        "insert into storyboard_team (StoryboardId, teamId) values (%s, %s)",
+        (new_id, teamId)
+    )
     return jsonify({'status': 'success'})
 
 
@@ -338,11 +323,12 @@ def storyboard_user_delete():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    sql.executeUpdate(
-        "update storyboard set isInTrashBin = 1 where StoryboardId = " + str(storyboard_id))
+    sql.executeUpdate("update storyboard set isInTrashBin = 1 where StoryboardId = %s", (storyboard_id,))
     return jsonify({'status': 'success'})
 
 
@@ -354,21 +340,20 @@ def storyboard_team_delete():
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select teamId from storyboard_team where storyboardId = " + str(storyboard_id))
+    resultSet = sql.executeQuery("select teamId from storyboard_team where storyboardId = %s", (storyboard_id,))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '该剧本不存在当前剧组中'})
     teamId = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
-    sql.executeUpdate(
-        "update storyboard set isInTrashBin = 1 where StoryboardId = " + str(storyboard_id))
+    sql.executeUpdate("update storyboard set isInTrashBin = 1 where StoryboardId = %s", (storyboard_id,))
     return jsonify({'status': 'success'})
 
 
@@ -381,11 +366,12 @@ def storyboard_user_recover():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    sql.executeUpdate(
-        "update storyboard set isInTrashBin = 0 where StoryboardId = " + str(storyboard_id))
+    sql.executeUpdate("update storyboard set isInTrashBin = 0 where StoryboardId = %s", (storyboard_id,))
     return jsonify({'status': 'success'})
 
 
@@ -397,21 +383,20 @@ def storyboard_team_recover():
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select teamId from storyboard_team where storyboardId = " + str(storyboard_id))
+    resultSet = sql.executeQuery("select teamId from storyboard_team where storyboardId = %s", (storyboard_id,))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '该剧本不存在当前剧组中'})
     teamId = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
-    sql.executeUpdate(
-        "update storyboard set isInTrashBin = 0 where StoryboardId = " + str(storyboard_id))
+    sql.executeUpdate("update storyboard set isInTrashBin = 0 where StoryboardId = %s", (storyboard_id,))
     return jsonify({'status': 'success'})
 
 
@@ -427,10 +412,12 @@ def storyboard_info():
     else:
         storyboard_id = int(storyboard_id)
     resultSet = sql.executeQuery(
-        "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, storyboard.isInTrashBin, storyboard.isFinished, storyboard.isPublic "
-        "from storyboard, storyboard_personal "
-        "where storyboard.StoryboardId = storyboard_personal.StoryboardId and storyboard_personal.uid = " + str(
-            uid) + " and storyboard.StoryboardId = " + str(storyboard_id))
+        "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, "
+        "storyboard.isInTrashBin, storyboard.isFinished, storyboard.isPublic from storyboard, storyboard_personal "
+        "where storyboard.StoryboardId = storyboard_personal.StoryboardId and storyboard_personal.uid = %s and "
+        "storyboard.StoryboardId = %s",
+        (uid, storyboard_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '该分镜表不存在'})
     res = {}
@@ -444,7 +431,9 @@ def storyboard_info():
         res['isPublic'] = (i[5] == 1)
         break
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) > 0:
         res['isOwner'] = True
     else:
@@ -463,17 +452,21 @@ def storyboard_team_info():
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
     storyboard_id = int(storyboard_id)
     resultSet = sql.executeQuery(
-        "select storyboard_team.teamId from ThePermissionsOfTheUserInTheTeam, storyboard_team where ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and ThePermissionsOfTheUserInTheTeam.teamId = storyboard_team.teamId and storyboard_team.storyboardId = " + str(
-            storyboard_id))
+        "select storyboard_team.teamId from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
+        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
+        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
+        (uid, storyboard_id)
+    )
     teamId = resultSet[0][0]
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
     resultSet = sql.executeQuery(
-        "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, storyboard.isInTrashBin, storyboard.isFinished, storyboard.isPublic "
-        "from storyboard, storyboard_team "
-        "where storyboard.StoryboardId = storyboard_team.StoryboardId and storyboard_team.teamId = " + str(
-            teamId) + " and storyboard.StoryboardId = " + str(storyboard_id))
+        "select storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, "
+        "storyboard.isInTrashBin, storyboard.isFinished, storyboard.isPublic from storyboard, storyboard_team "
+        "where storyboard.StoryboardId = storyboard_team.StoryboardId and storyboard_team.teamId = %s and "
+        "storyboard.StoryboardId = %s",
+        (teamId, storyboard_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '该分镜表不存在'})
     res = {}
@@ -504,14 +497,16 @@ def update_storyboard_info():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     sql.executeUpdate(
-        "update storyboard set StoryboardName = '" + StoryboardName + "', StoryboardDescription = '" + StoryboardDescription + "', cover = '" + Cover + "', isInTrashBin = " + str(
-            isInTrashBin) + ", isFinished = " + str(isFinished) + ", isPublic = " + str(
-            isPublic) + " where StoryboardId = " + str(
-            storyboard_id))
+        "update storyboard set StoryboardName = %s, StoryboardDescription = %s, cover = %s, isInTrashBin = %s, "
+        "isFinished = %s, isPublic = %s where StoryboardId = %s",
+        (StoryboardName, StoryboardDescription, Cover, isInTrashBin, isFinished, isPublic, storyboard_id)
+    )
     return jsonify({'status': 'success'})
 
 
@@ -529,24 +524,24 @@ def update_storyboard_info_team():
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select teamId from storyboard_team where storyboardId = " + str(storyboard_id))
+    resultSet = sql.executeQuery("select teamId from storyboard_team where storyboardId = %s", (storyboard_id,))
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '该剧本不存在当前剧组中'})
     teamId = resultSet[0][0]
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = " + str(uid) + " and teamId = " + str(
-            teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
     if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     sql.executeUpdate(
-        "update storyboard set StoryboardName = '" + StoryboardName + "', StoryboardDescription = '" + StoryboardDescription + "', cover = '" + Cover + "', isInTrashBin = " + str(
-            isInTrashBin) + ", isFinished = " + str(isFinished) + ", isPublic = " + str(
-            isPublic) + " where StoryboardId = " + str(
-            storyboard_id))
+        "update storyboard set StoryboardName = %s, StoryboardDescription = %s, cover = %s, isInTrashBin = %s, "
+        "isFinished = %s, isPublic = %s where StoryboardId = %s",
+        (StoryboardName, StoryboardDescription, Cover, isInTrashBin, isFinished, isPublic, storyboard_id)
+    )
     return jsonify({'status': 'success'})
 
 
@@ -592,7 +587,9 @@ def insert_storyboard_node():
         return jsonify({'status': 'failed', 'message': '未登录'})
 
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
 
@@ -601,52 +598,101 @@ def insert_storyboard_node():
         # 1. 这个剧本还没有任何结点
         # 2. 这个剧本已经有了结点
         resultSet = sql.executeQuery(
-            "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and precursor = '-1'")
+            "select StoryboardNodeId from storyboardNodes where StoryboardId = %s and precursor = '-1'",
+            (storyboard_id,)
+        )
         if len(resultSet) == 0:
             # 这个剧本还没有任何结点
             sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
-                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '-1')")
+                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
+                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
+                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', '-1')",
+                (
+                    storyboard_id,
+                    StoryboardNodeId,
+                    ShotNumber,
+                    CameraMotion,
+                    Shots,
+                    LengthOfTime,
+                    Music,
+                    DescriptionOfTheShots,
+                    HumanAudio,
+                    VideoUrl,
+                )
+            )
         else:
             # 这个剧本已经有了结点
             old_first_node_id = resultSet[0][0]
             sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
-                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '" + old_first_node_id + "')")
+                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
+                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
+                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', %s)",
+                (
+                    storyboard_id,
+                    StoryboardNodeId,
+                    ShotNumber,
+                    CameraMotion,
+                    Shots,
+                    LengthOfTime,
+                    Music,
+                    DescriptionOfTheShots,
+                    HumanAudio,
+                    VideoUrl,
+                    old_first_node_id,
+                )
+            )
             sql.executeUpdate(
-                "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + old_first_node_id + "'")
+                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+                (StoryboardNodeId, storyboard_id, old_first_node_id)
+            )
     else:
         # 标明这个结点不是第一个结点
         resultSet = sql.executeQuery(
-            "select 1 from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+            "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, precursor)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
         # 找到前驱结点的后继结点
         resultSet = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, precursor)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
         old_successor_node_id = resultSet[0][0]
         sql.executeUpdate(
-            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
-                ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "', '" + old_successor_node_id + "')")
+            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
+            "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (%s, "
+            "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                storyboard_id,
+                StoryboardNodeId,
+                ShotNumber,
+                CameraMotion,
+                Shots,
+                LengthOfTime,
+                Music,
+                DescriptionOfTheShots,
+                HumanAudio,
+                VideoUrl,
+                precursor,
+                old_successor_node_id,
+            )
+        )
         sql.executeUpdate(
-            "update storyboardNodes set successor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+            "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+            (StoryboardNodeId, storyboard_id, precursor)
+        )
         sql.executeUpdate(
-            "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + old_successor_node_id + "'")
+            "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+            (StoryboardNodeId, storyboard_id, old_successor_node_id)
+        )
     resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id))
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
+        (storyboard_id,)
+    )
     res = []
     for i in resultSet:
         res.append({
@@ -686,9 +732,11 @@ def insert_storyboard_node_team():
     if storyboard_id is None:
         return jsonify({'status': 'failed', 'message': '未指定剧本'})
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and ThePermissionsOfTheUserInTheTeam.teamId = storyboard_team.teamId and storyboard_team.storyboardId = " + str(
-            storyboard_id))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
+        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
+        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
+        (uid, storyboard_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
 
@@ -717,52 +765,101 @@ def insert_storyboard_node_team():
         # 1. 这个剧本还没有任何结点
         # 2. 这个剧本已经有了结点
         resultSet = sql.executeQuery(
-            "select StoryboardNodeId from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and precursor = '-1'")
+            "select StoryboardNodeId from storyboardNodes where StoryboardId = %s and precursor = '-1'",
+            (storyboard_id,)
+        )
         if len(resultSet) == 0:
             # 这个剧本还没有任何结点
             sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
-                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '-1')")
+                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
+                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
+                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', '-1')",
+                (
+                    storyboard_id,
+                    StoryboardNodeId,
+                    ShotNumber,
+                    CameraMotion,
+                    Shots,
+                    LengthOfTime,
+                    Music,
+                    DescriptionOfTheShots,
+                    HumanAudio,
+                    VideoUrl,
+                )
+            )
         else:
             # 这个剧本已经有了结点
             old_first_node_id = resultSet[0][0]
             sql.executeUpdate(
-                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                    storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
-                    ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '-1', '" + old_first_node_id + "')")
+                "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
+                "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES "
+                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '-1', %s)",
+                (
+                    storyboard_id,
+                    StoryboardNodeId,
+                    ShotNumber,
+                    CameraMotion,
+                    Shots,
+                    LengthOfTime,
+                    Music,
+                    DescriptionOfTheShots,
+                    HumanAudio,
+                    VideoUrl,
+                    old_first_node_id,
+                )
+            )
             sql.executeUpdate(
-                "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + old_first_node_id + "'")
+                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+                (StoryboardNodeId, storyboard_id, old_first_node_id)
+            )
     else:
         # 标明这个结点不是第一个结点
         resultSet = sql.executeQuery(
-            "select 1 from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+            "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, precursor)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
         # 找到前驱结点的后继结点
         resultSet = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, precursor)
+        )
         if len(resultSet) == 0:
             return jsonify({'status': 'failed', 'message': '前驱结点不存在'})
         old_successor_node_id = resultSet[0][0]
         sql.executeUpdate(
-            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (" + str(
-                storyboard_id) + ", '" + StoryboardNodeId + "', '" + str(
-                ShotNumber) + "', '" + CameraMotion + "', '" + Shots + "', '" + LengthOfTime + "', '" + Music + "', '" + DescriptionOfTheShots + "', '" + HumanAudio + "', '" + VideoUrl + "', '" + precursor + "', '" + old_successor_node_id + "')")
+            "insert into storyboardNodes (StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots, "
+            "LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor) VALUES (%s, "
+            "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                storyboard_id,
+                StoryboardNodeId,
+                ShotNumber,
+                CameraMotion,
+                Shots,
+                LengthOfTime,
+                Music,
+                DescriptionOfTheShots,
+                HumanAudio,
+                VideoUrl,
+                precursor,
+                old_successor_node_id,
+            )
+        )
         sql.executeUpdate(
-            "update storyboardNodes set successor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + precursor + "'")
+            "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+            (StoryboardNodeId, storyboard_id, precursor)
+        )
         sql.executeUpdate(
-            "update storyboardNodes set precursor = '" + StoryboardNodeId + "' where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + old_successor_node_id + "'")
+            "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+            (StoryboardNodeId, storyboard_id, old_successor_node_id)
+        )
     resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id))
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
+        (storyboard_id,)
+    )
     res = []
     for i in resultSet:
         res.append({
@@ -789,13 +886,16 @@ def get_storyboard_node():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id))
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
+        (storyboard_id,)
+    )
     res = []
     for i in resultSet:
         res.append({
@@ -822,15 +922,18 @@ def get_storyboard_node_team():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select storyboard_team.teamId from ThePermissionsOfTheUserInTheTeam, storyboard_team where ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and ThePermissionsOfTheUserInTheTeam.teamId = storyboard_team.teamId and storyboard_team.storyboardId = " + str(
-            storyboard_id))
+        "select storyboard_team.teamId from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
+        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
+        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
+        (uid, storyboard_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
     resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id))
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
+        (storyboard_id,)
+    )
     res = []
     for i in resultSet:
         res.append({
@@ -861,64 +964,78 @@ def delete_storyboard_node():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     # 先看看这个节点是不是第一个节点
     resultSet = sql.executeQuery(
-        "select precursor from storyboardNodes where StoryboardId = " + str(
-            storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "select precursor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+        (storyboard_id, storyboard_node_id)
+    )
     if resultSet[0][0] == '-1':
         # 这个节点是第一个节点
         # 找到这个节点的后继节点
         resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, storyboard_node_id)
+        )
         if resultSet1[0][0] == '-1':
             # 这个节点是分镜结点中唯一的一个节点
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
         else:
             # 这个节点不是唯一的一个节点
             successor_node_id = resultSet1[0][0]
             sql.executeUpdate(
-                "update storyboardNodes set precursor = '-1' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + successor_node_id + "'")
+                "update storyboardNodes set precursor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, successor_node_id)
+            )
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
     else:
         # 这个节点是不是最后一个节点
         resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, storyboard_node_id)
+        )
         if resultSet1[0][0] == '-1':
             # 这个节点是最后一个节点
             precursor_node_id = resultSet[0][0]
             sql.executeUpdate(
-                "update storyboardNodes set successor = '-1' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + precursor_node_id + "'")
+                "update storyboardNodes set successor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, precursor_node_id)
+            )
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
         else:
             # 这个节点是中间节点
             precursor_node_id = resultSet[0][0]
             successor_node_id = resultSet1[0][0]
             sql.executeUpdate(
-                "update storyboardNodes set successor = '" + successor_node_id + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + precursor_node_id + "'")
+                "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+                (successor_node_id, storyboard_id, precursor_node_id)
+            )
             sql.executeUpdate(
-                "update storyboardNodes set precursor = '" + precursor_node_id + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + successor_node_id + "'")
+                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+                (precursor_node_id, storyboard_id, successor_node_id)
+            )
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
     resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id))
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
+        (storyboard_id,)
+    )
     res = []
     for i in resultSet:
         res.append({
@@ -953,9 +1070,11 @@ def delete_storyboard_node_team():
         return jsonify({'status': 'failed', 'message': '未登录'})
 
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and ThePermissionsOfTheUserInTheTeam.teamId = storyboard_team.teamId and storyboard_team.storyboardId = " + str(
-            storyboard_id))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
+        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
+        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
+        (uid, storyboard_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
     elif resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
@@ -964,59 +1083,71 @@ def delete_storyboard_node_team():
 
     # 先看看这个节点是不是第一个节点
     resultSet = sql.executeQuery(
-        "select precursor from storyboardNodes where StoryboardId = " + str(
-            storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "select precursor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+        (storyboard_id, storyboard_node_id)
+    )
     if resultSet[0][0] == '-1':
         # 这个节点是第一个节点
         # 找到这个节点的后继节点
         resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, storyboard_node_id)
+        )
         if resultSet1[0][0] == '-1':
             # 这个节点是分镜结点中唯一的一个节点
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
         else:
             # 这个节点不是唯一的一个节点
             successor_node_id = resultSet1[0][0]
             sql.executeUpdate(
-                "update storyboardNodes set precursor = '-1' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + successor_node_id + "'")
+                "update storyboardNodes set precursor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, successor_node_id)
+            )
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
     else:
         # 这个节点是不是最后一个节点
         resultSet1 = sql.executeQuery(
-            "select successor from storyboardNodes where StoryboardId = " + str(
-                storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+            "select successor from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+            (storyboard_id, storyboard_node_id)
+        )
         if resultSet1[0][0] == '-1':
             # 这个节点是最后一个节点
             precursor_node_id = resultSet[0][0]
             sql.executeUpdate(
-                "update storyboardNodes set successor = '-1' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + precursor_node_id + "'")
+                "update storyboardNodes set successor = '-1' where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, precursor_node_id)
+            )
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
         else:
             # 这个节点是中间节点
             precursor_node_id = resultSet[0][0]
             successor_node_id = resultSet1[0][0]
             sql.executeUpdate(
-                "update storyboardNodes set successor = '" + successor_node_id + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + precursor_node_id + "'")
+                "update storyboardNodes set successor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+                (successor_node_id, storyboard_id, precursor_node_id)
+            )
             sql.executeUpdate(
-                "update storyboardNodes set precursor = '" + precursor_node_id + "' where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + successor_node_id + "'")
+                "update storyboardNodes set precursor = %s where StoryboardId = %s and StoryboardNodeId = %s",
+                (precursor_node_id, storyboard_id, successor_node_id)
+            )
             sql.executeUpdate(
-                "delete from storyboardNodes where StoryboardId = " + str(
-                    storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+                "delete from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+                (storyboard_id, storyboard_node_id)
+            )
     resultSet = sql.executeQuery(
-        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id))
+        "select StoryboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s",
+        (storyboard_id,)
+    )
     res = []
     for i in resultSet:
         res.append({
@@ -1044,13 +1175,17 @@ def get_storyboard_node_info():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s and "
+        "StoryboardNodeId = %s",
+        (storyboard_id, storyboard_node_id)
+    )
     resultSet = resultSet[0]
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
@@ -1079,15 +1214,19 @@ def get_storyboard_node_info_team():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard_team.storyboardId = " + str(
-            storyboard_id) + " and storyboard_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid))
+        "select 1 from storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard_team.storyboardId = %s "
+        "and storyboard_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and "
+        "ThePermissionsOfTheUserInTheTeam.uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的成员'})
     resultSet = sql.executeQuery(
-        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor "
-        "from storyboardNodes "
-        "where StoryboardId = " + str(storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "select storyboardNodeId, ShotNumber, CameraMotion, Shots, LengthOfTime, Music, DescriptionOfTheShots, "
+        "HumanAudio, VideoUrl, precursor, successor from storyboardNodes where StoryboardId = %s and "
+        "StoryboardNodeId = %s",
+        (storyboard_id, storyboard_node_id)
+    )
     resultSet = resultSet[0]
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
@@ -1137,18 +1276,34 @@ def update_storyboard_node_content():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboard_personal where storyboardId = " + str(storyboard_id) + " and uid = " + str(uid))
+        "select 1 from storyboard_personal where storyboardId = %s and uid = %s",
+        (storyboard_id, uid)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboardNodes where StoryboardId = " + str(
-            storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+        (storyboard_id, storyboard_node_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
     sql.executeUpdate(
-        "update storyboardNodes set ShotNumber = '" + str(
-            ShotNumber) + "', CameraMotion = '" + CameraMotion + "', Shots = '" + Shots + "', LengthOfTime = '" + LengthOfTime + "', Music = '" + Music + "', DescriptionOfTheShots = '" + DescriptionOfTheShots + "', HumanAudio = '" + HumanAudio + "', VideoUrl = '" + VideoUrl + "' where StoryboardId = " + str(
-            storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "update storyboardNodes set ShotNumber = %s, CameraMotion = %s, Shots = %s, LengthOfTime = %s, Music = "
+        "%s, DescriptionOfTheShots = %s, HumanAudio = %s, VideoUrl = %s where StoryboardId = %s and "
+        "StoryboardNodeId = %s",
+        (
+            ShotNumber,
+            CameraMotion,
+            Shots,
+            LengthOfTime,
+            Music,
+            DescriptionOfTheShots,
+            HumanAudio,
+            VideoUrl,
+            storyboard_id,
+            storyboard_node_id,
+        )
+    )
     return jsonify({'status': 'success'})
 
 
@@ -1182,23 +1337,39 @@ def update_storyboard_node_content_team():
     if not isLogin:
         return jsonify({'status': 'failed', 'message': '未登录'})
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where ThePermissionsOfTheUserInTheTeam.uid = " + str(
-            uid) + " and ThePermissionsOfTheUserInTheTeam.teamId = storyboard_team.teamId and storyboard_team.storyboardId = " + str(
-            storyboard_id))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam, storyboard_team where "
+        "ThePermissionsOfTheUserInTheTeam.uid = %s and ThePermissionsOfTheUserInTheTeam.teamId = "
+        "storyboard_team.teamId and storyboard_team.storyboardId = %s",
+        (uid, storyboard_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是剧组的成员'})
     elif resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
                                  '剧组管理员']:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     resultSet = sql.executeQuery(
-        "select 1 from storyboardNodes where StoryboardId = " + str(
-            storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "select 1 from storyboardNodes where StoryboardId = %s and StoryboardNodeId = %s",
+        (storyboard_id, storyboard_node_id)
+    )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '分镜结点不存在'})
     sql.executeUpdate(
-        "update storyboardNodes set ShotNumber = '" + str(
-            ShotNumber) + "', CameraMotion = '" + CameraMotion + "', Shots = '" + Shots + "', LengthOfTime = '" + LengthOfTime + "', Music = '" + Music + "', DescriptionOfTheShots = '" + DescriptionOfTheShots + "', HumanAudio = '" + HumanAudio + "', VideoUrl = '" + VideoUrl + "' where StoryboardId = " + str(
-            storyboard_id) + " and StoryboardNodeId = '" + storyboard_node_id + "'")
+        "update storyboardNodes set ShotNumber = %s, CameraMotion = %s, Shots = %s, LengthOfTime = %s, Music = "
+        "%s, DescriptionOfTheShots = %s, HumanAudio = %s, VideoUrl = %s where StoryboardId = %s and "
+        "StoryboardNodeId = %s",
+        (
+            ShotNumber,
+            CameraMotion,
+            Shots,
+            LengthOfTime,
+            Music,
+            DescriptionOfTheShots,
+            HumanAudio,
+            VideoUrl,
+            storyboard_id,
+            storyboard_node_id,
+        )
+    )
     return jsonify({'status': 'success'})
 
 @storyboardView.route('/api/storyboard/search', methods=['POST'])
@@ -1211,8 +1382,13 @@ def search_script():
     data = request.get_json()
     keyword = data.get('keyword')
     resultSet = sql.executeQuery(
-        "select distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, storyboard.StoryboardId from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam where storyboard.StoryboardName LIKE '%" + keyword + "%' " + 
-        "and (storyboard.StoryboardId=storyboard_team.StoryboardId and ThePermissionsOfTheUserInTheTeam.teamId=storyboard_team.teamId and ThePermissionsOfTheUserInTheTeam.uid=" + str(uid) + ")")
+        "select distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, "
+        "storyboard.StoryboardId from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam where "
+        "storyboard.StoryboardName LIKE %s and (storyboard.StoryboardId=storyboard_team.StoryboardId and "
+        "ThePermissionsOfTheUserInTheTeam.teamId=storyboard_team.teamId and "
+        "ThePermissionsOfTheUserInTheTeam.uid=%s)",
+        (f"%{keyword}%", uid)
+    )
     result = []
     for i in resultSet:
         result.append({
@@ -1223,8 +1399,11 @@ def search_script():
             'type': 'team'
         })
     resultSet = sql.executeQuery(
-        "select distinct distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, storyboard.StoryboardId from storyboard, storyboard_personal where storyboard.StoryboardName LIKE '%" + keyword + "%' " + 
-        "and (storyboard.StoryboardId=storyboard_personal.StoryboardId and storyboard_personal.uid=" + str(uid) + ")" )
+        "select distinct storyboard.StoryboardName, storyboard.cover, storyboard.StoryboardDescription, "
+        "storyboard.StoryboardId from storyboard, storyboard_personal where storyboard.StoryboardName LIKE %s and "
+        "(storyboard.StoryboardId=storyboard_personal.StoryboardId and storyboard_personal.uid=%s)",
+        (f"%{keyword}%", uid)
+    )
     for i in resultSet:
         result.append({
             'StoryboardName': i[0],

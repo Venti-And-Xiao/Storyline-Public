@@ -7,7 +7,7 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Toolbar } from 'primeng/toolbar';
 import { Dialog } from 'primeng/dialog';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { NgIf } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -28,7 +28,7 @@ import { ApiService } from '../../../layout/service/api.service';
         InputText,
         Toolbar,
         Dialog,
-        InputTextarea,
+        Textarea,
         ReactiveFormsModule,
         FormsModule,
         Toast,
@@ -39,7 +39,7 @@ import { ApiService } from '../../../layout/service/api.service';
     template: `
         <p-toast />
 
-        <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
+        <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal"
                   [style]="{width: '38rem', height: '50%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -47,7 +47,7 @@ import { ApiService } from '../../../layout/service/api.service';
                     <input pInputText type="text" [(ngModel)]="storyboard.StoryboardName" placeholder="分镜表名称"
                            style="width: 32rem;">
                     <span>分镜表描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
+                    <textarea pTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>封面图片url</span>
                     <input pInputText type="text" [(ngModel)]="storyboard.coverUrl" placeholder="封面图片url"
@@ -120,7 +120,7 @@ import { ApiService } from '../../../layout/service/api.service';
 
             <p-table [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
                      [class]="['h-full']" [paginator]="true" [rows]="50" [rowsPerPageOptions]="[50, 100, 150]"
-                     [responsive]="true">
+                    >
                 <ng-template #header>
                     <tr>
                         <!--                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>-->

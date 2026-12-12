@@ -53,7 +53,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
     ],
     template: `
         <p-toast />
-        <p-dialog header="用户信息" [(visible)]="showUserWindow" [responsive]="true" [style]="{ width: '360px' }"
+        <p-dialog header="用户信息" [(visible)]="showUserWindow" [style]="{ width: '360px' }"
                   [modal]="true">
             <div class="flex flex-col gap-4" style="margin-left: 0.8rem;">
                 <div class="flex items-center gap-4">
@@ -111,7 +111,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
             </ng-template>
         </p-dialog>
 
-        <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
                 <span>成员的用户名（必填）</span>
@@ -131,7 +131,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                 </div>
             </div>
         </p-dialog>
-        <p-dialog header="添加故事线" [(visible)]="addStorylineWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="添加故事线" [(visible)]="addStorylineWindowDisplay" modal="modal"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
                 <span>故事线的标题（必填）</span>
@@ -147,7 +147,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                 </div>
             </div>
         </p-dialog>
-        <p-dialog header="添加剧本" [(visible)]="addScriptWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="添加剧本" [(visible)]="addScriptWindowDisplay" modal="modal"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
                 <span>剧本的标题（必填）</span>
@@ -163,7 +163,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                 </div>
             </div>
         </p-dialog>
-        <p-dialog header="添加分镜表" [(visible)]="addStoryboardWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="添加分镜表" [(visible)]="addStoryboardWindowDisplay" modal="modal"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
                 <span>分镜表的标题（必填）</span>
@@ -677,9 +677,9 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                                     </td>
                                     <td *ngIf="data.isInTeam">
                                         <p-checkbox id="checkOption1" name="option" value="Chicago" [binary]="true"
-                                            [(ngModel)]="(customer.showYouInThisTeam)" *ngIf="data.uid !== customer.uid" disabled></p-checkbox>
+                                            [(ngModel)]="customer.showYouInThisTeam" *ngIf="data.uid !== customer.uid" disabled></p-checkbox>
                                         <p-checkbox id="checkOption1" name="option" value="Chicago" [binary]="true"
-                                            (onChange)="onVisibilityChange($event)" [(ngModel)]="(customer.showYouInThisTeam)" *ngIf="data.uid === customer.uid"></p-checkbox>
+                                            (onChange)="onVisibilityChange($event)" [(ngModel)]="customer.showYouInThisTeam" *ngIf="data.uid === customer.uid"></p-checkbox>
                                     </td>
                                     <td>
                                         <p-checkbox [(ngModel)]="customer.isVerified" [binary]="true"

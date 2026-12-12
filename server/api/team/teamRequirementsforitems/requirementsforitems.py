@@ -2,8 +2,8 @@ from datetime import datetime
 
 import pytz
 from flask import Blueprint, request
-from flask_cors import CORS
 
+from server.sessions import verifyUserLogin
 from server.SQL import sql
 from server.config import timezone
 
@@ -12,23 +12,6 @@ utc_now = datetime.now(pytz.utc)
 currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 requirementsforitems = Blueprint('requirementsforitems', __name__, template_folder='templates')
-
-CORS(requirementsforitems, supports_credentials=True)
-
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    try:
-        token = dict([i.split('=') for i in cookies.split('; ')])['token']
-        resultSet = sql.executeQuery(
-            "select uid from OnlineUser where token = '" + token + "'")
-    except KeyError:
-        return False, None
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
 
 
 @requirementsforitems.route('/api/team/requirementsforitems/list', methods=['GET'])
@@ -44,14 +27,18 @@ def requirementsforitems_list():
     if not isLogin:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s" % (uid, teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         return {'status': 'failed', 'message': '您没有权限'}
     resultSet = sql.executeQuery(
-        "select RequirementsForItemsId, ItemName, ItemNumber, RequirementDescription, price,MeansOfPayments,`Status`,contact from RequirementsForItems where RequirementsForItems.teamId = " + str(
-            teamId))
+        "select RequirementsForItemsId, ItemName, ItemNumber, RequirementDescription, "
+        "price,MeansOfPayments,`Status`,contact from RequirementsForItems where RequirementsForItems.teamId = %s",
+        (teamId,)
+    )
     res1 = []
     # 1为未开始，2为进行中，3为已结束
     condition1 = {'1': '未开始', '2': '进行中', '3': '已结束'}
@@ -82,7 +69,9 @@ def requirementsforitems_getRequirementsforitems():
     if not isLogin:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s" % (uid, teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
@@ -91,8 +80,11 @@ def requirementsforitems_getRequirementsforitems():
     if RequirementsForItemsId is None:
         return {'status': 'failed', 'message': '未指定需求'}
     resultSet = sql.executeQuery(
-        "select RequirementsForItemsId, ItemName, ItemNumber, RequirementDescription, price,MeansOfPayments,`Status`,contact from RequirementsForItems where RequirementsForItems.teamId = " + str(
-            teamId) + " and RequirementsForItems.RequirementsForItemsId = " + RequirementsForItemsId)
+        "select RequirementsForItemsId, ItemName, ItemNumber, RequirementDescription, "
+        "price,MeansOfPayments,`Status`,contact from RequirementsForItems where RequirementsForItems.teamId = %s "
+        "and RequirementsForItems.RequirementsForItemsId = %s",
+        (teamId, RequirementsForItemsId)
+    )
     res1 = []
     # 1为未开始，2为进行中，3为已结束
     condition1 = {'1': '未开始', '2': '进行中', '3': '已结束'}
@@ -126,12 +118,17 @@ def requirementsforitems_add():
     if not isLogin:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s" % (uid, teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         return {'status': 'failed', 'message': '您没有权限'}
-    result = sql.executeQuery("select max(RequirementsForItemsId) from RequirementsForItems where teamId = %s" % teamId)
+    result = sql.executeQuery(
+        "select max(RequirementsForItemsId) from RequirementsForItems where teamId = %s",
+        (teamId,)
+    )
     if result[0][0] is None:
         newId = 1
     else:
@@ -161,8 +158,11 @@ def requirementsforitems_add():
     if contact is None:
         return {'status': 'failed', 'message': '未指定联系方式'}
     sql.executeUpdate(
-        "insert into RequirementsForItems (RequirementsForItemsId, teamId, ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact, Status) values (%s, %s, '%s', %s, '%s', %s, %s, '%s', %s)" % (
-            newId, teamId, ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact, status))
+        "insert into RequirementsForItems (RequirementsForItemsId, teamId, ItemName, ItemNumber, "
+        "RequirementDescription, price, MeansOfPayments, contact, Status) values (%s, %s, %s, %s, %s, %s, %s, %s, "
+        "%s)",
+        (newId, teamId, ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact, status)
+    )
     return {'status': 'success'}
 
 
@@ -177,7 +177,9 @@ def requirementsforitems_update():
     if not isLogin:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s" % (uid, teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
@@ -212,9 +214,20 @@ def requirementsforitems_update():
     if status is None:
         return {'status': 'failed', 'message': '未指定状态'}
     sql.executeUpdate(
-        "update RequirementsForItems set ItemName = '%s', ItemNumber = %s, RequirementDescription = '%s', price = %s, MeansOfPayments = %s, contact = '%s', status = %s where RequirementsForItemsId = %s and teamId = %s" % (
-            ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact, status,
-            RequirementsForItemsId, teamId))
+        "update RequirementsForItems set ItemName = %s, ItemNumber = %s, RequirementDescription = %s, price = %s, "
+        "MeansOfPayments = %s, contact = %s, status = %s where RequirementsForItemsId = %s and teamId = %s",
+        (
+            ItemName,
+            ItemNumber,
+            RequirementDescription,
+            price,
+            MeansOfPayments,
+            contact,
+            status,
+            RequirementsForItemsId,
+            teamId,
+        )
+    )
     return {'status': 'success'}
 
 
@@ -229,7 +242,9 @@ def requirementsforitems_delete():
     if not isLogin:
         return {'status': 'failed', 'message': '未登录'}
     resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s" % (uid, teamId))
+        "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
+        (uid, teamId)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
@@ -238,6 +253,7 @@ def requirementsforitems_delete():
     if RequirementsForItemsId is None:
         return {'status': 'failed', 'message': '未指定需求'}
     sql.executeUpdate(
-        "delete from RequirementsForItems where RequirementsForItemsId = %s and teamId = %s" % (
-            RequirementsForItemsId, teamId))
+        "delete from RequirementsForItems where RequirementsForItemsId = %s and teamId = %s",
+        (RequirementsForItemsId, teamId)
+    )
     return {'status': 'success'}

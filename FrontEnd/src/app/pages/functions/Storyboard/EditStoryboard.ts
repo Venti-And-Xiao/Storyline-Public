@@ -9,7 +9,7 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Toolbar } from 'primeng/toolbar';
 import { Dialog } from 'primeng/dialog';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { NgIf } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -31,7 +31,7 @@ import { ApiService } from '../../../layout/service/api.service';
         InputText,
         Toolbar,
         Dialog,
-        InputTextarea,
+        Textarea,
         ReactiveFormsModule,
         FormsModule,
         Toast,
@@ -46,7 +46,7 @@ import { ApiService } from '../../../layout/service/api.service';
 
         <p-menu #menu [popup]="true" [model]="overlayMenuItems"></p-menu>
 
-        <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal" [responsive]="true"
+        <p-dialog header="分镜表信息" [(visible)]="showStoryboardWindow" modal="modal"
                   [style]="{width: '38rem', height: '50%'}">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -54,7 +54,7 @@ import { ApiService } from '../../../layout/service/api.service';
                     <input pInputText type="text" [(ngModel)]="storyboard.StoryboardName" placeholder="分镜表名称"
                            style="width: 32rem;">
                     <span>分镜表描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
+                    <textarea pTextarea type="text" [(ngModel)]="storyboard.StoryboardDescription" placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>封面图片url</span>
                     <input pInputText type="text" [(ngModel)]="storyboard.coverUrl" placeholder="封面图片url"
@@ -74,7 +74,7 @@ import { ApiService } from '../../../layout/service/api.service';
             </div>
         </p-dialog>
 
-        <p-dialog header="添加分镜" [(visible)]="addStoryboardNodeWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="添加分镜" [(visible)]="addStoryboardNodeWindowDisplay" modal="modal"
                   [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
             <div class="flex flex-col gap-4">
                 <span>镜号（必填）</span>
@@ -107,7 +107,7 @@ import { ApiService } from '../../../layout/service/api.service';
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
                           (click)="showStoryboardNodeDescription()"></p-select>
                 <span>前一个镜头相关的描述</span>
-                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"
+                <textarea pTextarea type="text" placeholder="请输入前一个镜头相关的描述"
                           style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
@@ -118,7 +118,7 @@ import { ApiService } from '../../../layout/service/api.service';
             </div>
         </p-dialog>
 
-        <p-dialog header="修改分镜" [(visible)]="EditStoryboardNodeWindowDisplay" modal="modal" [responsive]="true"
+        <p-dialog header="修改分镜" [(visible)]="EditStoryboardNodeWindowDisplay" modal="modal"
                   [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
             <div class="flex flex-col gap-4">
                 <span>镜号（必填）</span>
@@ -150,7 +150,7 @@ import { ApiService } from '../../../layout/service/api.service';
         </p-dialog>
 
         <p-dialog header="移动当前分镜位置" [(visible)]="moveStoryboardNodeWindowDisplay" modal="modal"
-                  [responsive]="true"
+
                   [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
             <div class="flex flex-col gap-4">
                 <span>它的前一个镜头</span>
@@ -158,7 +158,7 @@ import { ApiService } from '../../../layout/service/api.service';
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
                           (click)="showStoryboardNodeDescription()"></p-select>
                 <!--                <span>前一个镜头相关的描述</span>-->
-                <!--                <textarea pInputTextarea type="text" placeholder="请输入前一个镜头相关的描述"-->
+                <!--                <textarea pTextarea type="text" placeholder="请输入前一个镜头相关的描述"-->
                 <!--                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>-->
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
@@ -250,7 +250,7 @@ import { ApiService } from '../../../layout/service/api.service';
 
             <p-table [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
                      [class]="['h-full']" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 20, 30]"
-                     [responsive]="true">
+                    >
                 <ng-template #header>
                     <tr>
                         <!--                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>-->

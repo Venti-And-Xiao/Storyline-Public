@@ -2,8 +2,8 @@ from datetime import datetime
 from flask import Blueprint, request, jsonify
 import pytz
 from flask import Blueprint, request
-from flask_cors import CORS
 
+from server.sessions import verifyUserLogin
 from server.SQL import sql
 
 # Get the current time in UTC
@@ -14,28 +14,15 @@ east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
 
 inspiration = Blueprint('inspiration', __name__, template_folder='templates')
 
-CORS(inspiration, supports_credentials=True)
-
-
-def verifyUserLogin(cookies):
-    if cookies is None or len(cookies) == 0:
-        return False, None
-    token = dict([i.split('=') for i in cookies.split('; ')])['token']
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = '" + token + "'")
-    if len(resultSet) > 0:
-        return True, resultSet[0][0]
-    else:
-        return False, None
-
 
 @inspiration.route('/api/user/inspiration', methods=['GET'])
 def inspirationservice():
     cookies = request.headers.get('Cookies')
     islogin, uid = verifyUserLogin(cookies)
     resultSet = sql.executeQuery(
-        "select distinct inspirationText.inspirationTextId, 1, 1, inspirationText.topic, inspirationText.content, inspirationText.uid from inspirationText where inspirationText.uid = " + str(
-            uid)
+        "select distinct inspirationText.inspirationTextId, 1, 1, inspirationText.topic, inspirationText.content, "
+        "inspirationText.uid from inspirationText where inspirationText.uid = %s",
+        (uid,)
     )
     res1 = []
     for i in resultSet:
@@ -47,8 +34,12 @@ def inspirationservice():
         })
     for i in res1:
         resultSet = sql.executeQuery(
-            "select Inspiration_Tag.TagId, Inspiration_Tag.TagName from Inspiration_Tag, Inspiration_Tag_inspirationText_relationship where Inspiration_Tag_inspirationText_relationship.InspirationId=" + str(
-                i['textid']) + " and Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId")
+            "select Inspiration_Tag.TagId, Inspiration_Tag.TagName from Inspiration_Tag, "
+            "Inspiration_Tag_inspirationText_relationship where "
+            "Inspiration_Tag_inspirationText_relationship.InspirationId=%s and "
+            "Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId",
+            (i['textid'],)
+        )
         i['tags'] = []
         for j in resultSet:
             i['tags'] += [{
@@ -77,16 +68,19 @@ def addinspiration():
     else:
         textid = resultSet[0][0] + 1
     sql.executeUpdate(
-        "insert into inspiration (inspirationid, inspirationType, uid) values (" + str(textid) + ", 'text', " + str(
-            uid) + ")"
+        "insert into inspiration (inspirationid, inspirationType, uid) values (%s, 'text', %s)",
+        (textid, uid)
     )
     sql.executeUpdate(
-        "insert into inspirationText (inspirationTextId, topic, content, uid) values (" + str(
-            textid) + ", '" + topic + "', '" + content + "', " + str(uid) + ")")
+        "insert into inspirationText (inspirationTextId, topic, content, uid) values (%s, %s, %s, %s)",
+        (textid, topic, content, uid)
+    )
     for i in selectedTags:
         sql.executeUpdate(
-            "insert into Inspiration_Tag_inspirationText_relationship (InspirationId, TagId, uid) values (" + str(
-                textid) + ", " + str(i) + ", " + str(uid) + ")")
+            "insert into Inspiration_Tag_inspirationText_relationship (InspirationId, TagId, uid) values (%s, %s, "
+            "%s)",
+            (textid, i, uid)
+        )
     return {'status': 'success'}
 
 
@@ -104,18 +98,25 @@ def updateinspiration():
     if 'id' not in data or 'topic' not in data or 'content' not in data or 'tags' not in data:
         return {'status': 'failed', 'message': '缺少参数'}
     resultSet = sql.executeQuery(
-        "select 1 from inspirationText where inspirationTextId = " + str(textid) + " and uid = " + str(uid))
+        "select 1 from inspirationText where inspirationTextId = %s and uid = %s",
+        (textid, uid)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '文本不存在'}
     sql.executeUpdate(
-        "update inspirationText set topic = '" + topic + "', content = '" + content + "' where inspirationTextId = " + str(
-            textid) + " and uid = " + str(uid))
-    sql.executeUpdate("delete from Inspiration_Tag_inspirationText_relationship where InspirationId = " + str(
-        textid) + " and uid = " + str(uid))
+        "update inspirationText set topic = %s, content = %s where inspirationTextId = %s and uid = %s",
+        (topic, content, textid, uid)
+    )
+    sql.executeUpdate(
+        "delete from Inspiration_Tag_inspirationText_relationship where InspirationId = %s and uid = %s",
+        (textid, uid)
+    )
     for i in selectedTags:
         sql.executeUpdate(
-            "insert into Inspiration_Tag_inspirationText_relationship (InspirationId, TagId, uid) values (" + str(
-                textid) + ", " + str(i) + ", " + str(uid) + ")")
+            "insert into Inspiration_Tag_inspirationText_relationship (InspirationId, TagId, uid) values (%s, %s, "
+            "%s)",
+            (textid, i, uid)
+        )
     return {'status': 'success'}
 
 
@@ -130,12 +131,19 @@ def deleteinspiration():
     if 'id' not in data:
         return {'status': 'failed', 'message': '缺少参数'}
     resultSet = sql.executeQuery(
-        "select 1 from inspirationText where inspirationTextId = " + str(textid) + " and uid = " + str(uid))
+        "select 1 from inspirationText where inspirationTextId = %s and uid = %s",
+        (textid, uid)
+    )
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '文本不存在'}
-    sql.executeUpdate("delete from inspirationText where inspirationTextId = " + str(textid) + " and uid = " + str(uid))
-    sql.executeUpdate("delete from Inspiration_Tag_inspirationText_relationship where InspirationId = " + str(
-        textid) + " and uid = " + str(uid))
+    sql.executeUpdate(
+        "delete from inspirationText where inspirationTextId = %s and uid = %s",
+        (textid, uid)
+    )
+    sql.executeUpdate(
+        "delete from Inspiration_Tag_inspirationText_relationship where InspirationId = %s and uid = %s",
+        (textid, uid)
+    )
     return {'status': 'success'}
 
 
@@ -149,8 +157,11 @@ def searchinspiration():
     data = request.get_json()
     keyword = data.get('keyword')
     resultSet = sql.executeQuery(
-        "select distinct inspirationText.inspirationTextId, 1, 1, inspirationText.topic, inspirationText.content, inspirationText.uid from inspirationText where inspirationText.uid = " + str(
-            uid ) + " and inspirationText.topic LIKE '%" + keyword + "%'")
+        "select distinct inspirationText.inspirationTextId, 1, 1, inspirationText.topic, inspirationText.content, "
+        "inspirationText.uid from inspirationText where inspirationText.uid = %s and inspirationText.topic LIKE "
+        "%s",
+        (uid, f"%{keyword}%")
+    )
     result = []
     for i in resultSet:
         result.append({
@@ -161,8 +172,12 @@ def searchinspiration():
         })
     for i in result:
         resultSet = sql.executeQuery(
-            "select Inspiration_Tag.TagId, Inspiration_Tag.TagName from Inspiration_Tag, Inspiration_Tag_inspirationText_relationship where Inspiration_Tag_inspirationText_relationship.InspirationId=" + str(
-                i['textid']) + " and Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId")
+            "select Inspiration_Tag.TagId, Inspiration_Tag.TagName from Inspiration_Tag, "
+            "Inspiration_Tag_inspirationText_relationship where "
+            "Inspiration_Tag_inspirationText_relationship.InspirationId=%s and "
+            "Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId",
+            (i['textid'],)
+        )
         i['tags'] = []
         for j in resultSet:
             i['tags'] += [{
@@ -178,8 +193,7 @@ def getTagList():
     islogin, uid = verifyUserLogin(cookies)
     if not islogin:
         return {'status': 'failed', 'message': '未登录'}
-    resultSet = sql.executeQuery(
-        "select TagId, TagName from Inspiration_Tag where uid = " + str(uid))
+    resultSet = sql.executeQuery("select TagId, TagName from Inspiration_Tag where uid = %s", (uid,))
     res1 = []
     for i in resultSet:
         res1.append({
@@ -206,8 +220,9 @@ def addTag():
     else:
         tagid = resultSet[0][0] + 1
     sql.executeUpdate(
-        "insert into Inspiration_Tag (TagId, TagName, uid) values (" + str(tagid) + ", '" + tag + "', " + str(
-            uid) + ")")
+        "insert into Inspiration_Tag (TagId, TagName, uid) values (%s, %s, %s)",
+        (tagid, tag, uid)
+    )
     return {'status': 'success'}
 
 
@@ -221,10 +236,10 @@ def deleteTag():
     if 'tagid' not in data:
         return {'status': 'failed', 'message': '缺少参数'}
     tagid = data.get('tagid')
-    resultSet = sql.executeQuery("select 1 from Inspiration_Tag where TagId = " + str(tagid) + " and uid = " + str(uid))
+    resultSet = sql.executeQuery("select 1 from Inspiration_Tag where TagId = %s and uid = %s", (tagid, uid))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '标签不存在'}
-    sql.executeUpdate("delete from Inspiration_Tag where TagId = " + str(tagid) + " and uid = " + str(uid))
+    sql.executeUpdate("delete from Inspiration_Tag where TagId = %s and uid = %s", (tagid, uid))
     return {'status': 'success'}
 
 
@@ -239,9 +254,11 @@ def updateTag():
         return {'status': 'failed', 'message': '缺少参数'}
     tagid = data.get('tagid')
     tag = data.get('tag')
-    resultSet = sql.executeQuery("select 1 from Inspiration_Tag where TagId = " + str(tagid) + " and uid = " + str(uid))
+    resultSet = sql.executeQuery("select 1 from Inspiration_Tag where TagId = %s and uid = %s", (tagid, uid))
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '标签不存在'}
     sql.executeUpdate(
-        "update Inspiration_Tag set TagName = '" + tag + "' where TagId = " + str(tagid) + " and uid = " + str(uid))
+        "update Inspiration_Tag set TagName = %s where TagId = %s and uid = %s",
+        (tag, tagid, uid)
+    )
     return {'status': 'success'}

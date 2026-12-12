@@ -19,7 +19,7 @@ import { Button, ButtonDirective } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { Export } from '@antv/x6-plugin-export';
 import { InputText } from 'primeng/inputtext';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { Storyline } from '../../service/Storyline.service';
 import { ApiService } from '../../../layout/service/api.service';
 
@@ -34,11 +34,11 @@ import { ApiService } from '../../../layout/service/api.service';
         FormsModule,
         Button,
         InputText,
-        InputTextarea
+        Textarea
     ],
     template: `
         <p-toast />
-        <p-dialog header="确定" [(visible)]="showDeleteWindow" [responsive]="true"
+        <p-dialog header="确定" [(visible)]="showDeleteWindow"
                   [style]="{ width: '350px' }" [modal]="true">
             <div class="flex items-center justify-center">
                 <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
@@ -51,7 +51,7 @@ import { ApiService } from '../../../layout/service/api.service';
             </ng-template>
         </p-dialog>
 
-        <p-dialog header="故事线信息" [(visible)]="showStorylineInfoWindow" modal="modal" [responsive]="true"
+        <p-dialog header="故事线信息" [(visible)]="showStorylineInfoWindow" modal="modal"
                   [style]="{width: '38rem', height: '50%'}" [class]="['info-dialog']">
             <div class="flex gap-4 flex-col">
                 <div class="flex flex-col gap-4">
@@ -59,7 +59,7 @@ import { ApiService } from '../../../layout/service/api.service';
                     <input pInputText type="text" [(ngModel)]="storyline.StorylineName" placeholder="故事线名称"
                            style="width: 32rem;">
                     <span>故事线描述（必填）</span>
-                    <textarea pInputTextarea type="text" [(ngModel)]="storyline.StorylineDescription" placeholder=""
+                    <textarea pTextarea type="text" [(ngModel)]="storyline.StorylineDescription" placeholder=""
                               style="height: 10rem; width: 32rem;"></textarea>
                     <span>封面图片url</span>
                     <input pInputText type="text" [(ngModel)]="storyline.coverUrl" placeholder="封面图片url"
@@ -79,7 +79,7 @@ import { ApiService } from '../../../layout/service/api.service';
                 </div>
             </div>
         </p-dialog>
-        <p-dialog header="导出故事线" [(visible)]="showExportWindow" modal="modal" [responsive]="true"
+        <p-dialog header="导出故事线" [(visible)]="showExportWindow" modal="modal"
                   [style]="{width: '25em', height: '16em'}">
             <div class="flex gap-4">
                 <p-select [options]="exportOptions" [(ngModel)]="selectedExportOption" class="w-full h-10"></p-select>

@@ -1,3 +1,4 @@
+import { returnUrl, saveSession } from './session';
 import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -1347,7 +1348,7 @@ export class Register implements AfterViewInit, OnInit {
 
     ngOnInit() {
         this.route.queryParams.subscribe(params => {
-            this.referer = params['referer'];
+            this.referer = returnUrl(params['referer']);
         });
     }
 
@@ -1429,14 +1430,8 @@ export class Register implements AfterViewInit, OnInit {
             this.showWarnViaToast('两次密码不一致', '请检查两次输入的密码是否一致');
             return;
         }
-        // 获得当期的时间戳
-        const salt = md5(new Date().getTime().toString());
         password = md5(password);
-        let originalPassword = password;
         passwordConfirm = md5(passwordConfirm);
-        password = md5(password + salt);
-        passwordConfirm = md5(passwordConfirm + salt);
-        // 发送POST请求到ApiService.getApiUrl()/api/user/register，请求体为JSON格式的{username: username, password: password, rememberMe: rememberMe}
         fetch(ApiService.getApiUrl() + '/api/user/register', {
             method: 'POST',
             headers: {
@@ -1446,7 +1441,6 @@ export class Register implements AfterViewInit, OnInit {
                 username: username,
                 password: password,
                 passwordConfirm: passwordConfirm,
-                token: salt,
                 email: this.email
             })
         }).then(response => response.json()).then(data => {
@@ -1459,18 +1453,12 @@ export class Register implements AfterViewInit, OnInit {
                     },
                     body: JSON.stringify({
                         username: username,
-                        password: originalPassword
+                        password: password
                     })
                 }).then(response => response.json()).then(data => {
-                    console.log('Success:', data);
                     if (data.status === 'success') {
-                        // 登录成功
-                        document.cookie = 'token=' + data.token + '; path=/';
-                        if (this.referer.includes('login') || this.referer.includes('register') || this.referer.includes('forgetPassword')) {
-                            window.location.href = '/portal';
-                        } else {
-                            window.location.href = this.referer;
-                        }
+                        saveSession(data.token, username, false);
+                        window.location.href = this.referer;
                     } else {
                         // 登录失败
                         this.showWarnViaToast('登录失败', data.message);

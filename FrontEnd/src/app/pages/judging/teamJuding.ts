@@ -7,7 +7,7 @@ import { Table, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { ActivatedRoute } from '@angular/router';
 import { TalentsDemand } from '../service/talentsdemand.service';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { marked } from 'marked';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';

@@ -4,7 +4,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { marked } from 'marked';
 // @ts-ignore
 import { Base64 } from '../../../base64';
@@ -26,7 +26,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         Select,
         FormsModule,
         DialogModule,
-        InputTextarea,
+        Textarea,
         ButtonModule,
         Button,
         ToastModule,
@@ -144,7 +144,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">工作经历（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
+                <textarea pTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
@@ -159,7 +159,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">工作经历（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
+                <textarea pTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
         </div>
@@ -168,7 +168,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">工作经历</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
+                <textarea pTextarea type="text" [(ngModel)]="WorkExperience" placeholder="工作经历"
                           style="width: 100%; height: 20em;" disabled="true"></textarea>
             </div>
         </div>
@@ -178,7 +178,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">教育背景（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
+                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
@@ -193,7 +193,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">教育背景（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
+                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
         </div>
@@ -202,7 +202,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">教育背景</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
+                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
                           style="width: 100%; height: 20em;" disabled="true"></textarea>
             </div>
         </div>
@@ -212,7 +212,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">代表作（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
+                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
@@ -227,7 +227,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">代表作（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
+                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
         </div>
@@ -236,7 +236,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">代表作</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pInputTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
+                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
                           style="width: 100%; height: 20em;" disabled="true"></textarea>
             </div>
         </div>

@@ -29,7 +29,7 @@ import { ApiService } from '../../layout/service/api.service';
                 <p-button label="Search" icon="pi pi-search" (click)="GoSearch()"></p-button>
             </div>
             <p-table [value]="members" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [responsive]="true" [scrollable]="true" #dt>
+                     [scrollable]="true" #dt>
                 <ng-template pTemplate="header">
                     <tr>
                         <th *ngFor="let col of columns">
