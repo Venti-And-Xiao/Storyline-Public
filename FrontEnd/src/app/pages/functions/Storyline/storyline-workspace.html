@@ -1,0 +1,163 @@
+<p-toast />
+<section class="workspace" [class.expanded]="expanded" aria-label="故事线工作区">
+    <header>
+        <button title="返回故事线列表" aria-label="返回故事线列表" (click)="back()"><i aria-hidden="true" class="pi pi-arrow-left"></i></button>
+        <button class="name" [disabled]="!ready" (click)="openInfo()" [title]="documentName + ' · 故事线信息'">
+            <strong>{{ documentName || '故事线' }}</strong><i aria-hidden="true" class="pi pi-info-circle"></i>
+        </button>
+        @if (ready) {
+            <span class="spacer"></span>
+            @if (canManage) {
+                <button (click)="switchPage()" [title]="editable ? '预览故事线' : '编辑故事线'" [attr.aria-label]="editable ? '预览故事线' : '编辑故事线'">
+                    <i aria-hidden="true" class="pi" [class.pi-eye]="editable" [class.pi-pencil]="!editable"></i><span>{{ editable ? '预览' : '编辑' }}</span>
+                </button>
+                <button (click)="openExport()" [disabled]="!nodeCount" title="导出故事线" aria-label="导出故事线"><i aria-hidden="true" class="pi pi-download"></i><span>导出</span></button>
+            }
+            <button (click)="dialog = 'help'" title="操作帮助" aria-label="操作帮助"><i aria-hidden="true" class="pi pi-question-circle"></i></button>
+            <button (click)="expanded = !expanded" [title]="expanded ? '退出专注模式' : '专注模式'" [attr.aria-label]="expanded ? '退出专注模式' : '专注模式'">
+                <i aria-hidden="true" class="pi" [class.pi-window-maximize]="!expanded" [class.pi-window-minimize]="expanded"></i>
+            </button>
+            @if (editable) {
+                <button class="primary" [disabled]="saves?.saving" (click)="save()" aria-label="保存故事线" title="保存故事线 (Ctrl+S)">
+                    <i aria-hidden="true" class="pi pi-save"></i><span>保存</span>
+                </button>
+            }
+        }
+    </header>
+    @if (editable) {
+        <div class="tools" role="group" aria-label="绘图工具">
+            <button (click)="setMode('select')" [attr.aria-pressed]="mode === 'select'" title="选择或框选" aria-label="选择或框选"><i aria-hidden="true" class="pi pi-arrow-up-left"></i></button>
+            <button (click)="setMode('pan')" [attr.aria-pressed]="mode === 'pan'" title="平移画布" aria-label="平移画布"><i aria-hidden="true" class="pi pi-arrows-alt"></i></button>
+            <button (click)="setMode('connect')" [attr.aria-pressed]="mode === 'connect'" title="依次点击起点和终点" aria-label="连线"><i aria-hidden="true" class="pi pi-share-alt"></i>连线</button>
+            <b></b>
+            <button [disabled]="!canUndo" (click)="undo()" title="撤销 (Ctrl+Z)" aria-label="撤销"><i aria-hidden="true" class="pi pi-undo"></i></button>
+            <button [disabled]="!canRedo" (click)="undo(true)" title="重做 (Ctrl+Y)" aria-label="重做"><i aria-hidden="true" class="pi pi-refresh"></i></button>
+            <div class="palette">
+                @for (piece of pieces; track piece.kind) {
+                    <button (pointerdown)="startDrag($event, piece)" (pointermove)="moveDrag($event)"
+                            (pointerup)="drop($event)" (lostpointercapture)="drag = undefined"
+                            (click)="$event.detail === 0 && add(piece)" [title]="'拖入画布或点击添加' + piece.label">
+                        <span [class]="piece.kind" [style.border-color]="piece.stroke" [style.background]="piece.fill"></span>{{ piece.label }}
+                    </button>
+                }
+            </div>
+        </div>
+    }
+    <div #stage class="stage">
+        <div #surface class="surface" [class.selecting]="mode === 'select'" [class.connecting]="mode === 'connect'"
+            [class.panning]="mode === 'pan'" tabindex="0" role="region" aria-label="故事线画布" (pointerdown)="focus()"></div>
+        @if (!ready) {
+            <div class="placeholder" role="status">
+                @if (loadError) {
+                    <strong>未能载入故事线</strong><span>{{ loadError }}</span>
+                    <button (click)="load()" class="primary">重新加载</button>
+                } @else { <i aria-hidden="true" class="pi pi-spin pi-spinner"></i> 正在加载故事线… }
+            </div>
+        } @else if (!nodeCount && !drag?.moved) {
+            <div class="placeholder empty">
+                <i aria-hidden="true" class="pi pi-sitemap"></i>
+                <strong>{{ editable ? '从第一个节点开始' : '暂无故事节点' }}</strong>
+                @if (editable) {
+                    <span>点击上方图形，或把它拖到画布上</span>
+                    <button (click)="add(pieces[0])" class="primary"><i aria-hidden="true" class="pi pi-plus"></i>添加开始节点</button>
+                }
+            </div>
+        }
+        @if (mode === 'connect') {
+            <div class="floating connect-tip" role="status">
+                {{ source ? '点击终点完成连线' : '点击起点，再点击终点' }}
+                <button (click)="setMode('select')">取消</button>
+            </div>
+        }
+        @if (selected.length && mode === 'select') {
+            <div class="floating actions" role="group" aria-label="选中项操作">
+                @if (selected.length === 1) {
+                    <button (click)="editLabel()" title="编辑文字 (Enter)"><i aria-hidden="true" class="pi pi-pencil"></i>文字</button>
+                    @if (selected[0].isNode()) {
+                        <button (click)="extend()" title="添加并连到下一个故事节点"><i aria-hidden="true" class="pi pi-plus"></i>续接</button>
+                    } @else {
+                        <button (click)="toggleRouting()" [attr.aria-pressed]="adjusting" title="调整折点和线段"><i aria-hidden="true" class="pi pi-sliders-h"></i>走线</button>
+                    }
+                } @else { <span>已选 {{ selected.length }} 项</span> }
+                <button (click)="duplicate()" title="创建副本 (Ctrl+D)" aria-label="创建副本"><i aria-hidden="true" class="pi pi-clone"></i></button>
+                <button class="danger" (click)="remove()" title="删除选中项 (Delete)" aria-label="删除选中项"><i aria-hidden="true" class="pi pi-trash"></i></button>
+            </div>
+        }
+        @if (ready) {
+            <div class="floating zoom" role="group" aria-label="画布缩放">
+                <button (click)="zoomBy(1/1.2)" [disabled]="zoom <= 5" aria-label="缩小" title="缩小"><i aria-hidden="true" class="pi pi-minus"></i></button>
+                <button (click)="resetZoom()" title="还原到 100%" aria-label="还原到 100%">{{ zoom }}%</button>
+                <button (click)="zoomBy(1.2)" [disabled]="zoom >= 300" aria-label="放大" title="放大"><i aria-hidden="true" class="pi pi-plus"></i></button>
+                <b></b>
+                <button (click)="fitView()" aria-label="适应画布" title="适应画布 (0)"><i aria-hidden="true" class="pi pi-expand"></i></button>
+            </div>
+        }
+    </div>
+    @if (ready) {
+        <footer>
+            <span>{{ nodeCount }} 个节点 · {{ edgeCount }} 条连线</span>
+            <span class="hint">{{ mode === 'pan' ? '拖动画布平移 · Ctrl + 滚轮缩放' : '双击编辑文字 · 拖动圆点连线' }}</span>
+            <span role="status">
+                @if (saves?.error) {
+                    <button class="danger" (click)="save()" [title]="saves.error">{{ saveLabel }}</button>
+                } @else { <i aria-hidden="true" class="pi" [class.pi-lock]="!editable" [class.pi-check-circle]="editable && !saves?.dirty" [class.pi-clock]="saves?.dirty"></i> {{ saveLabel }} }
+            </span>
+        </footer>
+    }
+</section>
+@if (drag?.moved) {
+    <div class="ghost" [style.left.px]="drag.x" [style.top.px]="drag.y" [style.border-color]="drag.item.stroke"
+        [style.background]="drag.item.fill">{{ drag.item.label }}</div>
+}
+<p-dialog [visible]="!!dialog" (visibleChange)="!$event && (dialog = undefined)" [modal]="true" [draggable]="false"
+    [style]="{ width: 'min(32rem, 94vw)' }" [closable]="!submitting" [closeOnEscape]="!submitting"
+    (onShow)="labelEditor?.nativeElement?.select()" [header]="dialog === 'detail' ? '完整文字' : dialog === 'label' ? (editingEdge ? '连线文字' : '节点文字') :
+        dialog === 'info' ? '故事线信息' : dialog === 'delete' ? '删除故事线' : dialog === 'export' ? '导出故事线' : '操作帮助'">
+    @switch (dialog) {
+        @case ('detail') { <p class="whitespace-pre-wrap break-words">{{ draft }}</p> }
+        @case ('label') {
+            <textarea #labelEditor aria-label="编辑文字" rows="4" [(ngModel)]="draft"
+                      (keydown)="onLabelKey($event)"></textarea>
+            <small>{{ editingEdge ? '清空可移除连线文字。' : '长文字会在节点内折行，拖动边框可调整大小。' }}Ctrl + Enter 确认</small>
+        }
+        @case ('help') {
+            <div class="guide">
+                @if (editable) {
+                    <p>点击图形或拖入画布添加节点。双击节点或连线修改文字，选中节点后点「续接」自动连接下一段故事。</p>
+                    <p>拖动节点边缘的圆点连线。也可以点击「连线」，依次点起点和终点。按 Esc 取消。选中连线后点「走线」可调整折点。</p>
+                    <p>拖动空白处框选，Shift 加点选可多选。按住 Ctrl 拖动空白处平移。触屏可切换平移工具。</p>
+                    <p>选中单个节点后用方向键移动，按住 Shift 可微调。按 Enter 编辑，Delete 删除，Ctrl + D 创建副本。Ctrl + C、X、V 复制、剪切、粘贴，Ctrl + A 全选。</p>
+                    <p>Ctrl + Z 撤销，Ctrl + Y 或 Ctrl + Shift + Z 重做。停止编辑约 1.5 秒后自动保存，Ctrl + S 立即保存。</p>
+                }
+                <p>Ctrl 加滚轮缩放，按 0 查看全图。预览时点击被截断的节点可查看完整文字。右上角可进入专注模式，Esc 退出。Mac 可用 ⌘ 代替 Ctrl。</p>
+            </div>
+        }
+        @case ('info') {
+            <fieldset [disabled]="!editable || submitting">
+                <label>故事线名称<input [(ngModel)]="info.StorylineName" required /></label>
+                <label>简介<textarea [(ngModel)]="info.StorylineDescription" rows="4"></textarea></label>
+                <label>封面图片地址<input [(ngModel)]="info.coverUrl" /></label>
+                <label>创作进度<select [(ngModel)]="info.isStorylineFinished"><option [ngValue]="0">创作中</option><option [ngValue]="1">已完成</option></select></label>
+                <label>可见范围<select [(ngModel)]="info.isStorylinePublic"><option [ngValue]="0">不公开</option><option [ngValue]="1">公开</option></select></label>
+            </fieldset>
+        }
+        @case ('export') {
+            <label>图片格式<select [(ngModel)]="exportFormat"><option>SVG</option><option>PNG</option><option>JPEG</option></select></label>
+        }
+        @case ('delete') {
+            <p>将《{{ documentName }}》移到回收站？</p>
+        }
+    }
+    <ng-template #footer>
+        <button [disabled]="submitting" (click)="dialog = undefined">关闭</button>
+        @if (dialog === 'label') {
+            <button class="primary" [disabled]="!editingEdge && !draft.trim()" (click)="applyLabel()">应用</button>
+        } @else if (dialog === 'info' && editable) {
+            <button class="primary" [disabled]="submitting || !info?.StorylineName?.trim()" (click)="submitInfo()">保存信息</button>
+        } @else if (dialog === 'export') {
+            <button class="primary" (click)="download()">导出</button>
+        } @else if (dialog === 'delete') {
+            <button class="danger" [disabled]="submitting" (click)="submitInfo(true)">移到回收站</button>
+        }
+    </ng-template>
+</p-dialog>

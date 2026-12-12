@@ -173,3 +173,11 @@
         }
     }
 }
+
+@media (max-width: 480px) {
+    .layout-topbar {
+        padding-inline: .65rem;
+        .layout-topbar-logo-container { width: auto !important; }
+        .layout-topbar-actions, .layout-config-menu { gap: .25rem; }
+    }
+}

@@ -1,0 +1,12 @@
+// X6 creates its SVG and handles outside Angular view encapsulation.
+app-storyline-workspace {
+    .selecting .x6-node:hover .x6-port-body,
+    .selecting .x6-node-selected .x6-port-body,
+    .selecting:has(.x6-port-body:active) .x6-port-body { visibility: visible !important; }
+    .x6-port-body:hover { fill: #12aa89; stroke-width: 3px; cursor: crosshair; }
+    .x6-widget-selection-box { border: 1px dashed #12997f; border-radius: 5px; }
+    .x6-edge-selected path:last-of-type { stroke: #0b977e; }
+    .panning, .panning * { cursor: grab !important; }
+    .panning:active, .panning:active * { cursor: grabbing !important; }
+    .connecting .x6-node * { cursor: crosshair !important; }
+}

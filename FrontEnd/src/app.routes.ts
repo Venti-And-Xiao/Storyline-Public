@@ -1,4 +1,8 @@
-import { Routes } from '@angular/router';
+import { CanDeactivateFn, Routes } from '@angular/router';
+import type { StorylineWorkspace } from './app/pages/functions/Storyline/storyline-workspace';
+
+const loadWorkspace = () => import('./app/pages/functions/Storyline/storyline-workspace').then(m => m.StorylineWorkspace);
+const saveBeforeLeaving: CanDeactivateFn<StorylineWorkspace> = workspace => workspace.canLeave();
 
 export const appRoutes: Routes = [
     {
@@ -99,16 +103,10 @@ export const appRoutes: Routes = [
     },
     {
         path: 'functions',
-        loadComponent: () => import('./app/layout/component/Storyline/app.layout.for.EditStoryline').then(m => m.AppLayoutForEditStoryline),
+        loadComponent: () => import('./app/layout/component/Storyline/storyline-layout').then(m => m.StorylineLayout),
         children: [
-            { path: 'editStoryline', loadComponent: () => import('./app/pages/functions/Storyline/EditStoryline').then(m => m.EditStoryline) }
-        ]
-    },
-    {
-        path: 'functions',
-        loadComponent: () => import('./app/layout/component/Storyline/app.layout.for.ViewStoryline').then(m => m.AppLayoutForViewStoryline),
-        children: [
-            { path: 'ViewStoryline', loadComponent: () => import('./app/pages/functions/Storyline/ViewStoryline').then(m => m.ViewStoryline) }
+            { path: 'editStoryline', loadComponent: loadWorkspace, data: { edit: true }, canDeactivate: [saveBeforeLeaving], runGuardsAndResolvers: 'paramsOrQueryParamsChange' },
+            { path: 'ViewStoryline', loadComponent: loadWorkspace, canDeactivate: [saveBeforeLeaving], runGuardsAndResolvers: 'paramsOrQueryParamsChange' }
         ]
     },
     {

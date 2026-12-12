@@ -1,0 +1,54 @@
+header, footer, .tools, .palette, .floating, button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+header, .tools, footer { padding: 10px 14px; }
+header, .tools { border-bottom: 1px solid var(--line); }
+button {
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    border-radius: 8px;
+    font: inherit;
+    color: inherit;
+    gap: 7px;
+    padding: 0 10px;
+    min-height: 36px;
+    min-width: 36px;
+    white-space: nowrap;
+    user-select: none;
+}
+button:hover:not(:disabled) { background: var(--surface-hover); }
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #27aa91; outline-offset: -2px; }
+button[aria-pressed=true] { background: #def5ec; color: #086452; font-weight: bold; }
+.primary { padding: 0 16px; color: white; background: var(--accent); }
+.primary:hover:not(:disabled) { background: #095a4d; }
+.danger { color: #ce4148; }
+.name { min-width: 0; font-size: 1.12rem; }
+.name strong { overflow: hidden; text-overflow: ellipsis; }
+.name i, footer, small, .placeholder { color: var(--text-color-secondary); }
+.spacer { flex: 1; }
+.tools { padding-block: 7px; flex-wrap: wrap; }
+.palette { margin-left: auto; }
+.palette button { touch-action: none; cursor: grab; border: 1px solid var(--line); }
+.palette span { width: 20px; height: 13px; border: 1.5px solid; border-radius: 10px; }
+.palette .scene { border-radius: 3px; }
+.palette .turn { width: 13px; transform: rotate(45deg); border-radius: 2px; margin: 0 3px; }
+b { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+footer { border-top: 1px solid var(--line); justify-content: space-between; font-size: .9rem; }
+footer i { font-size: .9rem; vertical-align: middle; }
+footer .pi-check-circle { color: var(--primary-color); }
+footer button { min-height: 20px; }
+@container (max-width: 670px) {
+    header, .tools, footer { padding: 6px; }
+    header button span, .hint { display: none; }
+    header button, .tools button { padding: 0 6px; }
+    .palette { width: 100%; }
+    .palette button { flex: auto; font-size: .9rem; }
+    .name { font-size: 1rem; }
+    .name i { display: none; }
+    .tools { justify-content: center; }
+    .zoom { bottom: 8px; right: 8px; }
+}

@@ -1199,7 +1199,7 @@ import { OverlayBadgeModule } from 'primeng/overlaybadge';
                 </a>
             </div>
 
-            <div class="flex">
+            <div class="hidden md:flex whitespace-nowrap">
                 <a (click)="GoToHome()">
                     <span class="underline-animation bettweenText-baseAndText-lg">首页</span>
                 </a>
@@ -1235,7 +1235,7 @@ import { OverlayBadgeModule } from 'primeng/overlaybadge';
                     </div>
                 </div>
 
-                <button class="layout-topbar-menu-button layout-topbar-action" pStyleClass="@next"
+                <button class="layout-topbar-menu-button layout-topbar-action" aria-label="更多操作" pStyleClass="@next"
                         enterFromClass="hidden" enterActiveClass="animate-scalein" leaveToClass="hidden"
                         leaveActiveClass="animate-fadeout" [hideOnOutsideClick]="true" (click)="closeMoreMenu()">
                     <i class="pi pi-ellipsis-v"></i>
@@ -1243,6 +1243,11 @@ import { OverlayBadgeModule } from 'primeng/overlaybadge';
 
                 <div class="layout-topbar-menu hidden lg:block" id="topbar-menu">
                     <div class="layout-topbar-menu-content items-center">
+                        <div class="md:hidden w-full">
+                            <button class="layout-topbar-action" (click)="GoToHome()"><i class="pi pi-home"></i>首页</button>
+                            <button class="layout-topbar-action" (click)="GoToDashboard()"><i class="pi pi-th-large"></i>仪表板</button>
+                            <button class="layout-topbar-action" (click)="GoToDocs()"><i class="pi pi-book"></i>帮助文档</button>
+                        </div>
                         <button type="button" class="layout-topbar-action" (click)="openSearch()">
                             <i class="pi pi-search"></i>
                             <span>搜索</span>

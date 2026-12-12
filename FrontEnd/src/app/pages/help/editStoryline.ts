@@ -6,33 +6,20 @@ import { Component } from '@angular/core';
     template: `
         <div class="card">
             <div class="font-semibold text-xl mb-4">编辑故事线</div>
-            <p>在故事线编辑界面，你可以通过拖拽组件和连接组件的方式来编辑故事线。</p>
-            <img src="/assets/help/storyline-editor.jpeg" alt="故事线画布中的节点与连线"
-                 width="2222" height="1338" loading="lazy" decoding="async"
+            <p>点击上方的「开始」，或者把图形拖入画布。选中节点后点击「续接」，即可添加并连接下一段故事。</p>
+            <img src="/assets/help/storyline-editor.jpeg" alt="《雾港来信》的故事线画布，关键点分出两条情节并在结尾汇合"
+                 width="1096" height="648" loading="lazy" decoding="async"
                  class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
-            <p>
-                在编辑过程中，每隔一段时间，系统会自动保存你的编辑内容。
-            </p>
-            <p>
-                倘若要修改故事线的标题、简介、封面等信息，可以点击“故事线信息”按钮，即可进行修改。
-            </p>
-            <p>
-                如果你想保存当前的编辑内容，可以点击“保存故事线”按钮。
-            </p>
-            <p>
-                至于“导出故事线”按钮，可以将当前的故事线导出为svg、png、jpeg等格式。
-            </p>
-            <p>
-                同时，你可以点击“预览”按钮，来预览当前的故事线。
-            </p>
-            <p>
-                最后，就是“删除故事线”按钮，可以删除当前的故事线。
-            </p>
-            <p>
-                与之相关的快捷键，可以在“帮助”中查看。
-            </p>
+            <h4>连接和调整节点</h4>
+            <p>拖动节点边缘的圆点到另一个节点的圆点。触屏上可以先点「连线」，再依次点起点和终点。选中连线后点「走线」可调整折点。</p>
+            <p>双击节点或连线，或选中后点「文字」来编辑内容。拖动空白处框选多个节点，按 Ctrl + Z 撤销误操作。</p>
+            <h4>查看全图</h4>
+            <p>切换到平移工具后拖动画布，按住 Ctrl 滚动鼠标滚轮可以缩放。点击右下角的「适应画布」可找回移到屏幕外的节点。</p>
+            <p>点击右上角的「专注模式」扩大绘图区。「预览」会锁定图形，方便检查情节走向。其余快捷键见「操作帮助」。</p>
+            <h4>保存和导出</h4>
+            <p>停止编辑约 1.5 秒后，画布会自动保存。也可按 Ctrl + S 立即保存。若右下角提示保存失败，点击提示重试，确认显示「已保存」后再离开。</p>
+            <p>点击顶部标题修改故事线信息，点击「导出」下载 SVG、PNG 或 JPEG 图片。左侧菜单中的「删除故事线」会将整个故事线移入回收站。</p>
         </div>
     `
 })
-export class HelpEditStorylinePage {
-}
+export class HelpEditStorylinePage {}

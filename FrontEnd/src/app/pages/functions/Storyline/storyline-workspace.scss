@@ -1,0 +1,79 @@
+:host {
+    display: block;
+    height: 100%;
+    --accent: #0b7966;
+    --line: var(--surface-border);
+    --paper: var(--surface-card);
+}
+.workspace {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    container-type: inline-size;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px #19314c06;
+}
+.expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    height: 100dvh;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--p-surface-50); }
+:host-context(.app-dark) .stage { background: #182132; }
+.surface { position: absolute !important; inset: 0; touch-action: none; outline: none; }
+.surface:focus-visible { outline: 2px solid #26a58a66; outline-offset: -2px; }
+.placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+    pointer-events: none;
+}
+.placeholder button { pointer-events: auto; }
+.placeholder strong { font-size: 1.35rem; color: var(--text-color); }
+.placeholder > i { color: var(--primary-color); font-size: 2rem; }
+.floating {
+    position: absolute;
+    background: var(--paper);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    box-shadow: 0 3px 14px #20365212;
+}
+.actions, .connect-tip { left: 50%; transform: translateX(-50%); top: 12px; padding-inline: 8px; white-space: nowrap; }
+.zoom { bottom: 14px; right: 14px; gap: 0; font-variant-numeric: tabular-nums; }
+.zoom button:nth-child(2) { width: 56px; }
+.ghost {
+    position: fixed;
+    z-index: 1050;
+    transform: translate(-50%, -50%);
+    padding: 12px 20px;
+    border: 2px solid;
+    border-radius: 10px;
+    color: #1d3046;
+    pointer-events: none;
+    box-shadow: 0 6px 20px #20365222;
+}
+label, fieldset { display: grid; gap: .65rem; }
+fieldset { gap: 1rem; }
+input, select, textarea {
+    width: 100%;
+    color: var(--text-color);
+    background: var(--paper);
+    padding: .7rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    line-height: 1.55;
+}
+.guide p { line-height: 1.7; margin: 0 0 .9rem; }

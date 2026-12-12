@@ -69,10 +69,7 @@
                   "quill-delta",
                   "js-md5",
                   "captcha-mini",
-                  "insert-css",
-                  "quill-cursors",
-                  "ansi-colors",
-                  "mousetrap"
+                  "quill-cursors"
                 ]
               },
               "development": {
