@@ -1,205 +1,86 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, input, OnInit, output } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { NgForOf } from '@angular/common';
 import { TableModule } from 'primeng/table';
-import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ToastModule } from 'primeng/toast';
 import { ApiService } from '../../layout/service/api.service';
 
-@Component({
-    selector: 'app-givePermission',
-    standalone: true,
-    imports: [
-        Button,
-        InputText,
-        TableModule,
-        FormsModule,
-        NgForOf,
-        ToastModule
-    ],
-    template: `
-        <p-toast />
-        <div class="card flex flex-col gap-4 p-4">
-            <div class="flex items-center gap-4">
-                <input pInputText type="text" placeholder="搜索用户" class="p-inputtext p-component p-filled w-fit"
-                       [(ngModel)]="searchUser1" style="width: 25rem;" id="searchUser1"
-                       (input)="onGlobalFilterUser($event)">
-                <p-button label="Search" icon="pi pi-search" (click)="GoSearch()"></p-button>
-            </div>
-            <p-table [value]="members" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [scrollable]="true" #dt>
-                <ng-template pTemplate="header">
-                    <tr>
-                        <th *ngFor="let col of columns">
-                            {{ col.header }}
-                        </th>
-                    </tr>
-                </ng-template>
+export interface UserRow {
+    uid: number;
+    username: string;
+    name: string | null;
+    avatar: string;
+}
 
-                <ng-template pTemplate="body" let-user>
+@Component({
+    selector: 'app-users',
+    imports: [Button, InputText, RouterLink, TableModule],
+    template: `
+        <div class="card flex flex-col gap-4 p-4">
+            <input #search pInputText type="search" placeholder="搜索用户名或艺名" aria-label="搜索用户"
+                   (input)="table.filterGlobal(search.value, 'contains')" />
+            <p-table #table [value]="members" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
+                     [globalFilterFields]="['username', 'name']" [loading]="loading" [scrollable]="true">
+                <ng-template #header>
+                    <tr><th>UID</th><th>用户名</th><th>艺名</th>@if (manage()) { <th>操作</th> }</tr>
+                </ng-template>
+                <ng-template #body let-user>
                     <tr>
                         <td>{{ user.uid }}</td>
                         <td>{{ user.username }}</td>
                         <td>
                             <div class="flex items-center gap-2">
-                                <img src="{{ user.avatar }}" alt="avatar"
-                                     style="width: 2rem; height: 2rem; border-radius: 50%;">
-                                <span><a href="/details/UsrDetail?userId={{ user.uid }}">{{ user.name }}</a></span>
+                                <img [src]="user.avatar" alt="" class="w-8 h-8 rounded-full" />
+                                <a routerLink="/details/UsrDetail" [queryParams]="{ userId: user.uid }">
+                                    {{ user.name || user.username }}
+                                </a>
                             </div>
                         </td>
+                        @if (manage()) {
+                            <td>
+                                <p-button label="设置权限" icon="pi pi-user-edit" [disabled]="user.uid === currentUid"
+                                          (onClick)="selected.emit(user)" />
+                            </td>
+                        }
                     </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr><td [attr.colspan]="manage() ? 4 : 3">{{ error || '没有匹配的用户' }}</td></tr>
                 </ng-template>
             </p-table>
         </div>
-    `,
-    providers: [MessageService]
+    `
 })
 export class usersPage implements OnInit {
-    members = [];
-    originalMembers = [];
-    selectedUser: any;
-    searchUser1: string = '';
-    selectedOption: string = '';
-    displayGivePermissionDialog: boolean = false;
-    mp = new Map();
-    columns = [
-        { header: 'UID' },
-        { header: '用户名' },
-        { header: '艺名' }
-    ];
-    selectOptions = [
-        { PermissionName: 'option1', Description: 'option1' },
-        { PermissionName: 'option2', Description: 'option2' },
-        { PermissionName: 'option3', Description: 'option3' }
-    ];
-    selectedDescription: string = '';
-    reason: any;
-    expireTime: any;
+    readonly manage = input(false);
+    readonly selected = output<UserRow>();
+    members: UserRow[] = [];
+    currentUid?: number;
+    loading = true;
+    error = '';
 
-    constructor(private service: MessageService) {
-    }
+    constructor(private router: Router) {}
 
-    showInfoViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'info', summary: summary, detail: detail });
-    }
-
-    showWarnViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'warn', summary: summary, detail: detail });
-    }
-
-    showErrorViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'error', summary: summary, detail: detail });
-    }
-
-    showSuccessViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'success', summary: summary, detail: detail });
-    }
-
-    ngOnInit() {
-        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
+    async ngOnInit() {
+        const headers = { Cookies: document.cookie };
+        const api = ApiService.getApiUrl() + '/api/user/';
+        try {
+            const account = await (await fetch(api + 'getUserInfo', { headers })).json();
+            if (account.status !== 'success' || (!account.isWebmaster && (this.manage() || !account.hasPermissionManagePermission))) {
+                await this.router.navigateByUrl('/dashboard');
+                return;
             }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                if (data.hasPermissionManagePermission === false && data.isWebmaster === false) {
-                    window.location.href = '/dashboard';
-                }
-            }
-        }).catch(error => {
-            this.showErrorViaToast('获取用户信息失败', '网络错误');
-        });
-        fetch(ApiService.getApiUrl() + '/api/user/list', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
+            this.currentUid = account.uid;
+            const data = await (await fetch(api + 'list', { headers })).json();
             if (data.status === 'success') {
                 this.members = data.result;
-                this.originalMembers = data.result;
-            }
-        });
-        fetch(ApiService.getApiUrl() + '/api/user/permissionList', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.selectOptions = data.result;
-                for (let i = 0; i < this.selectOptions.length; i++) {
-                    this.mp.set(this.selectOptions[i].PermissionName, this.selectOptions[i].Description);
-                }
             } else {
-                this.showErrorViaToast('获取权限列表失败', '网络错误');
+                this.error = data.message || '获取用户列表失败';
             }
-        }).catch(error => {
-            this.showErrorViaToast('获取权限列表失败', '网络错误');
-        });
-    }
-
-    onGlobalFilterUser($event: Event) {
-        this.members = this.originalMembers.filter((member: any) => {
-            return member.name.includes(($event.target as HTMLInputElement).value) || member.username.includes(($event.target as HTMLInputElement).value);
-        });
-    }
-
-    submitPermission() {
-        if (this.reason === '' || this.reason === null || this.reason === undefined) {
-            this.showWarnViaToast('授权失败', '请填写授权原因');
-            return;
+        } catch {
+            this.error = '获取用户列表失败，请稍后重试';
+        } finally {
+            this.loading = false;
         }
-        if (this.expireTime === '' || this.expireTime === null || this.expireTime === undefined) {
-            this.showWarnViaToast('授权失败', '请选择到期时间');
-            return;
-        }
-        let now = new Date();
-        let giveTime = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate() + ' ' + now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
-        fetch(ApiService.getApiUrl() + '/api/user/givePermission', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                uid: this.selectedUser.uid,
-                permission: this.selectedOption,
-                reason: this.reason,
-                giveTime: giveTime,
-                expireTime: this.expireTime
-            })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('授权成功', data.message);
-                this.displayGivePermissionDialog = false;
-            } else {
-                this.showErrorViaToast('授权失败', data.message);
-            }
-        }).catch(error => {
-            this.showErrorViaToast('授权失败', '网络错误');
-        });
-    }
-
-    showPermissionDescription() {
-        this.selectedDescription = this.mp.get(this.selectedOption);
-    }
-
-    openGivenDialog(user: any) {
-        this.selectedUser = user;
-        this.displayGivePermissionDialog = true;
-        this.showPermissionDescription();
-    }
-
-    GoSearch() {
-        this.members = this.originalMembers.filter((member: any) => {
-            return member.name.includes(this.searchUser1) || member.username.includes(this.searchUser1);
-        });
     }
 }

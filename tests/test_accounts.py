@@ -75,3 +75,31 @@ class AccountTests(unittest.TestCase):
         query, values = self.cursor.execute.call_args.args
         self.assertNotIn("O'Connor", query)
         self.assertEqual(values, ("%O'Connor%", "%O'Connor%"))
+
+    def test_account_removal_deletes_follow_links_before_user_and_commits_once(self):
+        self.cursor.fetchone.side_effect = [(12, 'stored', None, 'old@example.com'), None]
+        with patch('server.api.User.User.password_matches', return_value=True):
+            result = self.client.post('/api/user/remove', headers={'Cookies': 'token=owner'},
+                                      json={'password': 'sample'})
+        self.assertEqual(result.json['status'], 'success')
+        deletes = [call.args for call in self.cursor.execute.call_args_list if call.args[0].startswith('DELETE')]
+        self.assertIn('followingAndFollower', deletes[0][0])
+        self.assertEqual(deletes[0][1], (12, 12))
+        self.assertIn(('DELETE FROM recoverCode WHERE email = %s', ('old@example.com',)), deletes)
+        self.assertEqual(deletes[-1], ('DELETE FROM users WHERE uid = %s', (12,)))
+        self.connection.commit.assert_called_once()
+
+    def test_account_removal_does_not_orphan_a_team(self):
+        self.cursor.fetchone.side_effect = [(12, 'stored', None, 'old@example.com'), (37,)]
+        with patch('server.api.User.User.password_matches', return_value=True):
+            result = self.client.post('/api/user/remove', headers={'Cookies': 'token=owner'},
+                                      json={'password': 'sample'})
+        self.assertEqual(result.json['status'], 'failed')
+        self.assertTrue(all(call.args[0].startswith('SELECT') for call in self.cursor.execute.call_args_list))
+
+    def test_follow_retries_do_not_create_duplicate_links(self):
+        self.cursor.fetchall.side_effect = [[(12,)], [(9,), (12,)]]
+        self.cursor.fetchone.return_value = (1,)
+        result = self.client.get('/api/user/follow?uid=9', headers={'Cookies': 'token=owner'})
+        self.assertEqual(result.json['status'], 'success')
+        self.assertTrue(all(call.args[0].startswith('SELECT') for call in self.cursor.execute.call_args_list))

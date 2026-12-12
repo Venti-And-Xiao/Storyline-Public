@@ -1,246 +1,107 @@
 import { Component, OnInit } from '@angular/core';
-import { Button } from 'primeng/button';
-import { InputText } from 'primeng/inputtext';
-import { NgForOf } from '@angular/common';
-import { TableModule } from 'primeng/table';
 import { FormsModule } from '@angular/forms';
-import { Dialog } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
+import { Button } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 import { ApiService } from '../../layout/service/api.service';
+import { UserRow, usersPage } from './users';
+
+interface Permission {
+    PermissionName: string;
+    Description: string;
+    isRevocation: boolean;
+}
 
 @Component({
-    selector: 'app-givePermission',
-    standalone: true,
-    imports: [
-        Button,
-        InputText,
-        TableModule,
-        FormsModule,
-        Dialog,
-        NgForOf,
-        ToastModule
-    ],
+    selector: 'app-give-permission',
+    imports: [Button, Dialog, FormsModule, InputText, ToastModule, usersPage],
+    providers: [MessageService],
     template: `
         <p-toast />
-        <p-dialog header="提示" [(visible)]="displayGivePermissionDialog" [style]="{ width: '450px' }"
-                  [modal]="true">
-            <div class="flex gap-2 flex-col">
-                <div class="flex gap-2 flex-col">
-                    <label for="permission" class="p-d-block text-lg">请选择权限</label>
-                    <select pInputText class="w-3/5" [(ngModel)]="selectedOption"
-                            (change)="showPermissionDescription()">
-                        <option *ngFor="let role of selectOptions"
-                                [value]="role.PermissionName">{{ role.PermissionName }}
-                        </option>
-                    </select>
-                </div>
-                <div class="flex gap-2 flex-col">
-                    <label for="permission" class="p-d-block text-lg">权限描述</label>
-                    <textarea pInputTextarea class="w-3/5" [(ngModel)]="selectedDescription" readonly></textarea>
-                </div>
-                <div class="flex gap-2 flex-col">
-                    <label for="permission" class="p-d-block text-lg">给予权限的原因</label>
-                    <input pInputText type="text" class="w-3/5" [(ngModel)]="reason">
-                </div>
-                <div class="flex gap-2 flex-col">
-                    <label for="permission" class="p-d-block text-lg">到期时间</label>
-                    <input pInputText type="date" class="w-3/5" [(ngModel)]="expireTime">
-                </div>
+        <app-users [manage]="true" (selected)="open($event)" />
+        <p-dialog [header]="'设置权限 · ' + (user?.username || '')" [(visible)]="visible" [modal]="true"
+                  [closable]="!saving" [closeOnEscape]="!saving" [style]="{ width: 'min(450px, 95vw)' }">
+            <div class="flex flex-col gap-3">
+                <label for="permission">权限</label>
+                <select id="permission" class="p-inputtext" [(ngModel)]="selected" [disabled]="saving">
+                    <option [ngValue]="undefined" disabled>请选择权限</option>
+                    @for (role of roles; track role.PermissionName) {
+                        <option [ngValue]="role">{{ role.PermissionName }}</option>
+                    }
+                </select>
+                <p>{{ selected?.Description }}</p>
+                @if (selected && !selected.isRevocation) {
+                    <label for="reason">授权原因</label>
+                    <input pInputText id="reason" [(ngModel)]="reason" [disabled]="saving" />
+                    <label for="expiry">到期日期</label>
+                    <input pInputText id="expiry" type="date" [(ngModel)]="expiry" [disabled]="saving" />
+                }
             </div>
             <ng-template #footer>
-                <p-button label="No" icon="pi pi-times" (click)="displayGivePermissionDialog = false" text
-                          severity="secondary" />
-                <p-button label="Yes" icon="pi pi-check" (click)="submitPermission()" text
-                          severity="primary"
-                          outlined />
+                <p-button label="取消" [text]="true" [disabled]="saving" (onClick)="visible = false" />
+                <p-button [label]="selected?.isRevocation ? '确认取消授权' : '确认授权'" [loading]="saving"
+                          [disabled]="!selected || (!selected.isRevocation && (!reason.trim() || !expiry))"
+                          (onClick)="submit()" />
             </ng-template>
         </p-dialog>
-        <div class="card flex flex-col gap-4 p-4">
-            <div class="flex items-center gap-4">
-                <input pInputText type="text" placeholder="搜索用户" class="p-inputtext p-component p-filled w-fit"
-                       [(ngModel)]="searchUser1" style="width: 25rem;" id="searchUser1"
-                       (input)="onGlobalFilterUser($event)">
-                <p-button label="Search" icon="pi pi-search" (click)="GoSearch()"></p-button>
-            </div>
-            <p-table [value]="members" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]"
-                     [scrollable]="true" #dt>
-                <ng-template pTemplate="header">
-                    <tr>
-                        <th *ngFor="let col of columns">
-                            {{ col.header }}
-                        </th>
-                    </tr>
-                </ng-template>
-
-                <ng-template pTemplate="body" let-user>
-                    <tr>
-                        <td>{{ user.uid }}</td>
-                        <td>{{ user.username }}</td>
-                        <td>
-                            <div class="flex items-center gap-2">
-                                <img src="{{ user.avatar }}" alt="avatar"
-                                     style="width: 2rem; height: 2rem; border-radius: 50%;">
-                                <span><a href="/details/UsrDetail?userId={{ user.uid }}">{{ user.name }}</a></span>
-                            </div>
-                        </td>
-                        <td>
-                            <p-button label="设置权限" icon="pi pi-eye"
-                                      class="p-button-rounded p-button-success"
-                                      (click)="openGivenDialog(user)"></p-button>
-                        </td>
-                    </tr>
-                </ng-template>
-            </p-table>
-        </div>
-    `,
-    providers: [MessageService]
+    `
 })
 export class GivePermission implements OnInit {
-    members = [];
-    originalMembers = [];
-    selectedUser: any;
-    searchUser1: string = '';
-    selectedOption: string = '';
-    displayGivePermissionDialog: boolean = false;
-    mp = new Map();
-    columns = [
-        { header: 'UID' },
-        { header: '用户名' },
-        { header: '艺名' },
-        { header: '操作' }
-    ];
-    selectOptions = [
-        { PermissionName: 'option1', Description: 'option1' },
-        { PermissionName: 'option2', Description: 'option2' },
-        { PermissionName: 'option3', Description: 'option3' }
-    ];
-    selectedDescription: string = '';
-    reason: any;
-    expireTime: any;
+    roles: Permission[] = [];
+    user?: UserRow;
+    selected?: Permission;
+    reason = '';
+    expiry = '';
+    visible = false;
+    saving = false;
+    private readonly api = ApiService.getApiUrl() + '/api/user/';
 
-    constructor(private service: MessageService) {
-    }
+    constructor(private messages: MessageService) {}
 
-    showInfoViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'info', summary: summary, detail: detail });
-    }
-
-    showWarnViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'warn', summary: summary, detail: detail });
-    }
-
-    showErrorViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'error', summary: summary, detail: detail });
-    }
-
-    showSuccessViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'success', summary: summary, detail: detail });
-    }
-
-    ngOnInit() {
-        fetch(ApiService.getApiUrl() + '/api/user/getUserInfo', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                if (data.hasPermissionManagePermission === false && data.isWebmaster === false) {
-                    window.location.href = '/dashboard';
-                }
-            }
-        }).catch(error => {
-            this.showErrorViaToast('获取用户信息失败', '网络错误');
-        });
-        fetch(ApiService.getApiUrl() + '/api/user/list', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.members = data.result;
-                this.originalMembers = data.result;
-            }
-        });
-        fetch(ApiService.getApiUrl() + '/api/user/permissionList', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.selectOptions = data.result;
-                for (let i = 0; i < this.selectOptions.length; i++) {
-                    this.mp.set(this.selectOptions[i].PermissionName, this.selectOptions[i].Description);
-                }
-            } else {
-                this.showErrorViaToast('获取权限列表失败', '网络错误');
-            }
-        }).catch(error => {
-            this.showErrorViaToast('获取权限列表失败', '网络错误');
-        });
-    }
-
-    onGlobalFilterUser($event: Event) {
-        this.members = this.originalMembers.filter((member: any) => {
-            return member.name.includes(($event.target as HTMLInputElement).value) || member.username.includes(($event.target as HTMLInputElement).value);
-        });
-    }
-
-    submitPermission() {
-        if (this.reason === '' || this.reason === null || this.reason === undefined) {
-            this.showWarnViaToast('授权失败', '请填写授权原因');
-            return;
+    async ngOnInit() {
+        try {
+            const response = await fetch(this.api + 'permissionList', { headers: { Cookies: document.cookie } });
+            const data = await response.json();
+            if (data.status === 'success') this.roles = data.result;
+            else this.messages.add({ severity: 'error', summary: '获取权限列表失败', detail: data.message });
+        } catch {
+            this.messages.add({ severity: 'error', summary: '获取权限列表失败，请稍后重试' });
         }
-        if (this.expireTime === '' || this.expireTime === null || this.expireTime === undefined) {
-            this.showWarnViaToast('授权失败', '请选择到期时间');
-            return;
-        }
-        let now = new Date();
-        let giveTime = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate() + ' ' + now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
-        fetch(ApiService.getApiUrl() + '/api/user/givePermission', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                uid: this.selectedUser.uid,
-                permission: this.selectedOption,
-                reason: this.reason,
-                giveTime: giveTime,
-                expireTime: this.expireTime
-            })
-        }).then(response => response.json()).then(data => {
+    }
+
+    open(user: UserRow) {
+        this.user = user;
+        this.selected = undefined;
+        this.expiry = '';
+        this.reason = '';
+        this.visible = true;
+    }
+
+    async submit() {
+        if (this.saving || !this.user || !this.selected) return;
+        this.saving = true;
+        try {
+            const response = await fetch(this.api + 'givePermission', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Cookies: document.cookie },
+                body: JSON.stringify({
+                    uid: this.user.uid, permission: this.selected.PermissionName,
+                    reason: this.reason, expireTime: this.expiry
+                })
+            });
+            const data = await response.json();
             if (data.status === 'success') {
-                this.showSuccessViaToast('授权成功', data.message);
-                this.displayGivePermissionDialog = false;
+                this.visible = false;
+                this.messages.add({ severity: 'success', summary: data.message });
             } else {
-                this.showErrorViaToast('授权失败', data.message);
+                this.messages.add({ severity: 'error', summary: '权限设置失败', detail: data.message });
             }
-        }).catch(error => {
-            this.showErrorViaToast('授权失败', '网络错误');
-        });
-    }
-
-    showPermissionDescription() {
-        this.selectedDescription = this.mp.get(this.selectedOption);
-    }
-
-    openGivenDialog(user: any) {
-        this.selectedUser = user;
-        this.displayGivePermissionDialog = true;
-        this.showPermissionDescription();
-    }
-
-    GoSearch() {
-        this.members = this.originalMembers.filter((member: any) => {
-            return member.name.includes(this.searchUser1) || member.username.includes(this.searchUser1);
-        });
+        } catch {
+            this.messages.add({ severity: 'error', summary: '权限设置失败，请稍后重试' });
+        } finally {
+            this.saving = false;
+        }
     }
 }

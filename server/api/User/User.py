@@ -1,11 +1,12 @@
 import re
 import secrets
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pymysql
 from flask import Blueprint, jsonify, request
 from werkzeug.security import generate_password_hash
 
+from server.api.judging.user.opApi import judgingUserAdd
 from server.api.User.credentials import (
     code_matches, issue_code, password_matches, password_record, valid_email,
 )
@@ -47,27 +48,28 @@ def login():
     return jsonify({'status': 'success', 'message': '登录成功', 'token': token})
 
 
+def valid_username(username):
+    return (isinstance(username, str) and re.fullmatch('[a-zA-Z0-9]{1,100}', username)
+            and username.lower() != 'unknown')
+
+
 @user.route('/api/user/register', methods=['POST'])
 def register():
     data = request.get_json()
     username = data.get('username')
     email = data.get('email')
-    if not isinstance(username, str) or not re.fullmatch('[a-zA-Z0-9]{1,100}', username):
-        return failed('用户名只能包含字母和数字')
+    if not valid_username(username):
+        return failed('用户名应为 1 到 100 个字母或数字，不能使用保留名 unknown')
     if not valid_email(email):
         return failed('邮箱格式错误')
     record = password_record(data)
     if not record:
         return failed('密码为空或两次密码不一致')
     try:
-        with sql.transaction() as cursor:
-            cursor.execute("SELECT uid FROM users ORDER BY uid DESC LIMIT 1 FOR UPDATE")
-            last = cursor.fetchone()
-            uid = last[0] + 1 if last else 1
-            cursor.execute(
-                "INSERT INTO users (uid, username, password, pwdSalt, email) VALUES (%s, %s, %s, %s, %s)",
-                (uid, username, record[0], record[1], email),
-            )
+        sql.executeUpdate(
+            "INSERT INTO users (username, password, pwdSalt, email) VALUES (%s, %s, %s, %s)",
+            (username, record[0], record[1], email),
+        )
     except pymysql.err.IntegrityError:
         return failed('用户名或邮箱已被使用')
     return jsonify({'status': 'success', 'message': '注册成功'})
@@ -105,194 +107,36 @@ def verifyLogin():
 
 @user.route('/api/user/getUserInfo', methods=['GET'])
 def getUserInfo():
-    onlyUseCookie = False
-    if request.args.get('uid') is not None:
-        uid = request.args.get('uid')
-        teamId = request.args.get('teamId')
-        onlyUseCookie = False
-    else:
-        Cookies = request.headers.get('Cookies')
-        if Cookies is None or len(Cookies) == 0:
-            return jsonify({'status': 'failed', 'message': '未登录'})
-        token = session_token(Cookies)
-        if token is None:
-            return jsonify({'status': 'failed', 'message': '未登录'})
-        resultSet = sql.executeQuery(
-            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-            (token, local_now())
+    own_profile = 'uid' not in request.args
+    team_profile = not own_profile and 'teamId' in request.args
+    role = None
+    if own_profile or team_profile:
+        logged_in, viewer = verifyUserLogin(request.headers.get('Cookies'))
+        if not logged_in:
+            return failed('未登录')
+    uid = viewer if own_profile else request.args.get('uid', type=int)
+    if uid is None:
+        return failed('用户编号无效')
+    if team_profile:
+        # The team view includes private contact details only for fellow members.
+        membership = sql.executeQuery(
+            "SELECT target.PermissionName FROM ThePermissionsOfTheUserInTheTeam AS target "
+            "JOIN ThePermissionsOfTheUserInTheTeam AS viewer ON viewer.teamId = target.teamId "
+            "WHERE target.teamId = %s AND target.uid = %s AND viewer.uid = %s",
+            (request.args.get('teamId', type=int), uid, viewer),
         )
-        if len(resultSet) == 1:
-            uid = resultSet[0][0]
-            onlyUseCookie = True
-        else:
-            return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = %s", (uid,))
-    if len(resultSet) != 0 and resultSet[0][0] == 1:
-        canJudge = True
-        hasPermissionManagePermission = False
-    elif len(resultSet) != 0 and resultSet[0][0] == 7:
-        hasPermissionManagePermission = True
-        canJudge = False
-    else:
-        canJudge = False
-        hasPermissionManagePermission = False
-    if webmaster == uid:
-        isWebmaster = True
-    else:
-        isWebmaster = False
-    resultSet = sql.executeQuery(
-        "select uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, "
-        "displayEmail, displayPhone, displayQQ, displayWechat, isVerified from users where uid = %s",
-        (uid,)
+        if not membership:
+            return failed('没有权限')
+        role = membership[0][0]
+    rows = sql.executeQuery(
+        "SELECT uid, username, name, avatar, email, phone, sex, age, introduce, QQ, Wechat, location, "
+        "displayEmail, displayPhone, displayQQ, displayWechat, isVerified FROM users WHERE uid = %s",
+        (uid,),
     )
-    if len(resultSet) == 1:
-        if onlyUseCookie:
-            if str(webmaster) == str(resultSet[0][0]):
-                isWebmaster = True
-            else:
-                isWebmaster = False
-            Email = resultSet[0][4]
-            Phone = resultSet[0][5]
-            QQ = resultSet[0][9]
-            WeChat = resultSet[0][10]
-            if resultSet[0][12] == 1:
-                displayEmail = '是'
-            else:
-                displayEmail = '否'
-            if resultSet[0][13] == 1:
-                displayPhone = '是'
-            else:
-                displayPhone = '否'
-            if resultSet[0][14] == 1:
-                displayQQ = '是'
-            else:
-                displayQQ = '否'
-            if resultSet[0][15] == 1:
-                displayWeChat = '是'
-            else:
-                displayWeChat = '否'
-            return jsonify({
-                'status': 'success',
-                'uid': resultSet[0][0],
-                'username': resultSet[0][1],
-                'name': resultSet[0][2],
-                'avatar': resultSet[0][3],
-                'email': Email,
-                'phone': Phone,
-                'sex': resultSet[0][6],
-                'age': resultSet[0][7],
-                'introduce': resultSet[0][8],
-                'QQ': QQ,
-                'wechat': WeChat,
-                'location': resultSet[0][11],
-                'displayEmail': displayEmail,
-                'displayPhone': displayPhone,
-                'displayQQ': displayQQ,
-                'displayWechat': displayWeChat,
-                'hasJudgingPermission': canJudge,
-                'isWebmaster': isWebmaster,
-                'hasPermissionManagePermission': hasPermissionManagePermission,
-                'isVerified': resultSet[0][16]
-            })
-        elif not onlyUseCookie and teamId is not None:
-            resultSet1 = sql.executeQuery(
-                "select 1 from StorylineWeb.ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
-                (uid, teamId)
-            )
-            if len(resultSet1) == 0:
-                return jsonify({'status': 'failed', 'message': '没有权限'})
-            else:
-                resultSet2 = sql.executeQuery(
-                    "select PermissionName from StorylineWeb.ThePermissionsOfTheUserInTheTeam where uid = %s and "
-                    "teamId = %s",
-                    (uid, teamId)
-                )
-                role = resultSet2[0][0]
-                if str(webmaster) == str(resultSet[0][0]):
-                    isWebmaster = True
-                else:
-                    isWebmaster = False
-                Email = resultSet[0][4]
-                Phone = resultSet[0][5]
-                QQ = resultSet[0][9]
-                WeChat = resultSet[0][10]
-                if resultSet[0][12] == 1:
-                    displayEmail = '是'
-                else:
-                    displayEmail = '否'
-                if resultSet[0][13] == 1:
-                    displayPhone = '是'
-                else:
-                    displayPhone = '否'
-                if resultSet[0][14] == 1:
-                    displayQQ = '是'
-                else:
-                    displayQQ = '否'
-                if resultSet[0][15] == 1:
-                    displayWeChat = '是'
-                else:
-                    displayWeChat = '否'
-                return jsonify({
-                    'status': 'success',
-                    'uid': resultSet[0][0],
-                    'username': resultSet[0][1],
-                    'name': resultSet[0][2],
-                    'avatar': resultSet[0][3],
-                    'email': Email,
-                    'phone': Phone,
-                    'sex': resultSet[0][6],
-                    'age': resultSet[0][7],
-                    'introduce': resultSet[0][8],
-                    'QQ': QQ,
-                    'wechat': WeChat,
-                    'location': resultSet[0][11],
-                    'displayEmail': displayEmail,
-                    'displayPhone': displayPhone,
-                    'displayQQ': displayQQ,
-                    'displayWechat': displayWeChat,
-                    'hasJudgingPermission': canJudge,
-                    'isWebmaster': isWebmaster,
-                    'hasPermissionManagePermission': hasPermissionManagePermission,
-                    'isVerified': resultSet[0][16],
-                    'role': role
-                })
-        else:
-            if resultSet[0][12] == 1:
-                Email = resultSet[0][4]
-            else:
-                Email = None
-            if resultSet[0][13] == 1:
-                Phone = resultSet[0][5]
-            else:
-                Phone = None
-            if resultSet[0][14] == 1:
-                QQ = resultSet[0][9]
-            else:
-                QQ = None
-            if resultSet[0][15] == 1:
-                WeChat = resultSet[0][10]
-            else:
-                WeChat = None
-            return jsonify({
-                'status': 'success',
-                'uid': resultSet[0][0],
-                'username': resultSet[0][1],
-                'name': resultSet[0][2],
-                'avatar': resultSet[0][3],
-                'email': Email,
-                'phone': Phone,
-                'sex': resultSet[0][6],
-                'age': resultSet[0][7],
-                'introduce': resultSet[0][8],
-                'QQ': QQ,
-                'wechat': WeChat,
-                'location': resultSet[0][11],
-                'hasJudgingPermission': canJudge,
-                'isWebmaster': isWebmaster,
-                'hasPermissionManagePermission': hasPermissionManagePermission,
-                'isVerified': resultSet[0][16]
-            })
-    else:
+    if not rows:
+        if own_profile:
+            return failed('未登录')
+        # The public profile page uses this sentinel when a user no longer exists.
         return jsonify({
             'status': 'success',
             'uid': '0000',
@@ -309,53 +153,84 @@ def getUserInfo():
             'location': 'unknown'
         })
 
+    (uid, username, name, avatar, email, phone, sex, age, introduce, qq, wechat, location,
+     display_email, display_phone, display_qq, display_wechat, verified) = rows[0]
+    today = local_now().date()
+    permissions = sql.executeQuery(
+        "SELECT ROUId FROM permissionGiven WHERE uid = %s AND GivenDate <= %s AND expireTime >= %s",
+        (uid, today, today),
+    )
+    private = own_profile or team_profile
+    result = {
+        'status': 'success', 'uid': uid, 'username': username, 'name': name, 'avatar': avatar,
+        'sex': sex, 'age': age, 'introduce': introduce, 'location': location,
+        'email': email if private or display_email else None,
+        'phone': phone if private or display_phone else None,
+        'QQ': qq if private or display_qq else None,
+        'wechat': wechat if private or display_wechat else None,
+        'hasJudgingPermission': (1,) in permissions,
+        'hasPermissionManagePermission': (7,) in permissions,
+        'isWebmaster': str(webmaster) == str(uid),
+        'isVerified': verified,
+    }
+    if private:
+        result.update({
+            'displayEmail': '是' if display_email else '否',
+            'displayPhone': '是' if display_phone else '否',
+            'displayQQ': '是' if display_qq else '否',
+            'displayWechat': '是' if display_wechat else '否',
+        })
+    if team_profile:
+        result['role'] = role
+    return jsonify(result)
+
+
+def profile_uid():
+    # Older single-field editors used a bare token in Cookies or a token header.
+    cookies = request.headers.get('Cookies') or request.headers.get('token')
+    if cookies and '=' not in cookies:
+        cookies = 'token=' + cookies
+    return verifyUserLogin(cookies)[1]
+
+
+def profile_text(value, length):
+    return isinstance(value, str) and len(value) <= length
+
 
 @user.route('/api/user/updateQQ', methods=['POST'])
 def updateQQ():
-    token = request.headers.get('token')
-    data = request.get_json()
-    QQ = data.get('QQ')
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        sql.executeUpdate("update users set QQ = %s where uid = %s", (QQ, resultSet[0][0]))
-        return jsonify({'status': 'success', 'message': '更新成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    uid = profile_uid()
+    if uid is None:
+        return failed('未登录')
+    qq = request.get_json().get('QQ')
+    if not profile_text(qq, 100):
+        return failed('QQ 格式错误')
+    sql.executeUpdate("UPDATE users SET QQ = %s WHERE uid = %s", (qq, uid))
+    return jsonify({'status': 'success', 'message': '更新成功'})
 
 
 @user.route('/api/user/updateWechat', methods=['POST'])
 def updateWechat():
-    token = request.headers.get('token')
-    data = request.get_json()
-    wechat = data.get('wechat')
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        sql.executeUpdate("update users set wechat = %s where uid = %s", (wechat, resultSet[0][0]))
-        return jsonify({'status': 'success', 'message': '更新成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    uid = profile_uid()
+    if uid is None:
+        return failed('未登录')
+    wechat = request.get_json().get('wechat')
+    if not profile_text(wechat, 100):
+        return failed('微信号格式错误')
+    sql.executeUpdate("UPDATE users SET Wechat = %s WHERE uid = %s", (wechat, uid))
+    return jsonify({'status': 'success', 'message': '更新成功'})
 
 
 @user.route('/api/user/updatePhone', methods=['POST'])
 def updatePhone():
-    token = request.headers.get('Cookies')
-    data = request.get_json()
-    phone = data.get('phone')
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        sql.executeUpdate("update users set phone = %s where uid = %s", (phone, resultSet[0][0]))
-        return jsonify({'status': 'success', 'message': '更新成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    uid = profile_uid()
+    if uid is None:
+        return failed('未登录')
+    phone = request.get_json().get('phone')
+    if not profile_text(phone, 1024):
+        return failed('手机号格式错误')
+    sql.executeUpdate("UPDATE users SET phone = %s WHERE uid = %s", (phone, uid))
+    return jsonify({'status': 'success', 'message': '更新成功'})
 
 
 @user.route('/api/user/updateEmail', methods=['POST'])
@@ -404,18 +279,14 @@ def sendVerifyCode():
 
 @user.route('/api/user/updateAvatar', methods=['POST'])
 def updateAvatar():
-    token = request.headers.get('Cookies')
-    data = request.get_json()
-    avatar = data.get('avatar')
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        sql.executeUpdate("update users set avatar = %s where uid = %s", (avatar, resultSet[0][0]))
-        return jsonify({'status': 'success', 'message': '更新成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    uid = profile_uid()
+    if uid is None:
+        return failed('未登录')
+    avatar = request.get_json().get('avatar')
+    if not profile_text(avatar, 1024):
+        return failed('头像地址格式错误')
+    sql.executeUpdate("UPDATE users SET avatar = %s WHERE uid = %s", (avatar, uid))
+    return jsonify({'status': 'success', 'message': '更新成功'})
 
 
 @user.route('/api/user/updatePassword', methods=['POST'])
@@ -470,82 +341,52 @@ def logout():
 
 @user.route('/api/user/saveUserInfo', methods=['POST'])
 def saveUserInfo():
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        currentUid = resultSet[0][0]
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
     data = request.get_json()
+    if not isinstance(data, dict) or not data.keys() & {
+        'name', 'age', 'phone', 'sex', 'avatar', 'QQ', 'WeChat', 'wechat', 'location',
+        'displayEmail', 'displayPhone', 'displayQQ', 'displayWechat', 'displayWeChat',
+    }:
+        return failed('缺少可更新的个人资料')
     name = data.get('name')
+    if 'name' in data and (not profile_text(name, 100) or not name.strip()):
+        return failed('艺名不能为空且不能超过 100 个字符')
+
     phone = data.get('phone')
     sex = data.get('sex')
-    age = data.get('age')
     avatar = data.get('avatar')
-    QQ = data.get('QQ')
-    WeChat = data.get('WeChat')
+    qq = data.get('QQ')
+    wechat = data.get('WeChat', data.get('wechat'))
     location = data.get('location')
-    if phone is None:
-        phone = ''
-    if name is None or len(name) == 0:
-        return jsonify({'status': 'failed', 'message': '艺名不能为空'})
-    if sex is None:
-        sex = '未知'
-    if age is None:
-        age = 0
-    if avatar is None:
-        avatar = 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg'
-    if QQ is None:
-        QQ = ''
-    if WeChat is None:
-        WeChat = ''
-    if location is None:
-        location = ''
-    displayEmail = data.get('displayEmail')
-    if displayEmail == '是':
-        displayEmail = 1
+    fields = ((phone, 1024), (sex, 10), (avatar, 1024), (qq, 100), (wechat, 100))
+    if any(value is not None and not profile_text(value, limit) for value, limit in fields):
+        return failed('个人资料字段格式错误或过长')
+    if location is not None and (not isinstance(location, str) or len(location.encode()) > 65535):
+        return failed('地址格式错误或过长')
+    age = data.get('age')
+    if age is None or age == '':
+        age = None
+    elif not re.fullmatch('[0-9]{1,10}', str(age)) or int(age) > 2147483647:
+        return failed('年龄应为非负整数')
     else:
-        displayEmail = 0
-    displayPhone = data.get('displayPhone')
-    if displayPhone == '是':
-        displayPhone = 1
-    else:
-        displayPhone = 0
-    displayQQ = data.get('displayQQ')
-    if displayQQ == '是':
-        displayQQ = 1
-    else:
-        displayQQ = 0
-    displayWeChat = data.get('displayWeChat')
-    if displayWeChat == '是':
-        displayWeChat = 1
-    else:
-        displayWeChat = 0
+        age = int(age)
+
+    flags = [data.get('displayEmail'), data.get('displayPhone'), data.get('displayQQ'),
+             data.get('displayWeChat', data.get('displayWechat'))]
+    if any(flag not in ('是', '否', None) for flag in flags):
+        return failed('公开设置无效')
+    visibility = [None if flag is None else int(flag == '是') for flag in flags]
+
+    # Missing fields must survive a partial edit. Email changes require a verified code.
     sql.executeUpdate(
-        "update users set name = %s, phone = %s, sex = %s, age = %s, avatar = %s, QQ = %s, WeChat = "
-        "%s, location = %s, displayEmail = %s, displayPhone = %s, displayQQ = %s, displayWeChat = %s where uid = "
-        "%s",
-        (
-            name,
-            phone,
-            sex,
-            age,
-            avatar,
-            QQ,
-            WeChat,
-            location,
-            displayEmail,
-            displayPhone,
-            displayQQ,
-            displayWeChat,
-            currentUid,
-        )
+        "UPDATE users SET name = COALESCE(%s, name), phone = COALESCE(%s, phone), sex = COALESCE(%s, sex), "
+        "age = CASE WHEN %s THEN %s ELSE age END, avatar = COALESCE(%s, avatar), "
+        "QQ = COALESCE(%s, QQ), Wechat = COALESCE(%s, Wechat), location = COALESCE(%s, location), "
+        "displayEmail = COALESCE(%s, displayEmail), displayPhone = COALESCE(%s, displayPhone), "
+        "displayQQ = COALESCE(%s, displayQQ), displayWechat = COALESCE(%s, displayWechat) WHERE uid = %s",
+        (name, phone, sex, 'age' in data, age, avatar, qq, wechat, location, *visibility, uid),
     )
     return jsonify({'status': 'success', 'message': '更新成功'})
 
@@ -571,73 +412,58 @@ def SearchUser():
 
 @user.route('/api/user/follow', methods=['GET'])
 def follow():
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = session_token(Cookies)
-    uid = request.args.get('uid')
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        currentUid = resultSet[0][0]
-        try:
-            sql.executeUpdate(
-                "insert into followingAndFollower (followingUid, FollowerUid) values (%s, %s)",
-                (currentUid, uid)
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
+    target = request.args.get('uid', type=int)
+    if target is None:
+        return failed('用户编号无效')
+    if uid == target:
+        return failed('不能关注自己')
+    with sql.transaction() as cursor:
+        # This table has no unique index on the pair. Serialize concurrent
+        # requests on the user rows so a double click creates one link.
+        cursor.execute("SELECT uid FROM users WHERE uid IN (%s, %s) ORDER BY uid FOR UPDATE", (uid, target))
+        if len(cursor.fetchall()) != 2:
+            return failed('用户不存在')
+        cursor.execute(
+            "SELECT 1 FROM followingAndFollower WHERE followingUid = %s AND FollowerUid = %s LIMIT 1",
+            (uid, target),
+        )
+        if not cursor.fetchone():
+            cursor.execute(
+                "INSERT INTO followingAndFollower (followingUid, FollowerUid) VALUES (%s, %s)",
+                (uid, target),
             )
-            return jsonify({'status': 'success', 'message': '关注成功'})
-        except pymysql.err.OperationalError as e:
-            return jsonify({'status': 'failed', 'message': '关注失败'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    return jsonify({'status': 'success', 'message': '关注成功'})
 
 
 @user.route('/api/user/unfollow', methods=['GET'])
 def unfollow():
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = session_token(Cookies)
-    uid = request.args.get('uid')
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
+    target = request.args.get('uid', type=int)
+    if target is None:
+        return failed('用户编号无效')
+    sql.executeUpdate(
+        "DELETE FROM followingAndFollower WHERE followingUid = %s AND FollowerUid = %s", (uid, target)
     )
-    if len(resultSet) == 1:
-        currentUid = resultSet[0][0]
-        sql.executeUpdate(
-            "delete from followingAndFollower where followingUid = %s and FollowerUid = %s",
-            (currentUid, uid)
-        )
-        return jsonify({'status': 'success', 'message': '取消关注成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
+    return jsonify({'status': 'success', 'message': '取消关注成功'})
 
 
 @user.route('/api/user/getFollowing', methods=['GET'])
 def getFollowing():
-    FollowerUid = request.args.get('uid')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is not None and len(Cookies) > 0:
-        token = session_token(Cookies)
-        resultSet = sql.executeQuery(
-            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-            (token, local_now())
-        )
-        if len(resultSet) == 1:
-            FollowingUid = resultSet[0][0]
-            resultSet = sql.executeQuery(
-                "select distinct followingUid, FollowerUid from followingAndFollower where followingUid = %s and "
-                "FollowerUid = %s",
-                (FollowingUid, FollowerUid)
-            )
-            if len(resultSet) > 0:
-                return jsonify({'status': 'success', 'result': True})
-            else:
-                return jsonify({'status': 'success', 'result': False})
-    return jsonify({'status': 'failed', 'message': '未登录'})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
+    target = request.args.get('uid', type=int)
+    if target is None:
+        return failed('用户编号无效')
+    rows = sql.executeQuery(
+        "SELECT 1 FROM followingAndFollower WHERE followingUid = %s AND FollowerUid = %s LIMIT 1", (uid, target)
+    )
+    return jsonify({'status': 'success', 'result': bool(rows)})
 
 
 @user.route('/api/user/saveIntroduce', methods=['POST'])
@@ -660,35 +486,40 @@ def updateOtherThings():
 
 @user.route('/api/user/remove', methods=['POST'])
 def user_remove():
-    data = request.get_json()
-    password = data.get('password')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is not None and len(Cookies) > 0:
-        token = session_token(Cookies)
-        resultSet = sql.executeQuery(
-            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-            (token, local_now())
+    token = session_token(request.headers.get('Cookies'))
+    if not token:
+        return failed('未登录')
+    password = request.get_json().get('password')
+    with sql.transaction() as cursor:
+        cursor.execute(
+            "SELECT users.uid, password, pwdSalt, email FROM users JOIN OnlineUser ON users.uid = OnlineUser.uid "
+            "WHERE OnlineUser.token = %s AND OnlineUser.expireTime > %s FOR UPDATE", (token, local_now())
         )
-        if len(resultSet) == 1:
-            currentUid = resultSet[0][0]
-            resultSet = sql.executeQuery("select password, pwdSalt from users where uid = %s", (currentUid,))
-            if resultSet and password_matches(password, *resultSet[0]):
-                sql.executeUpdate("delete from users where uid = %s", (currentUid,))
-                sql.executeUpdate("delete from OnlineUser where uid = %s", (currentUid,))
-                sql.executeUpdate(
-                    "delete from followingAndFollower where followingUid = %s or FollowerUid = %s",
-                    (currentUid, currentUid)
-                )
-                sql.executeUpdate("delete from permissionGiven where uid = %s", (currentUid,))
-                sql.executeUpdate(
-                    "delete from ThePermissionsOfTheUserInTheTeam where uid = %s",
-                    (currentUid,)
-                )
-                sql.executeUpdate("delete from inspiration where uid = %s", (currentUid,))
-                return jsonify({'status': 'success', 'message': '删除成功'})
-            else:
-                return jsonify({'status': 'failed', 'message': '密码错误'})
-    return jsonify({'status': 'failed', 'message': '未登录'})
+        account = cursor.fetchone()
+        if not account:
+            return failed('未登录')
+        uid, stored, salt, email = account
+        if not password_matches(password, stored, salt):
+            return failed('密码错误')
+        cursor.execute("SELECT teamId FROM teams WHERE teamCreatorId = %s LIMIT 1 FOR UPDATE", (uid,))
+        if cursor.fetchone():
+            return failed('请先处理自己创建的团队，再删除账号')
+
+        # Following has a restrictive foreign key. The other linked records below
+        # lack ON DELETE CASCADE in the published schema.
+        cursor.execute("DELETE FROM followingAndFollower WHERE followingUid = %s OR FollowerUid = %s", (uid, uid))
+        cursor.execute("DELETE FROM permissionGiven WHERE uid = %s", (uid,))
+        cursor.execute("DELETE FROM recoverCode WHERE email = %s", (email,))
+        cursor.execute("DELETE FROM Invitations WHERE receiverId = %s", (uid,))
+        cursor.execute("DELETE FROM MessageForUser WHERE receiverId = %s", (uid,))
+        cursor.execute("DELETE FROM Inspiration_Tag_inspirationText_relationship WHERE uid = %s", (uid,))
+        cursor.execute("DELETE FROM Inspiration_Tag_inspirationScript_relationship WHERE uid = %s", (uid,))
+        cursor.execute("DELETE FROM Inspiration_Tag WHERE uid = %s", (uid,))
+        cursor.execute("DELETE FROM inspirationText WHERE uid = %s", (uid,))
+        cursor.execute("DELETE FROM inspiration WHERE uid = %s", (uid,))
+        cursor.execute("DELETE FROM OnlineUser WHERE uid = %s", (uid,))
+        cursor.execute("DELETE FROM users WHERE uid = %s", (uid,))
+    return jsonify({'status': 'success', 'message': '删除成功'})
 
 
 @user.route('/api/user/list', methods=['GET'])
@@ -706,82 +537,75 @@ def list_user():
 
 
 @user.route('/api/user/permissionList', methods=['GET'])
-def premissionList():
-    resultSet = sql.executeQuery("select PermissionName, Description from TheRoleOfUsers")
-    result = []
-    for i in resultSet:
-        result.append({
-            'PermissionName': i[0],
-            'Description': i[1]
-        })
-    return jsonify({'status': 'success', 'result': result})
+def permission_list():
+    rows = sql.executeQuery("SELECT ROUId, PermissionName, Description FROM TheRoleOfUsers ORDER BY ROUId")
+    return jsonify({'status': 'success', 'result': [
+        {'PermissionName': name, 'Description': description, 'isRevocation': role_id == 4}
+        for role_id, name, description in rows
+    ]})
 
 
 @user.route('/api/user/givePermission', methods=['POST'])
 def givePermission():
-    data = request.get_json()
-    uid = data.get('uid')
+    logged_in, operator = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
+    if operator != webmaster:
+        return failed('没有权限')
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return failed('请求格式错误')
+    uid = str(data.get('uid'))
+    if not re.fullmatch(r'[1-9][0-9]{0,19}', uid) or int(uid) >= 2**64:
+        return failed('用户编号无效')
+    uid = int(uid)
+    if operator == uid:
+        return failed('不能给自己授权')
     permission = data.get('permission')
-    reason = data.get('reason')
-    giveTime = data.get('giveTime')
-    expireTime = data.get('expireTime')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        currentUid = resultSet[0][0]
-        if currentUid == uid:
-            return jsonify({'status': 'failed', 'message': '不能给自己授权'})
-        elif currentUid != webmaster:
-            return jsonify({'status': 'failed', 'message': '没有权限'})
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select ROUId from TheRoleOfUsers where PermissionName = %s", (permission,))
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '权限不存在'})
-    ROUId = resultSet[0][0]
-    resultSet = sql.executeQuery("select ROUId from permissionGiven where uid = %s", (uid,))
-    if len(resultSet) != 0:
-        sql.executeUpdate("delete from permissionGiven where uid = %s", (uid,))
-    if ROUId == 4:
-        sql.executeUpdate("delete from permissionGiven where uid = %s", (uid,))
-        return jsonify({'status': 'success', 'message': '取消成功'})
-    sql.executeUpdate(
-        "insert into permissionGiven (uid, ROUId, Description, GivenDate, expireTime, OperatorId) values (%s, %s, "
-        "%s, %s, %s, %s)",
-        (uid, ROUId, reason, giveTime, expireTime, currentUid)
-    )
+    if not isinstance(permission, str) or not permission:
+        return failed('请选择权限')
+
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT uid FROM users WHERE uid = %s FOR UPDATE", (uid,))
+        if not cursor.fetchone():
+            return failed('用户不存在')
+        cursor.execute("SELECT ROUId FROM TheRoleOfUsers WHERE PermissionName = %s", (permission,))
+        roles = cursor.fetchall()
+        if len(roles) != 1:
+            return failed('权限不存在或名称重复')
+        role_id = roles[0][0]
+        if role_id == 4:
+            cursor.execute("DELETE FROM permissionGiven WHERE uid = %s", (uid,))
+            return jsonify({'status': 'success', 'message': '取消成功'})
+
+        reason = data.get('reason')
+        if not isinstance(reason, str) or not reason.strip():
+            return failed('请填写授权原因')
+        today = local_now().date()
+        try:
+            expires = date.fromisoformat(data.get('expireTime'))
+        except (TypeError, ValueError):
+            return failed('请选择有效的到期日期')
+        if expires < today:
+            return failed('到期日期不能早于今天')
+        # Keep the old grant if the replacement cannot be written.
+        cursor.execute("DELETE FROM permissionGiven WHERE uid = %s", (uid,))
+        cursor.execute(
+            "INSERT INTO permissionGiven (uid, ROUId, Description, GivenDate, expireTime, OperatorId) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (uid, role_id, reason.strip(), today, expires, operator),
+        )
     return jsonify({'status': 'success', 'message': '授权成功'})
 
 
 @user.route('/api/user/submitApplication', methods=['POST'])
 def submitApplication():
-    data = request.get_json()
+    return judgingUserAdd()
 
 
 @user.route('/api/user/uploadAvatar', methods=['POST'])
 def uploadAvatar():
-    if 'avatar[]' not in request.files:
-        return jsonify({'status': 'failed', 'message': 'No file part in the request'})
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) == 1:
-        currentUid = resultSet[0][0]
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    files = request.files.getlist('avatar[]')
-    print(files)
+    return failed('暂不支持直接上传文件，请在个人资料中填写头像地址')
 
 
 @user.route('/api/user/forgetPassword/getRecoverycode', methods=['POST'])
@@ -836,125 +660,59 @@ def resetPassword():
 
 @user.route('/api/user/changeUsername', methods=['POST'])
 def user_change_username():
-    data = request.get_json()
-    username = data.get('newUsername')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is not None and len(Cookies) > 0:
-        token = session_token(Cookies)
-        resultSet = sql.executeQuery(
-            "select distinct uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-            (token, local_now())
-        )
-        if len(resultSet) == 1:
-            uid = resultSet[0][0]
-            resultSet = sql.executeQuery("select username from users where uid = %s", (uid,))
-            if len(resultSet) == 1:
-                if username != resultSet[0][0]:
-                    resultSet = sql.executeQuery("select 1 from users where username = %s", (username,))
-                    if len(resultSet) == 0:
-                        sql.executeUpdate(
-                            "update users set username = %s where uid = %s",
-                            (username, uid)
-                        )
-                        return jsonify({'status': 'success', 'message': '修改成功'})
-                    else:
-                        return jsonify({'status': 'failed', 'message': '用户名已存在'})
-                else:
-                    return jsonify({'status': 'failed', 'message': '用户名未改变'})
-    return jsonify({'status': 'failed', 'message': '未登录'})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
+    username = request.get_json().get('newUsername')
+    if not valid_username(username):
+        return failed('用户名应为 1 到 100 个字母或数字，不能使用保留名 unknown')
+    try:
+        with sql.transaction() as cursor:
+            cursor.execute("SELECT username FROM users WHERE uid = %s FOR UPDATE", (uid,))
+            account = cursor.fetchone()
+            if not account:
+                return failed('未登录')
+            if username == account[0]:
+                return failed('用户名未改变')
+            cursor.execute("UPDATE users SET username = %s WHERE uid = %s", (username, uid))
+    except pymysql.err.IntegrityError:
+        return failed('用户名已存在')
+    return jsonify({'status': 'success', 'message': '修改成功'})
 
 
 @user.route('/api/user/countAllThings', methods=['GET'])
 def countAllThings():
-    Cookies = request.headers.get('Cookies')
-    isLogin, uid = verifyUserLogin(Cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where "
-        "storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = %s and "
-        "storyboard.isInTrashBin = 0",
-        (uid,)
-    )
-    storyboardCountAll = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(storyboard.storyboardId) from storyboard, storyboard_team, ThePermissionsOfTheUserInTheTeam "
-        "where storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = "
-        "ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = %s and "
-        "storyboard.isInTrashBin = 0",
-        (uid,)
-    )
-    storyboardCountAll += resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(storyboard.storyboardId) from storyboard, storyboard_personal where "
-        "storyboard_personal.storyboardId = storyboard.storyboardId and storyboard_personal.uid = %s and "
-        "storyboard.isFinished = 0 and storyboard.isInTrashBin = 0",
-        (uid,)
-    )
-    storyboardCountUnfinished = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = "
-        "Script.ScriptId and script_personal.uid = %s and Script.isInTrashBin = 0",
-        (uid,)
-    )
-    scriptCountAll = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where "
-        "script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-        "and ThePermissionsOfTheUserInTheTeam.uid = %s and Script.isInTrashBin = 0",
-        (uid,)
-    )
-    scriptCountAll += resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_personal where script_personal.scriptId = "
-        "Script.ScriptId and script_personal.uid = %s and Script.isFinished = 0 and Script.isInTrashBin = 0",
-        (uid,)
-    )
-    scriptCountUnfinished = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Script.ScriptId) from Script, script_team, ThePermissionsOfTheUserInTheTeam where "
-        "script_team.scriptId = Script.ScriptId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-        "and ThePermissionsOfTheUserInTheTeam.uid = %s and Script.isFinished = 0 and Script.isInTrashBin = 0",
-        (uid,)
-    )
-    scriptCountUnfinished += resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_personal where "
-        "Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = %s and "
-        "Storyline.isInTrashBin = 0",
-        (uid,)
-    )
-    storylineCountAll = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam "
-        "where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = "
-        "ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = %s and "
-        "Storyline.isInTrashBin = 0",
-        (uid,)
-    )
-    storylineCountAll += resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_personal where "
-        "Storyline_personal.storylineId = Storyline.storylineId and Storyline_personal.uid = %s and "
-        "Storyline.isFinished = 0 and Storyline.isInTrashBin = 0",
-        (uid,)
-    )
-    storylineCountUnfinished = resultSet[0][0]
-    resultSet = sql.executeQuery(
-        "select count(Storyline.storylineId) from Storyline, Storyline_team, ThePermissionsOfTheUserInTheTeam "
-        "where Storyline_team.storylineId = Storyline.storylineId and Storyline_team.teamId = "
-        "ThePermissionsOfTheUserInTheTeam.teamId and ThePermissionsOfTheUserInTheTeam.uid = %s and "
-        "Storyline.isFinished = 0 and Storyline.isInTrashBin = 0",
-        (uid,)
-    )
-    storylineCountUnfinished += resultSet[0][0]
-    if storyboardCountUnfinished is None:
-        storyboardCountUnfinished = 0
-    if scriptCountUnfinished is None:
-        scriptCountUnfinished = 0
-    if storylineCountUnfinished is None:
-        storylineCountUnfinished = 0
-    return jsonify({'status': 'success', 'storyboardCountAll': storyboardCountAll,
-                    'storyboardCountUnfinished': storyboardCountUnfinished, 'scriptCountAll': scriptCountAll,
-                    'scriptCountUnfinished': scriptCountUnfinished, 'storylineCountAll': storylineCountAll,
-                    'storylineCountUnfinished': storylineCountUnfinished})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return failed('未登录')
+    # Count each document once even if both personal and team links grant access.
+    boards, unfinished_boards = sql.executeQuery(
+        "SELECT COUNT(*), COUNT(CASE WHEN isFinished = 0 THEN 1 END) FROM storyboard "
+        "WHERE isInTrashBin = 0 AND StoryboardId IN ("
+        "SELECT storyboardId FROM storyboard_personal WHERE uid = %s UNION "
+        "SELECT t.storyboardId FROM storyboard_team t "
+        "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId WHERE m.uid = %s)",
+        (uid, uid),
+    )[0]
+    scripts, unfinished_scripts = sql.executeQuery(
+        "SELECT COUNT(*), COUNT(CASE WHEN isFinished = 0 THEN 1 END) FROM Script "
+        "WHERE isInTrashBin = 0 AND ScriptId IN ("
+        "SELECT ScriptId FROM script_personal WHERE uid = %s UNION "
+        "SELECT t.ScriptId FROM script_team t "
+        "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId WHERE m.uid = %s)",
+        (uid, uid),
+    )[0]
+    stories, unfinished_stories = sql.executeQuery(
+        "SELECT COUNT(*), COUNT(CASE WHEN isFinished = 0 THEN 1 END) FROM Storyline "
+        "WHERE isInTrashBin = 0 AND StorylineId IN ("
+        "SELECT StorylineId FROM Storyline_personal WHERE uid = %s UNION "
+        "SELECT t.StorylineId FROM Storyline_team t "
+        "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId WHERE m.uid = %s)",
+        (uid, uid),
+    )[0]
+    return jsonify({
+        'status': 'success',
+        'storyboardCountAll': boards, 'storyboardCountUnfinished': unfinished_boards,
+        'scriptCountAll': scripts, 'scriptCountUnfinished': unfinished_scripts,
+        'storylineCountAll': stories, 'storylineCountUnfinished': unfinished_stories,
+    })
