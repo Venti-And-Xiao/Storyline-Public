@@ -5,220 +5,21 @@ from uuid import uuid4
 from flask import Blueprint, request, jsonify
 
 from server.api.collaboration import editor_ticket, revision
+from server.api.documents import DOCUMENT_EDITORS, list_documents
 from server.sessions import verifyUserLogin
 from server.SQL import sql
 
 storyboardView = Blueprint('storyboardView', __name__, template_folder='templates')
 
 
-@storyboardView.route('/api/storyboard/list', methods=['GET'])
+@storyboardView.get('/api/storyboard/list')
 def list_storyboard():
-    cookies = request.headers.get('Cookies')
-    type = request.args.get('type')
-    teamId = request.args.get('teamId')
-    status = request.args.get('status')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录账号，无法查看分镜表列表'})
-    if type == 'all' and teamId is None and status is None:
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
-            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = %s and isInTrashBin = 0 union select storyboard.StoryboardId, "
-            "storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, "
-            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from storyboard_team, storyboard, teams, "
-            "ThePermissionsOfTheUserInTheTeam where storyboard_team.StoryboardId = storyboard.StoryboardId and "
-            "storyboard_team.teamId = teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and "
-            "storyboard_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
-            "isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid, uid)
-        )
-    elif type == 'personal' and status is None:
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
-            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = %s and isInTrashBin = 0",
-            (uid,)
-        )
-    elif type == 'team' and teamId is None and status is None:
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
-            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
-            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
-            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId in (select teamId "
-            "from ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 0 and "
-            "ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid)
-        )
-    elif type == 'team' and teamId is not None and status is None:
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
-            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
-            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
-            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId = %s and "
-            "isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (teamId, uid)
-        )
-    elif type == 'team' and teamId is not None and status is not None:
-        if status == 'doing':
-            resultSet = sql.executeQuery(
-                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-                "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
-                "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
-                "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId "
-                "and storyboard_team.teamId = teams.teamId and storyboard_team.teamId = %s and isInTrashBin = 0 "
-                "and isFinished = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-                (teamId, uid)
-            )
-        elif status == 'done':
-            resultSet = sql.executeQuery(
-                "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-                "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
-                "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
-                "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId "
-                "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId = %s and "
-                "isInTrashBin = 0 and isFinished = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-                (teamId, uid)
-            )
-    else:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    res = []
-    for i in resultSet:
-        if i[5] == 'personal':
-            res.append({
-                'id': i[0],
-                'name': i[1],
-                'description': i[2],
-                'image': i[3],
-                'owner': i[4],
-                'type': i[5],
-                'isOwner': False if i[6] == 0 else True,
-                'isInTrash': False
-            })
-        else:
-            if i[6] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': True,
-                    'isInTrash': False
-                })
-            else:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': False,
-                    'isInTrash': False
-                })
-    return jsonify({'status': 'success', 'data': res})
+    return list_documents('storyboard', verifyUserLogin(request.headers.get('Cookies')))
 
 
-@storyboardView.route('/api/storyboard/list/trash', methods=['GET'])
+@storyboardView.get('/api/storyboard/list/trash')
 def list_storyboard_trash():
-    cookies = request.headers.get('Cookies')
-    type = request.args.get('type')
-    teamId = request.args.get('teamId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    if type == 'all':
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
-            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = %s and isInTrashBin = 1 union select storyboard.StoryboardId, "
-            "storyboard.StoryboardName, storyboard.StoryboardDescription, storyboard.cover, teams.teamName, "
-            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from storyboard_team, storyboard, teams, "
-            "ThePermissionsOfTheUserInTheTeam where storyboard_team.StoryboardId = storyboard.StoryboardId and "
-            "storyboard_team.teamId = teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and "
-            "storyboard_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
-            "isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid, uid)
-        )
-    elif type == 'personal':
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, users.name, 'personal', true from storyboard_personal, storyboard, users where "
-            "storyboard_personal.StoryboardId = storyboard.StoryboardId and storyboard_personal.uid = users.uid "
-            "and storyboard_personal.uid = %s and isInTrashBin = 1",
-            (uid,)
-        )
-    elif type == 'team' and teamId is None:
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
-            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
-            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
-            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId in (select teamId "
-            "from ThePermissionsOfTheUserInTheTeam where uid = %s) and isInTrashBin = 1 and "
-            "ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid)
-        )
-    elif type == 'team' and teamId is not None:
-        resultSet = sql.executeQuery(
-            "select storyboard.StoryboardId, storyboard.StoryboardName, storyboard.StoryboardDescription, "
-            "storyboard.cover, teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from "
-            "storyboard_team, storyboard, teams, ThePermissionsOfTheUserInTheTeam where "
-            "storyboard_team.storyboardId = storyboard.storyboardId and storyboard_team.teamId = teams.teamId and "
-            "ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and storyboard_team.teamId = %s and "
-            "isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (teamId, uid)
-        )
-    else:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    res = []
-    for i in resultSet:
-        if i[5] == 'personal':
-            res.append({
-                'id': i[0],
-                'name': i[1],
-                'description': i[2],
-                'image': i[3],
-                'owner': i[4],
-                'type': i[5],
-                'isOwner': False if i[6] == 0 else True,
-                'isInTrash': True
-            })
-        else:
-            if i[6] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': True,
-                    'isInTrash': True
-                })
-            else:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': False,
-                    'isInTrash': True
-                })
-    return jsonify({'status': 'success', 'data': res})
+    return list_documents('storyboard', verifyUserLogin(request.headers.get('Cookies')), trashed=True)
 
 
 @storyboardView.route('/api/storyboard/user/create', methods=['POST'])
@@ -264,8 +65,7 @@ def storyboard_team_create():
     )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                               '剧组管理员']:
+    if resultSet[0][0] not in DOCUMENT_EDITORS:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     with sql.transaction() as cursor:
         cursor.execute(
@@ -315,8 +115,7 @@ def storyboard_team_delete():
     )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                               '剧组管理员']:
+    if resultSet[0][0] not in DOCUMENT_EDITORS:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     sql.executeUpdate("update storyboard set isInTrashBin = 1 where StoryboardId = %s", (storyboard_id,))
     return jsonify({'status': 'success'})
@@ -358,8 +157,7 @@ def storyboard_team_recover():
     )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-    if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                               '剧组管理员']:
+    if resultSet[0][0] not in DOCUMENT_EDITORS:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
     sql.executeUpdate("update storyboard set isInTrashBin = 0 where StoryboardId = %s", (storyboard_id,))
     return jsonify({'status': 'success'})
@@ -448,7 +246,6 @@ def storyboard_team_info():
 _NODE_FIELDS = ('StoryboardNodeId', 'ShotNumber', 'CameraMotion', 'Shots', 'LengthOfTime', 'Music',
                 'DescriptionOfTheShots', 'HumanAudio', 'VideoUrl', 'precursor', 'successor')
 _CONTENT_FIELDS = _NODE_FIELDS[1:-2]
-_BOARD_EDITORS = {'剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员'}
 
 
 def _board_response(status='success', **fields):
@@ -491,7 +288,7 @@ def _with_board(view):
             if not member:
                 return _node_error('分镜表不存在或无权查看', code='forbidden')
             trashed, role = member
-            can_edit = not trashed and (scope == 'user' or role in _BOARD_EDITORS)
+            can_edit = not trashed and (scope == 'user' or role in DOCUMENT_EDITORS)
             if writing and not can_edit:
                 return _node_error('您没有编辑权限或分镜表已删除', code='forbidden')
             return view(cursor, board_id, data, uid=uid, can_edit=can_edit, **kwargs)

@@ -1,21 +1,15 @@
 import hashlib
 import hmac
 import os
-import unittest
 from secrets import token_hex
 from unittest.mock import patch
 
 from server.api.Storyline import Storyline
 from server.api.collaboration import editor_ticket
-from tests import test_editing
+from tests.editing_fixture import EditingTestCase
 
 
-class FlowCollaborationTests(unittest.TestCase):
-    # Share the Flask client and SQLite schema without inheriting the other tests.
-    setUp = test_editing.EditingTests.setUp
-    setup_database = test_editing.EditingTests.setup_database
-    api = test_editing.EditingTests.api
-
+class FlowCollaborationTests(EditingTestCase):
     def create(self, scope='team'):
         route = 'user' if scope == 'personal' else 'team'
         self.api(f'storylines/{route}/create', dict(StorylineName='起点', StorylineDescription='', teamId=18))

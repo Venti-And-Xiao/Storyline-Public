@@ -1,55 +1,25 @@
 import os
-import sqlite3
-import unittest
-from contextlib import contextmanager
 from secrets import token_hex
 from unittest.mock import patch
 
-from flask import Flask
-
 from server.api.Storyboard import Storyboard
-from server.SQL import sql
+from tests.editing_fixture import EditingTestCase
 
 
-class Cursor(sqlite3.Cursor):
-    def execute(self, statement, params=()):
-        return super().execute(statement.replace(' FOR UPDATE', '').replace('%s', '?'), params)
-
-
-class BoardCollaborationTests(unittest.TestCase):
+class BoardCollaborationTests(EditingTestCase):
     url = '/api/storyboard/team/'
     read = url + 'getStoryboardNodes?storyboardId=1'
     shot = dict(StoryboardId=1, ShotNumber='1', CameraMotion='推', Shots='全景', LengthOfTime='5', precursor='-1')
 
     def setUp(self):
-        app = Flask(__name__)
-        app.testing = True
-        app.register_blueprint(Storyboard.storyboardView)
-        self.client = app.test_client()
-        self.db = sqlite3.connect(':memory:')
-        self.addCleanup(self.db.close)
+        super().setUp()
         self.db.executescript("""
-            create table storyboard(StoryboardId integer primary key, isInTrashBin integer);
-            create table storyboard_team(StoryboardId, teamId);
-            create table storyboard_personal(StoryboardId, uid);
-            create table ThePermissionsOfTheUserInTheTeam(teamId, uid, PermissionName);
-            create table storyboardNodes(StoryboardId, StoryboardNodeId, ShotNumber, CameraMotion, Shots,
-                LengthOfTime, Music, DescriptionOfTheShots, HumanAudio, VideoUrl, precursor, successor);
-            insert into storyboard values(1, 0), (2, 0);
-            insert into storyboard_team values(1, 18);
-            insert into storyboard_personal values(2, 11);
-            insert into ThePermissionsOfTheUserInTheTeam values(18, 11, '编剧'), (18, 12, '导演');
+            insert into storyboard (StoryboardId) values (1), (2);
+            insert into storyboard_team (StoryboardId, teamId) values (1, 18);
+            insert into storyboard_personal (StoryboardId, uid) values (2, 11);
+            update ThePermissionsOfTheUserInTheTeam set PermissionName = '编剧' where uid = 11;
+            insert into ThePermissionsOfTheUserInTheTeam values (18, 12, '导演');
         """)
-
-        @contextmanager
-        def transaction():
-            with self.db:
-                yield self.db.cursor(Cursor)
-
-        for mock in (patch.object(Storyboard, 'verifyUserLogin', return_value=(True, 11)),
-                     patch.object(sql, 'transaction', transaction)):
-            mock.start()
-            self.addCleanup(mock.stop)
 
     def write(self, endpoint, body, error=None):
         response = self.client.post(self.url + endpoint, json=body)

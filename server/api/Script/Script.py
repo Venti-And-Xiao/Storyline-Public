@@ -5,261 +5,27 @@ from uuid import uuid4
 from flask import Blueprint, request, jsonify
 
 from server.api.collaboration import editor_ticket, revision as _revision
+from server.api.documents import DOCUMENT_ADMINS, DOCUMENT_EDITORS, list_documents
 from server.sessions import verifyUserLogin
 from server.SQL import sql
 
 scriptView = Blueprint('scriptView', __name__, template_folder='templates')
 
 
-@scriptView.route('/api/scripts/list', methods=['GET'])
+@scriptView.get('/api/scripts/list')
 def list_script():
-    cookies = request.headers.get('Cookies')
-    type = request.args.get('type')
-    teamId = request.args.get('teamId')
-    status = request.args.get('status')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录账号，无法获取剧本列表'})
-    if type == 'all' and teamId is None and status is None:
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, "
-            "'personal', true from script_personal, Script, users where script_personal.ScriptId = "
-            "Script.ScriptId and script_personal.uid = users.uid and script_personal.uid = %s and isInTrashBin = "
-            "0 union select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, "
-            "teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, "
-            "teams, ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and "
-            "script_team.teamId = teams.teamId and teams.teamId = ThePermissionsOfTheUserInTheTeam.teamId and "
-            "script_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
-            "isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid, uid)
-        )
-    elif type == 'personal' and teamId is None and status is None:
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, "
-            "'personal', true from script_personal, Script, users where script_personal.ScriptId = "
-            "Script.ScriptId and script_personal.uid = users.uid and script_personal.uid = %s and isInTrashBin = "
-            "0",
-            (uid,)
-        )
-    elif type == 'team' and teamId is None and status is None:
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, "
-            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, teams, "
-            "ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and script_team.teamId "
-            "= teams.teamId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and "
-            "script_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
-            "isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid)
-        )
-    elif type == 'team' and teamId is not None and status is None:
-        resultSet = sql.executeQuery(
-            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
-            (uid, teamId)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-        resultSet = sql.executeQuery(
-            "select distinct Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, "
-            "teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, "
-            "teams, ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and "
-            "script_team.teamId = teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId "
-            "and script_team.teamId = %s and isInTrashBin = 0 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (teamId, uid)
-        )
-    elif type == 'team' and teamId is not None and status == 'doing':
-        resultSet = sql.executeQuery(
-            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
-            (uid, teamId)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, "
-            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, teams, "
-            "ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and script_team.teamId "
-            "= teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId and "
-            "script_team.teamId = %s and Script.isInTrashBin = 0 and Script.isFinished = 0 and "
-            "ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (teamId, uid)
-        )
-    elif type == 'team' and teamId is not None and status == 'done':
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, "
-            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, teams, "
-            "ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and script_team.teamId "
-            "= teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId and "
-            "script_team.teamId = %s and Script.isInTrashBin = 0 and Script.isFinished = 1 and "
-            "ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (teamId, uid)
-        )
-    else:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    res = []
-    for i in resultSet:
-        if i[5] == 'personal':
-            res.append({
-                'id': i[0],
-                'name': i[1],
-                'description': i[2],
-                'image': i[3],
-                'owner': i[4],
-                'type': i[5],
-                'isOwner': False if i[6] == 0 else True
-            })
-        else:
-            if i[6] in ['副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员']:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': True
-                })
-            else:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': False
-                })
-    return jsonify({'status': 'success', 'data': res})
+    return list_documents('script', verifyUserLogin(request.headers.get('Cookies')))
 
 
-@scriptView.route('/api/scripts/list/trash', methods=['GET'])
+@scriptView.get('/api/scripts/list/trash')
 def list_script_trash():
-    cookies = request.headers.get('Cookies')
-    type = request.args.get('type')
-    teamId = request.args.get('teamId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    if type == 'all':
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, "
-            "'personal', true from script_personal, Script, users where script_personal.ScriptId = "
-            "Script.ScriptId and script_personal.uid = users.uid and script_personal.uid = %s and isInTrashBin = "
-            "1 union select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, "
-            "teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, "
-            "teams, ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and "
-            "script_team.teamId = teams.teamId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-            "and script_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
-            "isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid, uid)
-        )
-    elif type == 'personal':
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, users.name, "
-            "'personal', true from script_personal, Script, users where script_personal.ScriptId = "
-            "Script.ScriptId and script_personal.uid = users.uid and script_personal.uid = %s and isInTrashBin = "
-            "1",
-            (uid,)
-        )
-    elif type == 'team' and teamId is None:
-        resultSet = sql.executeQuery(
-            "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, "
-            "'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, teams, "
-            "ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and script_team.teamId "
-            "= teams.teamId and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId and "
-            "script_team.teamId in (select teamId from ThePermissionsOfTheUserInTheTeam where uid = %s) and "
-            "isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (uid, uid)
-        )
-    elif type == 'team' and teamId is not None:
-        resultSet = sql.executeQuery(
-            "select 1 from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
-            (uid, teamId)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-        resultSet = sql.executeQuery(
-            "select distinct Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, "
-            "teams.teamName, 'team', ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, Script, "
-            "teams, ThePermissionsOfTheUserInTheTeam where script_team.ScriptId = Script.ScriptId and "
-            "script_team.teamId = teams.teamId and ThePermissionsOfTheUserInTheTeam.teamId = script_team.teamId "
-            "and script_team.teamId = %s and isInTrashBin = 1 and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (teamId, uid)
-        )
-    else:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    res = []
-    for i in resultSet:
-        if i[5] == 'personal':
-            res.append({
-                'id': i[0],
-                'name': i[1],
-                'description': i[2],
-                'image': i[3],
-                'owner': i[4],
-                'type': i[5],
-                'isOwner': False if i[6] == 0 else True,
-                'isInTrash': True
-            })
-        else:
-            if i[6] in ['副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员']:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': True,
-                    'isInTrash': True
-                })
-            else:
-                res.append({
-                    'id': i[0],
-                    'name': i[1],
-                    'description': i[2],
-                    'image': i[3],
-                    'owner': i[4],
-                    'type': i[5],
-                    'PermissionName': i[6],
-                    'isAdminInTeam': False,
-                    'isInTrash': True
-                })
-    return jsonify({'status': 'success', 'data': res})
+    return list_documents('script', verifyUserLogin(request.headers.get('Cookies')), trashed=True)
 
 
-@scriptView.route('/api/scripts/list/team/trash', methods=['GET'])
+@scriptView.get('/api/scripts/list/team/trash')
 def list_team_script_trash():
-    cookies = request.headers.get('Cookies')
-    teamId = request.args.get('teamId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
-        (uid, teamId)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-    resultSet = sql.executeQuery(
-        "select Script.ScriptId, Script.ScriptName, Script.ScriptDescription, Script.cover, teams.teamName, "
-        "'team' from script_team, Script, teams where script_team.ScriptId = Script.ScriptId and "
-        "script_team.teamId = teams.teamId and script_team.teamId = %s and isInTrashBin = 1",
-        (teamId,)
-    )
-    res = []
-    for i in resultSet:
-        res.append({
-            'id': i[0],
-            'name': i[1],
-            'description': i[2],
-            'image': i[3],
-            'owner': i[4],
-            'type': i[5],
-            'isInTrash': True
-        })
-    return jsonify({'status': 'success', 'data': res})
+    session = verifyUserLogin(request.headers.get('Cookies'))
+    return list_documents('script', session, trashed=True, legacy_team_trash=True)
 
 
 @scriptView.route('/api/scripts/user/create', methods=['POST'])
@@ -337,8 +103,7 @@ def script_team_restore():
         "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
         (teamId, uid)
     )
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                           '剧组管理员']:
+    if resultSet[0][0] in DOCUMENT_EDITORS:
         sql.executeUpdate("update Script set isInTrashBin = 0 where ScriptId = %s", (script_id,))
         return jsonify({'status': 'success'})
     else:
@@ -361,8 +126,7 @@ def script_team_delete():
     )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                           '剧组管理员']:
+    if resultSet[0][0] in DOCUMENT_EDITORS:
         sql.executeUpdate("update Script set isInTrashBin = 1 where ScriptId = %s", (script_id,))
         return jsonify({'status': 'success'})
     else:
@@ -390,8 +154,7 @@ def create_team_script():
     )
     if len(resultSet) == 0:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                           '剧组管理员']:
+    if resultSet[0][0] in DOCUMENT_EDITORS:
         with sql.transaction() as cursor:
             cursor.execute(
                 "insert into Script (ScriptName, ScriptDescription, cover) values (%s, %s, %s)",
@@ -404,6 +167,10 @@ def create_team_script():
         return jsonify({'status': 'success', 'message': '创建成功'})
     else:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
+
+
+# The node endpoint has narrower permissions than the rich-text editor.
+_SCRIPT_NODE_EDITORS = DOCUMENT_EDITORS - {'剧组管理员'}
 
 
 @scriptView.route('/api/scripts/addScriptNode', methods=['POST'])
@@ -432,7 +199,7 @@ def add_script_node():
     )
     if not permissions:
         return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if permissions[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人']:
+    if permissions[0][0] not in _SCRIPT_NODE_EDITORS:
         return jsonify({'status': 'failed', 'message': '您没有权限'})
 
     node_id = uuid4().hex
@@ -474,9 +241,6 @@ def add_script_node():
     return jsonify({'status': 'success', 'message': '添加成功', 'ScriptNodeId': node_id})
 
 
-SCRIPT_EDITORS = {'剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员'}
-
-
 def _script_response(**fields):
     response = jsonify(fields)
     response.headers['Cache-Control'] = 'no-store'
@@ -510,9 +274,59 @@ def _read_script(stored):
     return html, state, True
 
 
+def _script_row(cursor, scope, script_id, uid, *, metadata, saving):
+    # Metadata calls should never fetch the full collaborative document.
+    fields = ('s.ScriptName, s.ScriptDescription, s.cover, s.isFinished, s.isPublic'
+              if metadata else 's.ScriptContent')
+    if scope == 'personal':
+        query = (f"SELECT s.isInTrashBin, NULL, {fields} FROM Script s "
+                 "JOIN script_personal p ON p.ScriptId = s.ScriptId "
+                 "WHERE s.ScriptId = %s AND p.uid = %s")
+    else:
+        query = (f"SELECT s.isInTrashBin, m.PermissionName, {fields} FROM Script s "
+                 "JOIN script_team t ON t.ScriptId = s.ScriptId "
+                 "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId "
+                 "WHERE s.ScriptId = %s AND m.uid = %s")
+    # Lock the script and current membership together until the update commits.
+    cursor.execute(query + (' FOR UPDATE' if saving else ''), (script_id, uid))
+    return cursor.fetchone()
+
+
+def _script_info(scope, row):
+    trashed, role, name, description, cover, finished, public = row
+    info = dict(ScriptName=name, ScriptDescription=description, coverUrl=cover,
+                isFinished=finished, isPublic=public, isInTrashBin=trashed)
+    if scope == 'personal':
+        info['isOwner'] = True
+    else:
+        info.update(PermissionName=role, isAdminInTeam=role in DOCUMENT_ADMINS)
+    return _script_response(status='success', data=info)
+
+
+def _save_script_info(cursor, script_id, data):
+    name = data.get('ScriptName')
+    if not isinstance(name, str) or not name.strip():
+        return _script_response(status='failed', message='剧本名不能为空')
+    description, cover = data.get('ScriptDescription'), data.get('cover', data.get('coverUrl'))
+    finished, public = data.get('isFinished'), data.get('isPublic')
+    if any(value is not None and not isinstance(value, str) for value in (description, cover)):
+        return _script_response(status='failed', message='剧本简介或封面格式错误')
+    if any(value not in (None, 0, 1, '0', '1') for value in (finished, public)):
+        return _script_response(status='failed', message='剧本状态格式错误')
+    cursor.execute(
+        "UPDATE Script SET ScriptName = %s, ScriptDescription = COALESCE(%s, ScriptDescription), "
+        "cover = COALESCE(%s, cover), isFinished = COALESCE(%s, isFinished), "
+        "isPublic = COALESCE(%s, isPublic) WHERE ScriptId = %s",
+        (name, description, cover, finished, public, script_id)
+    )
+    return _script_response(status='success', message='修改成功')
+
+
+@scriptView.get('/api/script/<scope>/getScriptInfo', defaults={'metadata': True})
+@scriptView.post('/api/script/<scope>/updateScriptInfo', defaults={'metadata': True})
 @scriptView.get('/api/script/<scope>/getScriptContent')
 @scriptView.post('/api/script/<scope>/updateScriptContent')
-def script_content(scope):
+def script_document(scope, metadata=False):
     logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
     if not logged_in:
         return _script_response(status='failed', code='forbidden', message='未登录')
@@ -522,31 +336,23 @@ def script_content(scope):
     if not raw_id.isascii() or not raw_id.isdigit() or len(raw_id) > 20 or not 0 < int(raw_id) < 2**64:
         return _script_response(status='failed', message='未指定剧本')
     script_id = int(raw_id)
-    if saving and not isinstance(data.get('Content'), str):
+    if scope not in ('personal', 'team'):
+        return _script_response(status='failed', message='剧本类型错误')
+    if saving and not metadata and not isinstance(data.get('Content'), str):
         return _script_response(status='failed', message='未指定内容')
 
-    # Use the same edit rights for HTTP saves and collaboration. Lock membership
-    # and the script together for a save so a removed member can't update it.
-    if scope == 'personal':
-        query = ("SELECT s.ScriptContent, s.isInTrashBin, 1 FROM Script s "
-                 "JOIN script_personal p ON p.ScriptId = s.ScriptId "
-                 "WHERE s.ScriptId = %s AND p.uid = %s")
-    elif scope == 'team':
-        query = ("SELECT s.ScriptContent, s.isInTrashBin, m.PermissionName FROM Script s "
-                 "JOIN script_team t ON t.ScriptId = s.ScriptId "
-                 "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId "
-                 "WHERE s.ScriptId = %s AND m.uid = %s")
-    else:
-        return _script_response(status='failed', message='剧本类型错误')
     with sql.transaction() as cursor:
-        cursor.execute(query + (" FOR UPDATE" if saving else ""), (script_id, uid))
-        member = cursor.fetchone()
-        if not member:
+        row = _script_row(cursor, scope, script_id, uid, metadata=metadata, saving=saving)
+        if not row:
             return _script_response(status='failed', code='forbidden', message='剧本不存在或无权查看')
-        stored, trashed, role = member
-        can_edit = not trashed and (scope == 'personal' or role in SCRIPT_EDITORS)
+        trashed, role = row[:2]
+        can_edit = not trashed and (scope == 'personal' or role in DOCUMENT_EDITORS)
         if saving and not can_edit:
             return _script_response(status='failed', code='forbidden', message='您没有编辑权限或剧本已删除')
+        if metadata:
+            return _save_script_info(cursor, script_id, data) if saving else _script_info(scope, row)
+
+        stored = row[2]
         try:
             html, state, versioned = _read_script(stored)
         except (ValueError, KeyError, TypeError, RecursionError):
@@ -580,133 +386,6 @@ def script_content(scope):
     return _script_response(status='success', message='修改成功', revision=revision,
                             editorTicket=editor_ticket(f'script-{script_id}'))
 
-
-@scriptView.route('/api/script/personal/getScriptInfo', methods=['GET'])
-def get_Script_Info():
-    cookies = request.headers.get('Cookies')
-    scriptId = request.args.get('scriptId')
-    if scriptId is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select 1 from script_personal where ScriptId = %s and uid = %s", (scriptId, uid))
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    resultSet = sql.executeQuery(
-        "select ScriptName, ScriptDescription, cover, isFinished, isPublic, isInTrashBin from Script where "
-        "ScriptId = %s",
-        (scriptId,)
-    )
-    return jsonify({'status': 'success', 'data': {'ScriptName': resultSet[0][0], 'ScriptDescription': resultSet[0][1],
-                                                  'coverUrl': resultSet[0][2], 'isFinished': resultSet[0][3],
-                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5],
-                                                  'isOwner': True}})
-
-
-@scriptView.route('/api/script/team/getScriptInfo', methods=['GET'])
-def get_team_Script_Info():
-    cookies = request.headers.get('Cookies')
-    scriptId = request.args.get('scriptId')
-    if scriptId is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select PermissionName from script_team, ThePermissionsOfTheUserInTheTeam where ScriptId = %s and uid = "
-        "%s and script_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId",
-        (scriptId, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    PermissionName = resultSet[0][0]
-    isAdminInTeam = False
-    if PermissionName in ['副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人',
-                          '剧组管理员']:
-        isAdminInTeam = True
-    resultSet = sql.executeQuery(
-        "select ScriptName, ScriptDescription, cover, isFinished, isPublic, isInTrashBin from Script where "
-        "ScriptId = %s",
-        (scriptId,)
-    )
-    return jsonify({'status': 'success', 'data': {'ScriptName': resultSet[0][0], 'ScriptDescription': resultSet[0][1],
-                                                  'coverUrl': resultSet[0][2], 'isFinished': resultSet[0][3],
-                                                  'isPublic': resultSet[0][4], 'isInTrashBin': resultSet[0][5],
-                                                  'PermissionName': PermissionName, 'isAdminInTeam': isAdminInTeam}})
-
-
-@scriptView.route('/api/script/personal/updateScriptInfo', methods=['POST'])
-def update_Script_Info():
-    cookies = request.headers.get('Cookies')
-    data = request.get_json()
-    scriptId = data.get('scriptId')
-    ScriptName = data.get('ScriptName')
-    ScriptDescription = data.get('ScriptDescription')
-    cover = data.get('cover')
-    isFinished = data.get('isFinished')
-    isPublic = data.get('isPublic')
-    if scriptId is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    if ScriptName is None or ScriptName == '':
-        return jsonify({'status': 'failed', 'message': '剧本名不能为空'})
-    if ScriptDescription is None:
-        ScriptDescription = ''
-    if cover is None:
-        cover = 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery("select 1 from script_personal where ScriptId = %s and uid = %s", (scriptId, uid))
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-    sql.executeUpdate(
-        "update Script set ScriptName = %s, ScriptDescription = %s, cover = %s, isFinished = %s, isPublic = %s "
-        "where ScriptId = %s",
-        (ScriptName, ScriptDescription, cover, isFinished, isPublic, scriptId)
-    )
-    return jsonify({'status': 'success', 'message': '修改成功'})
-
-
-@scriptView.route('/api/script/team/updateScriptInfo', methods=['POST'])
-def update_team_Script_Info():
-    cookies = request.headers.get('Cookies')
-    data = request.get_json()
-    scriptId = data.get('scriptId')
-    ScriptName = data.get('ScriptName')
-    ScriptDescription = data.get('ScriptDescription')
-    cover = data.get('cover')
-    isFinished = data.get('isFinished')
-    isPublic = data.get('isPublic')
-    if scriptId is None:
-        return jsonify({'status': 'failed', 'message': '未指定剧本'})
-    if ScriptName is None or ScriptName == '':
-        return jsonify({'status': 'failed', 'message': '剧本名不能为空'})
-    if ScriptDescription is None:
-        ScriptDescription = ''
-    if cover is None:
-        cover = 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg'
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select ThePermissionsOfTheUserInTheTeam.PermissionName from script_team, "
-        "ThePermissionsOfTheUserInTheTeam where ScriptId = %s and uid = %s and script_team.teamId = "
-        "ThePermissionsOfTheUserInTheTeam.teamId",
-        (scriptId, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不是该剧组的成员'})
-    if resultSet[0][0] in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                           '剧组管理员']:
-        sql.executeUpdate(
-            "update Script set ScriptName = %s, ScriptDescription = %s, cover = %s, isFinished = %s, isPublic = "
-            "%s where ScriptId = %s",
-            (ScriptName, ScriptDescription, cover, isFinished, isPublic, scriptId)
-        )
-        return jsonify({'status': 'success', 'message': '修改成功'})
-    else:
-        return jsonify({'status': 'failed', 'message': '您没有权限'})
 
 @scriptView.route('/api/script/search', methods=['POST'])
 def search_script():
