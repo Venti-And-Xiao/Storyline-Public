@@ -3,20 +3,9 @@ import * as Y from 'yjs';
 import { QuillBinding } from 'y-quill';
 import { WebsocketProvider } from 'y-websocket';
 import { ApiService } from '../../../layout/service/api.service';
+import { scriptContent } from '../../service/script.service';
 import { SaveQueue } from '../save-queue';
 import { mergeSnapshot, seedScript, snapshot } from './script-document';
-
-interface ScriptResponse {
-    status: string;
-    message?: string;
-    code?: string;
-    data?: string;
-    canEdit?: boolean;
-    editorUser?: string;
-    editorState?: string;
-    editorTicket?: string;
-    revision?: string;
-}
 
 const colors = ['#0f766e', '#7c3aed', '#0369a1', '#c2410c', '#be185d', '#4338ca'];
 const protocol = 'storyline-v2';
@@ -50,28 +39,17 @@ export class ScriptSession {
 
     get editable() { return this.state === 'editing'; }
     get disposed() { return this.abort.signal.aborted; }
-    get api() { return ApiService.getApiUrl() + '/api/script/' + this.scope + '/'; }
 
     checkLogin() {
         if (this.editable && this.token !== loginToken()) this.stopEditing();
         return this.editable && !this.disposed;
     }
 
-    private async request(body?: string): Promise<ScriptResponse> {
-        const path = body ? 'updateScriptContent' : 'getScriptContent?scriptId=' + this.id;
-        const response = await fetch(this.api + path, {
-            method: body ? 'POST' : 'GET', body, signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(30000)]),
-            headers: { 'Content-Type': 'application/json', Cookies: document.cookie }
-        });
-        if (!response.ok) throw new Error('请求失败');
-        return response.json();
-    }
-
     async load() {
         this.editor.disable();
         this.editor.setText('', 'silent');
         try {
-            const data = await this.request();
+            const data = await scriptContent(this, this.abort.signal);
             if (this.disposed) return;
             if (this.token !== loginToken()) throw new Error('登录状态已变更');
             if (data.status !== 'success') {
@@ -166,7 +144,7 @@ export class ScriptSession {
         if (!this.checkLogin()) return;
         const revision = this.revision;
         try {
-            const data = await this.request();
+            const data = await scriptContent(this, this.abort.signal);
             if (!this.editable || this.disposed) return;
             if (data.code === 'forbidden' || (data.status === 'success' &&
                 (!data.canEdit || data.editorUser !== this.user || !data.editorTicket))) {
@@ -197,12 +175,12 @@ export class ScriptSession {
     private async persist() {
         for (let attempt = 0; attempt < 4; attempt++) {
             if (!this.checkLogin()) throw new Error(this.notice);
-            const body = JSON.stringify({
+            const body = {
                 scriptId: this.id, Content: this.editor.root.innerHTML,
                 revision: this.revision, editorState: snapshot(this.doc)
-            });
+            };
             this.remoteChanges = false;
-            const data = await this.request(body).catch(() => { throw new Error('网络异常，请重试保存'); });
+            const data = await scriptContent(this, this.abort.signal, body).catch(() => { throw new Error('网络异常，请重试保存'); });
             if (!this.checkLogin()) throw new Error(this.notice);
             if (data.status === 'success' && data.revision) {
                 this.revision = data.revision;

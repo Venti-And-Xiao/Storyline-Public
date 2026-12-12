@@ -1,0 +1,13 @@
+.sync-notice { border-left: 3px solid var(--primary-color); padding: .75rem; overflow-wrap: anywhere; }
+.sync-notice p { margin: 0 0 .5rem; white-space: pre-wrap; }
+.sort-controls { display: flex; align-items: center; gap: 2px; }
+.sort-controls button, .grip { display: grid; place-items: center; min-width: 32px; min-height: 36px; border-radius: 6px; }
+.sort-controls button:not(:disabled):hover, .grip:hover { color: var(--primary-color); background: var(--surface-hover); }
+.sort-controls button:not(:disabled) { cursor: pointer; }
+.grip { cursor: grab; touch-action: none; }
+.sort-controls button:disabled, .locked { opacity: .4; cursor: default; }
+.shot-preview { max-width: 25rem; background: var(--surface-card); border: 1px solid var(--primary-color);
+    color: var(--text-color); border-radius: 8px; padding: 12px; overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis; box-shadow: 0 6px 20px #0002; }
+tr.just-moved { background: var(--p-highlight-background); color: var(--p-highlight-color); }
+tr.cdk-drag-placeholder { opacity: .4; outline: 2px dashed var(--primary-color); outline-offset: -2px; }

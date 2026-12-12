@@ -9,9 +9,9 @@ import { MessageService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 import { Toast } from 'primeng/toast';
 import { StorylineMenu } from '../../../layout/component/Storyline/storyline-layout';
-import { ApiService } from '../../../layout/service/api.service';
+import { changeDocumentTrash, isDocumentId } from '../../service/documents';
 import { returnUrl } from '../../auth/session';
-import { Storyline } from '../../service/Storyline.service';
+import { loadFlow, readStorylineInfo, Storyline, StorylineKey, writeStorylineInfo } from '../../service/Storyline.service';
 import { changeLabel, connect, createDiagram, fit, labelOf, loadDiagram, Mode, palette, Piece, placeNode } from './diagram';
 import { canEdit } from './document';
 import { FlowSession } from './flow-session';
@@ -41,9 +41,8 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     private request?: AbortController;
     private graph?: Graph;
     private editingCell?: Cell;
-    private key: { StorylineId: string; StorylineType: string };
+    private key: StorylineKey;
     private reference = '';
-    private api = ApiService.getApiUrl() + '/api/storyline/';
     readonly pieces = palette;
     documentName = '';
     editable = false;
@@ -92,7 +91,7 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
         if (this.menu.actions().length) this.menu.actions.set([]);
         this.session?.dispose();
         this.session = undefined;
-        this.revoked = false;
+        this.revoked = this.submitting = false;
         this.graph?.dispose();
         this.graph = undefined;
         this.drag = this.source = this.dialog = this.editingCell = undefined;
@@ -105,27 +104,17 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
         this.teardown();
     }
 
-    private async call(path: string, body?: object) {
-        const response = await fetch(this.api + path, {
-            signal: this.request.signal, method: body ? 'POST' : 'GET',
-            headers: { Cookies: document.cookie, 'Content-Type': 'application/json' },
-            body: body ? JSON.stringify(body) : undefined
-        });
-        const result = await response.json();
-        if (!response.ok || result.status !== 'success') throw new Error(result.message || '请求失败，请重试');
-        return result;
-    }
-
     async load() {
         this.teardown();
         this.loadError = this.documentName = '';
         this.request = new AbortController();
         const { signal } = this.request;
         try {
-            if (!/^[1-9][0-9]{0,19}$/.test(this.key.StorylineId) || !['personal', 'team'].includes(this.key.StorylineType)) {
+            if (!isDocumentId(this.key.StorylineId) || !['personal', 'team'].includes(this.key.StorylineType)) {
                 throw new Error('故事线链接不完整，请返回列表重新打开');
             }
-            const result = await this.call('load?' + new URLSearchParams(this.key));
+            const result = await loadFlow(this.key, signal);
+            if (result.status !== 'success') throw new Error(result.message || '请求失败，请重试');
             if (signal.aborted) return;
             this.documentName = result.StorylineName || '未命名故事线';
             this.canManage = result.canEdit ?? canEdit(result);
@@ -178,7 +167,7 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     }
 
     private bindEditor(graph: Graph) {
-        this.session = new FlowSession(graph, this.api, this.key, {
+        this.session = new FlowSession(graph, this.key, {
             busy: () => !!this.drag || this.dialog === 'label' || this.submitting,
             notify: () => this.updatePresence(),
             replaced: () => {
@@ -493,23 +482,34 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     }
 
     async openInfo() {
+        const { signal } = this.request;
         try {
-            const result = await this.call('get/info?' + new URLSearchParams(this.key));
+            const result = await readStorylineInfo(this.key, signal);
+            if (signal.aborted) return;
             this.info = result.data;
             this.dialog = 'info';
-        } catch { this.notify('获取故事线信息失败，请重试', true); }
+        } catch { if (!signal.aborted) this.notify('获取故事线信息失败，请重试', true); }
     }
 
     async submitInfo(remove = false) {
         if (!this.canManage || this.submitting || !this.session?.live.checkLogin()) return;
+        const { signal } = this.request;
         if (remove && this.saves?.dirty && !(await this.saves.flush())) {
             this.notify('请先保存画布，再移入回收站', true);
             return;
         }
+        if (signal.aborted) return;
         if (!remove && !this.info?.StorylineName?.trim()) return;
         this.submitting = true;
         try {
-            await this.call(remove ? 'delete' : 'save/info', remove ? this.key : { ...this.info, ...this.key });
+            if (remove) {
+                const { StorylineId, StorylineType } = this.key;
+                const type = StorylineType === 'team' ? 'team' : 'personal';
+                await changeDocumentTrash('storyline', { id: StorylineId, type }, 'delete', signal);
+            } else {
+                await writeStorylineInfo(this.key, this.info, signal);
+            }
+            if (signal.aborted) return;
             this.dialog = undefined;
             if (remove) {
                 this.session?.dispose();
@@ -522,8 +522,8 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
                 this.notify('故事线信息已保存');
             }
         } catch (error) {
-            this.notify(error.message || '操作失败，请重试', true);
-        } finally { this.submitting = false; }
+            if (!signal.aborted) this.notify(error.message || '操作失败，请重试', true);
+        } finally { if (!signal.aborted) this.submitting = false; }
     }
 
     openExport() {

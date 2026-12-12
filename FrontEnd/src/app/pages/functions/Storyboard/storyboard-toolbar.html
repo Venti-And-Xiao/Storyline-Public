@@ -1,0 +1,64 @@
+<p-toolbar>
+    <ng-template #start>
+        <p-button icon="pi pi-fw pi-list" class="mr-2" severity="secondary" text
+                  (click)="goBack()" title="返回到分镜表列表" />
+        <p-button icon="pi pi-fw pi-home" class="mr-2" severity="secondary" text
+                  [routerLink]="['/dashboard']" title="返回到用户面板" />
+        @if (editing && editable) {
+            <p-button icon="pi pi-plus" class="mr-2" severity="secondary" text
+                      (click)="addShot.emit()" title="添加分镜结点" [disabled]="savingNode" />
+        }
+    </ng-template>
+    <ng-template #center>
+        <p-iconfield>
+            <p-inputicon><i class="pi pi-search"></i></p-inputicon>
+            <input pInputText placeholder="搜索镜号或分镜描述" [(ngModel)]="query"
+                   (ngModelChange)="search.emit($event)" style="width: 14rem">
+        </p-iconfield>
+    </ng-template>
+    <ng-template #end>
+        <p-button icon="pi pi-info" class="mr-2" severity="secondary" text
+                  (click)="loadInfo(true)" [disabled]="loading" title="分镜表信息" />
+        @if (editable) {
+            <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
+                      (click)="confirmDelete = true" [disabled]="savingNode" />
+        }
+        @if (editing) {
+            <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览" (click)="switchMode()" />
+            @if (editable) {
+                <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存" (click)="explainSave()" />
+            }
+        } @else if (editable) {
+            <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑" (click)="switchMode()" />
+        }
+    </ng-template>
+</p-toolbar>
+
+<p-dialog header="分镜表信息" [(visible)]="showInfo" [modal]="true" [closable]="!writing"
+          [closeOnEscape]="!writing" [style]="{width: '38rem', height: '50%'}">
+    <div class="flex flex-col gap-4">
+        <span>分镜表名称（必填）</span>
+        <input pInputText [(ngModel)]="info.StoryboardName" placeholder="分镜表名称" [disabled]="!editable || writing">
+        <span>分镜表描述（必填）</span>
+        <textarea pTextarea [(ngModel)]="info.StoryboardDescription" [disabled]="!editable || writing" style="height: 10rem;"></textarea>
+        <span>封面图片url</span>
+        <input pInputText [(ngModel)]="info.coverUrl" placeholder="封面图片url" [disabled]="!editable || writing">
+        <span>是否完成</span>
+        <p-select [(ngModel)]="info.isFinished" [options]="choices" optionValue="value" optionLabel="label" [disabled]="!editable || writing" />
+        <span>是否公开</span>
+        <p-select [(ngModel)]="info.isPublic" [options]="choices" optionValue="value" optionLabel="label" [disabled]="!editable || writing" />
+        <p-button label="保存" icon="pi pi-check" [disabled]="!editable || writing" (click)="write('save')" />
+    </div>
+</p-dialog>
+
+<p-dialog header="确认" [(visible)]="confirmDelete" [modal]="true" [style]="{ width: '350px' }">
+    <div class="flex items-center justify-center">
+        <i class="pi pi-exclamation-triangle mr-4 text-2xl"></i>
+        <span>是否确定删除分镜表？</span>
+    </div>
+    <ng-template #footer>
+        <p-button label="取消" icon="pi pi-times" (click)="confirmDelete = false" text severity="secondary" />
+        <p-button label="确定" icon="pi pi-check" [disabled]="!editable || savingNode || writing"
+                  (click)="write('delete')" severity="danger" outlined autofocus />
+    </ng-template>
+</p-dialog>

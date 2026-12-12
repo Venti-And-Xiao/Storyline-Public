@@ -1,0 +1,52 @@
+<p-toolbar>
+    <ng-template #start>
+        <p-button icon="pi pi-arrow-left" title="返回上一个页面" text severity="secondary" (onClick)="leave.emit(reference)" />
+        <p-button icon="pi pi-home" title="返回到用户面板" text severity="secondary" (onClick)="leave.emit('/dashboard')" />
+    </ng-template>
+    <ng-template #center>
+        <span class="text-base mr-2">{{ session ? '编辑剧本' : '浏览剧本' }}：{{ info?.ScriptName }}</span>
+    </ng-template>
+    <ng-template #end>
+        <p-button icon="pi pi-info" title="剧本信息" text severity="secondary" [disabled]="!key || loading || writing" (onClick)="load(true)" />
+        @if (canDelete) {
+            <p-button icon="pi pi-trash" title="删除" text severity="secondary" [disabled]="loading || writing" (onClick)="confirmDelete = true" />
+        }
+        @if (session) {
+            <p-button icon="pi pi-eye" title="预览" text severity="secondary" [disabled]="!session.editable" (onClick)="view.emit()" />
+            <p-button icon="pi pi-check" title="保存" text severity="secondary" [disabled]="!session.editable" (onClick)="save.emit()" />
+        } @else if (preview && editable) {
+            <p-button icon="pi pi-pencil" title="编辑" text severity="secondary" routerLink="/functions/editScript"
+                      [queryParams]="{ ScriptId: preview.id, type: preview.scope, reference: reference }" />
+        }
+    </ng-template>
+</p-toolbar>
+
+<p-dialog header="确认" [(visible)]="confirmDelete" [modal]="true" [closable]="!writing" [closeOnEscape]="!writing">
+    <p>是否确定删除剧本？</p>
+    <ng-template #footer>
+        <p-button label="取消" text severity="secondary" (onClick)="confirmDelete = false" [disabled]="writing" />
+        <p-button label="删除" severity="danger" (onClick)="write('delete')" [disabled]="!canDelete" [loading]="writing" />
+    </ng-template>
+</p-dialog>
+<p-dialog header="剧本信息" [(visible)]="showInfo" [modal]="true" [style]="{ width: 'min(38rem, 95vw)' }"
+          [closable]="!writing" [closeOnEscape]="!writing">
+    @if (draft) {
+        <div class="flex flex-col gap-3">
+            <label for="script-name">剧本名称（必填）</label>
+            <input pInputText id="script-name" [(ngModel)]="draft.ScriptName" [disabled]="!editable || writing" required />
+            <label for="script-description">剧本描述</label>
+            <textarea pTextarea id="script-description" [(ngModel)]="draft.ScriptDescription" [disabled]="!editable || writing" rows="4"></textarea>
+            <label for="script-cover">封面图片地址</label>
+            <input pInputText id="script-cover" [(ngModel)]="draft.coverUrl" [disabled]="!editable || writing" />
+            <label for="script-finished">是否完成</label>
+            <p-select inputId="script-finished" [(ngModel)]="draft.isFinished" [options]="choices" [disabled]="!editable || writing" />
+            <label for="script-public">是否公开</label>
+            <p-select inputId="script-public" [(ngModel)]="draft.isPublic" [options]="choices" [disabled]="!editable || writing" />
+        </div>
+    }
+    <ng-template #footer>
+        @if (editable) {
+            <p-button label="保存" icon="pi pi-check" (onClick)="write('save')" [loading]="writing" />
+        }
+    </ng-template>
+</p-dialog>

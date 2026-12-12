@@ -1,0 +1,42 @@
+<p-toast />
+<div class="card flex flex-col gap-4">
+    @if (board) {
+        <app-storyboard-toolbar [board]="board" [reference]="reference" [canEdit]="canEdit"
+                                (readOnly)="canEdit = false" (search)="filter($event)" />
+    }
+    <p-table [(first)]="first" [value]="shots" [scrollable]="true" styleClass="mt-4"
+             [class]="['h-full']" [paginator]="true" [(rows)]="pageSize" [rowsPerPageOptions]="[50, 100, 150]">
+        <ng-template #header>
+            <tr>
+                <th style="min-width:16rem">视频或图片</th>
+                <th style="min-width:8rem">镜号</th>
+                <th style="min-width:10rem">镜头移动</th>
+                <th style="min-width:10rem">镜头景别</th>
+                <th style="min-width:10rem">画面内容描述</th>
+                <th style="min-width:8rem">时长</th>
+                <th style="min-width:10rem">音乐音响</th>
+                <th style="min-width:10rem">人声</th>
+            </tr>
+        </ng-template>
+        <ng-template #body let-shot>
+            <tr>
+                <td style="min-width:100px">
+                    @if (shot.VideoUrl) {
+                        @if (isImage(shot.VideoUrl)) {
+                            <img class="shot-media" [src]="shot.VideoUrl" alt="分镜图片" />
+                        } @else {
+                            <video controls class="shot-media" [src]="shot.VideoUrl"></video>
+                        }
+                    }
+                </td>
+                <td>{{ shot.ShotNumber }}</td>
+                <td>{{ shot.CameraMotion }}</td>
+                <td>{{ shot.Shots }}</td>
+                <td>{{ shot.DescriptionOfTheShots }}</td>
+                <td>{{ shot.LengthOfTime }}</td>
+                <td><span class="text-base">{{ shot.Music }}</span></td>
+                <td><span class="text-base">{{ shot.HumanAudio }}</span></td>
+            </tr>
+        </ng-template>
+    </p-table>
+</div>

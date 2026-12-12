@@ -1,4 +1,5 @@
 import type { Cell, Graph } from '@antv/x6';
+import { FlowResponse, loadFlow, saveFlow, StorylineKey } from '../../service/Storyline.service';
 import { LiveUpdates } from '../live-updates';
 import { SaveQueue } from '../save-queue';
 import { DiagramHistory } from './diagram';
@@ -28,8 +29,7 @@ export class FlowSession {
 
     constructor(
         private graph: Graph,
-        private api: string,
-        private key: { StorylineId: string; StorylineType: string },
+        private key: StorylineKey,
         private options: Options
     ) {
         this.saves = new SaveQueue(() => this.persist(), () => !!this.conflict || this.busy(), options.notify, 350);
@@ -40,7 +40,7 @@ export class FlowSession {
         });
     }
 
-    start(data: { status: string; revision: string; editorUser: string }) {
+    start(data: FlowResponse) {
         this.base = { revision: data.revision, cells: this.snapshot() };
         this.live.start(data);
     }
@@ -55,10 +55,7 @@ export class FlowSession {
 
     private async refresh(signal: AbortSignal) {
         const revision = this.base.revision;
-        const response = await fetch(this.api + 'load?' + new URLSearchParams({ ...this.key, revision }), {
-            signal, headers: { Cookies: document.cookie }
-        });
-        const data = await response.json();
+        const data = await loadFlow(this.key, signal, revision);
         if (signal.aborted || !this.live.checkLogin() || data.status !== 'success' || !data.canEdit) return data;
         if (this.busy() || this.saves.dirty || this.base.revision !== revision) {
             this.live.refresh();
@@ -100,12 +97,7 @@ export class FlowSession {
         for (let attempt = 0; attempt < 4; attempt++) {
             if (!this.live.checkLogin()) throw new Error('登录状态已变更');
             const cells = this.snapshot();
-            const response = await fetch(this.api + 'save', {
-                method: 'POST', headers: { Cookies: document.cookie, 'Content-Type': 'application/json' },
-                signal: AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(30000)]),
-                body: JSON.stringify({ ...this.key, revision: this.base.revision, data: JSON.stringify({ cells }) })
-            });
-            const data = await response.json();
+            const data = await saveFlow(this.key, this.base.revision, cells, this.lifetime.signal);
             if (this.lifetime.signal.aborted || !this.live.checkLogin()) throw new Error('已停止编辑');
             if (data.status === 'success' && data.revision) {
                 this.base = { cells, revision: data.revision };

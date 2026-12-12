@@ -1,0 +1,13 @@
+<p-dialog header="预览" [(visible)]="visible" [modal]="true" [style]="{ width: '70%' }"
+          (onHide)="close()" (onShow)="showVideo()">
+    @if (isImage(url)) {
+        <img [src]="url" alt="分镜图片" class="w-full" />
+    } @else if (isVideo(url)) {
+        <div #container id="mui-player" class="w-full"></div>
+    } @else {
+        <div class="flex gap-4 items-center justify-center">
+            <i class="pi pi-exclamation-triangle mr-4 text-2xl"></i>
+            <span>无法预览此文件</span>
+        </div>
+    }
+</p-dialog>

@@ -1,4 +1,4 @@
-import type { storyboardNodes as Shot } from '../../service/storyboard.service';
+import type { Shot } from '../../service/storyboard.service';
 
 const labels = {
     ShotNumber: '镜号',
@@ -34,7 +34,8 @@ export function reconcileShot(base: Shot, local: Shot, latest: Shot, keepLocal =
             conflicts.push({ label: labels[key], remote: String(latest[key] ?? '') });
             if (!keepLocal) continue;
         }
-        merged[key] = local[key];
+        if (key === 'ShotNumber') merged.ShotNumber = local.ShotNumber;
+        else merged[key] = local[key];
     }
     return { merged, conflicts, changed };
 }

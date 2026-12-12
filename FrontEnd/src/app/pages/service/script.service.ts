@@ -1,66 +1,61 @@
-/**
- @ScriptId bigint    是Script的Id
- @ScriptNodeId string    ScriptNode的Id，一般是hash值
- @ShotNumber bigint    镜号
- @CameraMotion string    镜头移动
- @Shots string    镜头景别
- @LengthOfTime string    时长
- @Music string    音乐音响
- @DescriptionOfTheShots string    画面内容描述
- @HumanAudio string    人声
- @VideoUrl string    视频地址
- @precursor string    前驱
- */
-export interface ScriptNodes {
-    ScriptId?: bigint;       // Script的Id
-    ScriptNodeId?: string;      // ScriptNode的Id
-    ShotNumber?: bigint;            // 镜号
-    CameraMotion?: string;          // 镜头移动
-    Shots?: string;             // 镜头景别
-    LengthOfTime?: string;          // 时长
-    Music?: string;            // 音乐音响
-    DescriptionOfTheShots?: string; // 画面内容描述
-    HumanAudio?: string;            // 人声
-    VideoUrl?: string;              // 视频地址
-    precursor?: string;             // 前驱
-    successor?: string;             // 后继
+import { isDocumentId } from './documents';
+import { apiJson, apiRequest } from './api-request';
+
+export interface ScriptKey {
+    id: string;
+    scope: 'personal' | 'team';
 }
 
-/**
- * @ScriptId bigint    是Script的Id
- * @ScriptName string    Script的名字
- * @ScriptDescription string    Script的描述
- * @coverUrl string    封面地址
- * @isInTrashBin bool    是否在回收站
- * @isFinished bool    是否完成
- * @isPublic bool    是否公开
- */
-export interface Script {
-    ScriptId?: bigint;       // Script的Id
-    ScriptName?: string;     // Script的名字
-    ScriptDescription?: string;  // Script的描述
-    coverUrl?: string;           // 封面地址
-    isInTrashBin?: boolean;      // 是否在回收站
-    isFinished?: boolean;        // 是否完成
-    isPublic?: boolean;          // 是否公开
-    ScriptContent: string;       // Script的内容
+export interface ScriptInfo {
+    ScriptName: string;
+    ScriptDescription?: string;
+    coverUrl?: string;
+    isInTrashBin: boolean | number;
+    isFinished: boolean | number;
+    isPublic: boolean | number;
+    isOwner?: boolean;
+    isAdminInTeam?: boolean;
+    PermissionName?: string;
 }
 
-/**
- @ScriptId bigint    是Script的Id
- @ScriptNodeId string    ScriptNode的Id，一般是hash值
- @ShotNumber bigint    镜号
- @CameraMotion string    镜头移动
- @Shots string    镜头景别
- @LengthOfTime string    时长
- @Music string    音乐音响
- @DescriptionOfTheShots string    画面内容描述
- @HumanAudio string    人声
- @VideoUrl string    视频地址
- @precursor string    前驱
- */
-export interface ThePrecursorOfNewScript {
-    ShotNumber?: string | undefined;            // 镜号
-    precursor?: string | undefined;             // 前驱
+interface ScriptResponse {
+    status: string;
+    message?: string;
+    code?: string;
+    data?: string;
+    canEdit?: boolean;
+    editorUser?: string;
+    editorState?: string;
+    editorTicket?: string;
+    revision?: string;
 }
 
+export function scriptKey(id: string | null, scope: string | null): ScriptKey | undefined {
+    if (!isDocumentId(id)) return undefined;
+    return scope === 'team' || scope === 'personal' ? { id, scope } : undefined;
+}
+
+const base = (key: ScriptKey) => '/api/script/' + key.scope + '/';
+
+export function scriptContent(key: ScriptKey, signal: AbortSignal, body?: object) {
+    const path = body ? 'updateScriptContent' : 'getScriptContent?scriptId=' + key.id;
+    return apiJson<ScriptResponse>(base(key) + path, {
+        body, signal: AbortSignal.any([signal, AbortSignal.timeout(30000)])
+    });
+}
+
+export async function readScriptInfo(key: ScriptKey, signal: AbortSignal) {
+    const { data } = await apiRequest<ScriptInfo>(base(key) + 'getScriptInfo?scriptId=' + key.id, { signal });
+    return data;
+}
+
+export function writeScriptInfo(key: ScriptKey, info: ScriptInfo, signal: AbortSignal) {
+    if (!info.ScriptName?.trim()) throw new Error('剧本名称不能为空');
+    return apiRequest(base(key) + 'updateScriptInfo', {
+        signal,
+        body: {
+            scriptId: key.id, ScriptName: info.ScriptName.trim(), ScriptDescription: info.ScriptDescription,
+            cover: info.coverUrl, isFinished: Number(info.isFinished), isPublic: Number(info.isPublic)
+        }
+    });
+}

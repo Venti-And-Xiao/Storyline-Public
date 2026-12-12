@@ -1,0 +1,196 @@
+<p-toast />
+
+<p-menu #menu [popup]="true" [model]="overlayMenuItems"></p-menu>
+
+<p-dialog [header]="draftMode === 'add' ? '添加分镜' : '修改分镜'" [visible]="!!draftMode"
+          (visibleChange)="!$event && closeDraft()" [modal]="true"
+          [focusOnShow]="false" (onShow)="focusShot(editedShot)"
+          [closable]="!savingNode" [closeOnEscape]="!savingNode"
+          [class]="['h-fit']" [style]="{width: 'min(40rem, 95vw)', maxHeight: '88dvh'}">
+    <div class="flex flex-col gap-4" [attr.inert]="savingNode ? '' : null">
+        <div *ngIf="!canEdit" role="alert" class="sync-notice">
+            当前无法编辑，可先复制未提交的内容。
+            <p-button label="复制草稿" text (click)="copyDraft()" />
+        </div>
+        <textarea *ngIf="manualCopy" pTextarea readonly [value]="manualCopy" #copyBox
+                  aria-label="手动复制草稿" (focus)="copyBox.select()"></textarea>
+        @if (canEdit && editMissing) {
+            <div class="sync-notice" role="alert">
+                此镜头已被删除。你的输入仍在下方，可以复制或另存为新镜头。
+                <div class="flex flex-wrap gap-2">
+                    <p-button label="复制草稿" text (click)="copyDraft()" />
+                    <p-button label="作为新镜头添加" outlined (click)="restoreAsNew()" />
+                </div>
+            </div>
+        } @else if (canEdit && editChanged) {
+            <div class="sync-notice" role="alert">
+                @if (conflicts.length) {
+                    <p>以下字段存在冲突，请先核对最新内容，再选择保留哪些修改。</p>
+                    @for (conflict of conflicts; track conflict.label) {
+                        <p>{{ conflict.label }}（最新）：{{ conflict.remote || '空' }}</p>
+                    }
+                } @else {
+                    <p>其他人更新了这个镜头。保存时将自动合并不同字段的修改。</p>
+                }
+                <div class="flex flex-wrap gap-2">
+                    <p-button label="复制草稿" text (click)="copyDraft()" />
+                    <p-button label="载入最新内容" outlined (click)="resolveEdit(false)" />
+                    <p-button label="保留我的修改" outlined (click)="resolveEdit(true)" />
+                </div>
+            </div>
+        }
+        <span>镜号（必填）</span>
+        <input #editedShot pInputText type="text" placeholder="请输入镜号" [(ngModel)]="draft.ShotNumber" />
+        <span>镜头运动（必填）</span>
+        <input pInputText type="text" placeholder="请输入镜头运动"
+               [(ngModel)]="draft.CameraMotion" />
+        <span>镜头景别（必填）</span>
+        <input pInputText type="text" placeholder="请输入镜头景别" [(ngModel)]="draft.Shots" />
+        <span>时长（hh:mm:ss）（必填）</span>
+        <input pInputText type="text" placeholder="请输入时长" [(ngModel)]="draft.LengthOfTime" />
+        <span>音乐音响</span>
+        <input pInputText type="text" placeholder="请输入音乐音响" [(ngModel)]="draft.Music" />
+        <span>画面内容描述</span>
+        <input pInputText type="text" placeholder="请输入画面内容描述"
+               [(ngModel)]="draft.DescriptionOfTheShots" />
+        <span>人声</span>
+        <input pInputText type="text" placeholder="请输入人声内容" [(ngModel)]="draft.HumanAudio" />
+        <span>视频或图片的url</span>
+        <input pInputText type="text" placeholder="请输入视频或图片的url"
+               [(ngModel)]="draft.VideoUrl" />
+        @if (draftMode === 'add') {
+            <span>它的前一个镜头（必填）</span>
+            <span role="alert" *ngIf="anchorMissing">原来的前一个镜头已被删除，请重新选择插入位置。</span>
+            <p-select [(ngModel)]="insertAnchor" [options]="insertAnchors"
+                      optionLabel="ShotNumber" placeholder="请选择前一个镜头"></p-select>
+            <span>前一个镜头相关的描述</span>
+            <textarea pTextarea type="text" placeholder="请输入前一个镜头相关的描述"
+                      style="height: 10rem;" [value]="anchorDescription" disabled></textarea>
+        }
+        <small role="alert" *ngIf="editMissing || conflicts.length">请先查看上方的协作更新，当前草稿尚未保存。</small>
+        <div class="flex gap-4 flex-row justify-end">
+            <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
+                      [disabled]="!canSubmit" (click)="saveDraft()"></p-button>
+            <p-button label="取消" icon="pi pi-times" class="p-button-text" text outlined
+                      severity="warn" (click)="closeDraft()"></p-button>
+        </div>
+    </div>
+</p-dialog>
+
+<p-dialog header="移动当前分镜位置" [(visible)]="moving" [modal]="true"
+          [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
+    <div class="flex flex-col gap-4">
+        <span role="alert" *ngIf="moveChanged">分镜表已更新，请重新选择移动位置。</span>
+        <span>它的前一个镜头</span>
+        <p-select [(ngModel)]="moveAnchor" [options]="moveAnchors"
+                  optionLabel="ShotNumber" placeholder="请选择前一个镜头"
+                  (onChange)="moveChanged = false"></p-select>
+        <div class="flex gap-4 flex-row justify-end">
+            <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
+                      [disabled]="!canEdit || savingNode || moveChanged" (click)="moveSelected()"></p-button>
+            <p-button label="取消" icon="pi pi-times" class="p-button-text" text outlined
+                      severity="warn" (click)="moving = false"></p-button>
+        </div>
+    </div>
+</p-dialog>
+
+<app-shot-preview #preview />
+
+<p-dialog header="确认" [(visible)]="deleting" [style]="{ width: '350px' }"
+          [modal]="true">
+    <div class="flex items-center justify-center">
+        <i class="pi pi-exclamation-triangle mr-4" style="font-size: 2rem"> </i>
+        <span>是否确定删除分镜结点？</span>
+    </div>
+    <ng-template #footer>
+        <p-button label="取消" icon="pi pi-times"
+                  (click)="deleting = false"
+                  text severity="secondary" />
+        <p-button label="确定" icon="pi pi-check" [disabled]="!canEdit || savingNode" (click)="deleteSelected()" severity="danger" outlined
+                  autofocus />
+    </ng-template>
+</p-dialog>
+
+<div class="card flex flex-col gap-4">
+    @if (board) {
+        <app-storyboard-toolbar [board]="board" [reference]="reference" [editing]="true" [canEdit]="canEdit"
+                                [savingNode]="savingNode" [live]="live" (addShot)="openAdd()"
+                                (search)="filter($event)" (readOnly)="stopEditing()" />
+    }
+    <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm font-medium" role="status">
+            {{ revoked ? '已停止同步，请重新打开分镜表' : live?.label || loadStatus }}
+        </span>
+        <small *ngIf="canEdit" role="status">{{ savingNode ? '正在保存分镜…' : search ? '清空搜索后可调整顺序' :
+            movedId ? '分镜顺序已保存，镜号保持不变。' : '拖动行首的手柄调整顺序，或使用上下箭头逐个移动。顺序自动保存，镜号不变。' }}</small>
+    </div>
+    <p-table cdkDropList [cdkDropListDisabled]="!canSort" (cdkDropListDropped)="dropShot($event)"
+             [(first)]="first" [rowTrackBy]="trackShot" [value]="shots" [scrollable]="true" styleClass="mt-4"
+             [class]="['h-full']" [paginator]="true" [(rows)]="pageSize" [rowsPerPageOptions]="[10, 20, 30]">
+        <ng-template #header>
+            <tr>
+                <th>排序</th>
+                <th style="min-width:16rem">视频或图片</th>
+                <th style="min-width:8rem">镜号</th>
+                <th style="min-width:10rem">镜头移动</th>
+                <th style="min-width:10rem">镜头景别</th>
+                <th style="min-width:10rem">画面内容描述</th>
+                <th style="min-width:8rem">时长</th>
+                <th style="min-width:10rem">音乐音响</th>
+                <th style="min-width:10rem">人声内容</th>
+                <th style="min-width:10rem">操作</th>
+            </tr>
+        </ng-template>
+        <ng-template #body let-shot>
+            <tr cdkDrag [class.just-moved]="movedId === shot.StoryboardNodeId" [cdkDragData]="shot" cdkDragLockAxis="y" [cdkDragDisabled]="!canSort"
+                (cdkDragStarted)="dragging = true" (cdkDragEnded)="endDrag()">
+                <td>
+                    <div class="sort-controls">
+                        <span cdkDragHandle class="grip pi pi-bars" [class.locked]="!canSort" title="拖动调整顺序"></span>
+                        <button type="button" title="上移" [attr.aria-label]="'上移镜头 ' + shot.ShotNumber"
+                            [disabled]="!canSort || shot === allShots[0]"
+                            (click)="moveShot(shot, -1)"><i class="pi pi-arrow-up"></i></button>
+                        <button type="button" title="下移" [attr.aria-label]="'下移镜头 ' + shot.ShotNumber"
+                            [disabled]="!canSort || shot === allShots.at(-1)"
+                            (click)="moveShot(shot, 1)"><i class="pi pi-arrow-down"></i></button>
+                    </div>
+                    <ng-template cdkDragPreview>
+                        <div class="shot-preview">镜头 {{ shot.ShotNumber }} · {{ shot.DescriptionOfTheShots }}</div>
+                    </ng-template>
+                </td>
+                <td style="min-width:100px">
+                    @if (shot.VideoUrl) {
+                        @if (isVideo(shot.VideoUrl)) {
+                            <video class="custom-video-player shot-media" [src]="shot.VideoUrl"
+                                   (click)="preview.open(shot.VideoUrl)"></video>
+                        } @else if (isImage(shot.VideoUrl)) {
+                            <img class="shot-media" [src]="shot.VideoUrl" alt="分镜图片"
+                                 (click)="preview.open(shot.VideoUrl)" />
+                        } @else {
+                            <span class="text-base">当前视频格式不支持预览</span>
+                        }
+                    }
+                </td>
+                <td>
+                    {{ shot.ShotNumber }}
+                    <small *ngIf="live?.editorsOf(shot.StoryboardNodeId)"
+                           class="block text-primary">有人编辑</small>
+                </td>
+                <td>{{ shot.CameraMotion }}</td>
+                <td>{{ shot.Shots }}</td>
+                <td>{{ shot.DescriptionOfTheShots }}</td>
+                <td>{{ shot.LengthOfTime }}</td>
+                <td><span class="text-base">{{ shot.Music }}</span></td>
+                <td><span class="text-base">{{ shot.HumanAudio }}</span></td>
+                <td>
+                    <p-button icon="pi pi-pencil" class="mr-2" severity="info" text
+                              *ngIf="canEdit" [disabled]="savingNode"
+                              (click)="openEdit(shot)" />
+                    <button type="button" pButton icon="pi pi-chevron-down" text
+                            *ngIf="canEdit" [disabled]="savingNode"
+                            (click)="menu.toggle($event); selectedId = shot.StoryboardNodeId"></button>
+                </td>
+            </tr>
+        </ng-template>
+    </p-table>
+</div>
