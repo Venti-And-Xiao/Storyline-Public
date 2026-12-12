@@ -1,0 +1,73 @@
+<p-toast />
+@if (canCreate) {
+    <p-dialog [header]="'创建' + config.label" [(visible)]="dialogOpen" [modal]="true"
+              [closable]="!saving()" [closeOnEscape]="!saving()" [style]="{ width: 'min(450px, 95vw)' }">
+        <div class="flex flex-col gap-2">
+            <label for="document-name">{{ config.label }}名称（必填）</label>
+            <input pInputText id="document-name" [(ngModel)]="draft.name" required [disabled]="saving()" />
+            <label for="document-description">{{ config.label }}描述</label>
+            <input pInputText id="document-description" [(ngModel)]="draft.description" [disabled]="saving()" />
+            <label for="document-cover">封面</label>
+            <input pInputText id="document-cover" [(ngModel)]="draft.cover" [disabled]="saving()" />
+        </div>
+        <ng-template #footer>
+            <p-button label="取消" icon="pi pi-times" text severity="secondary" (click)="dialogOpen = false" [disabled]="saving()" />
+            <p-button label="确定" icon="pi pi-check" outlined (click)="save()" [loading]="saving()" />
+        </ng-template>
+    </p-dialog>
+}
+@if (!team) {
+    <div class="font-semibold text-xl mb-4">{{ trash ? '删除的' : '所有' }}{{ config.label }}</div>
+}
+@if (!team || team.isInTeam) {
+    <div class="flex flex-wrap gap-4 items-center mb-3">
+        @if (team) {
+            <p-selectbutton [(ngModel)]="status" (onChange)="reload()" [options]="statuses" [allowEmpty]="false" [disabled]="saving()" />
+        } @else {
+            <p-selectbutton [(ngModel)]="scope" (onChange)="reload()" [options]="scopes" [allowEmpty]="false" [disabled]="saving()" />
+        }
+        @if (canCreate) {
+            <p-button [label]="'创建' + config.label" icon="pi pi-plus" (click)="dialogOpen = true" [disabled]="saving()" />
+        }
+        <p-iconfield iconPosition="left" class="sm:ml-auto">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="search" class="w-full sm:w-72" [ngModel]="search()" (ngModelChange)="filter($event)"
+                   [placeholder]="team ? '请输入' + config.label + '名称或描述' : '请输入所有者名称/' + config.label + '名称'"
+                   [attr.aria-label]="team ? '搜索标题或描述' : '搜索所有者或文档名称'" />
+        </p-iconfield>
+    </div>
+}
+@if (loadError()) {
+    <div role="alert">{{ loadError() }} @if (!team || team.isInTeam) { <p-button label="重试" text (click)="reload()" /> }</div>
+} @else {
+    <p-dataview [value]="matches()" [loading]="loading()" [rows]="9" [paginator]="true"
+                [first]="first" (onPage)="first = $event.first">
+        <ng-template #list let-items>
+            @for (item of items; track item.id; let initial = $first) {
+                <div class="flex flex-col sm:flex-row sm:items-center p-6 gap-4" [class.border-t]="!initial" [class.border-surface]="!initial">
+                    <div class="md:w-40">
+                        <img class="block mx-auto rounded w-24 h-24 object-cover" [src]="item.image" [alt]="item.name" />
+                    </div>
+                    <div class="flex-1 min-w-0 break-words">
+                        <span class="font-medium text-surface-500 dark:text-surface-400 text-sm">{{ team ? item.description : item.owner }}</span>
+                        <div class="text-lg font-medium mt-2">{{ item.name }}</div>
+                    </div>
+                    <div class="flex gap-2">
+                        @if (!trash && canEdit(item)) {
+                            <p-button icon="pi pi-pencil" title="编辑" ariaLabel="编辑" (click)="open(item, true)" />
+                        }
+                        <p-button icon="pi pi-eye" severity="info" title="预览" ariaLabel="预览" (click)="open(item)" />
+                        @if (canManage(item)) {
+                            <p-button [icon]="trash ? 'pi pi-refresh' : 'pi pi-trash'" severity="warn" [disabled]="saving()"
+                                      [title]="trash ? '恢复' : '移入废纸篓'" [ariaLabel]="trash ? '恢复' : '移入废纸篓'"
+                                      (click)="save(item)" />
+                        }
+                    </div>
+                </div>
+            }
+        </ng-template>
+        <ng-template #emptymessage>
+            <div class="text-lg font-medium text-center" role="status">{{ loading() ? '正在加载…' : search().trim() ? '没有匹配的结果' : '空空如也' }}</div>
+        </ng-template>
+    </p-dataview>
+}

@@ -2,6 +2,7 @@ import { CanDeactivateFn, Routes } from '@angular/router';
 import type { EditScript } from './app/pages/functions/Script/EditScript';
 import type { StorylineWorkspace } from './app/pages/functions/Storyline/storyline-workspace';
 
+const loadDocumentList = () => import('./app/pages/dashboard/document-list-page').then(m => m.DocumentListPage);
 const loadWorkspace = () => import('./app/pages/functions/Storyline/storyline-workspace').then(m => m.StorylineWorkspace);
 const saveBeforeLeaving: CanDeactivateFn<StorylineWorkspace | EditScript> = workspace => workspace.canLeave();
 
@@ -13,17 +14,17 @@ export const appRoutes: Routes = [
             { path: '', loadComponent: () => import('./app/pages/dashboard/dashboard').then(m => m.Dashboard) },
             { path: 'messageindex', loadComponent: () => import('./app/pages/portal/messageIndex').then(m => m.MessageIndex) },
             { path: 'search', loadComponent: () => import('./app/pages/portal/search').then(m => m.Search) },
-            { path: 'StorylineList', loadComponent: () => import('./app/pages/dashboard/storylineList').then(m => m.StorylineList) },
-            { path: 'StorylineListTrash', loadComponent: () => import('./app/pages/dashboard/storylineListTrash').then(m => m.StorylineListTrash) },
-            { path: 'ScriptList', loadComponent: () => import('./app/pages/dashboard/scriptList').then(m => m.ScriptList) },
+            { path: 'StorylineList', loadComponent: loadDocumentList, data: { kind: 'storyline' } },
+            { path: 'StorylineListTrash', loadComponent: loadDocumentList, data: { kind: 'storyline', trash: true } },
+            { path: 'ScriptList', loadComponent: loadDocumentList, data: { kind: 'script' } },
             { path: 'WatchInspiration', loadComponent: () => import('./app/pages/dashboard/watchInspiration').then(m => m.WatchInspiration) },
             { path: 'AddInspiration', loadComponent: () => import('./app/pages/dashboard/addInspiration').then(m => m.AddInspiration) },
             { path: 'InspirationType', loadComponent: () => import('./app/pages/dashboard/InspirationType').then(m => m.InspirationType) },
-            { path: 'ScriptListTrash', loadComponent: () => import('./app/pages/dashboard/scriptListTrash').then(m => m.ScriptListTrash) },
-            { path: 'StoryboardList', loadComponent: () => import('./app/pages/dashboard/storyboardList').then(m => m.StoryboardList) },
+            { path: 'ScriptListTrash', loadComponent: loadDocumentList, data: { kind: 'script', trash: true } },
+            { path: 'StoryboardList', loadComponent: loadDocumentList, data: { kind: 'storyboard' } },
             { path: 'CopyrightPage', loadComponent: () => import('./app/pages/dashboard/copyrightPage').then(m => m.CopyrightPage) },
             { path: 'givePermission', loadComponent: () => import('./app/pages/dashboard/givePermission').then(m => m.GivePermission) },
-            { path: 'StoryboardListTrash', loadComponent: () => import('./app/pages/dashboard/storyboardListTrash').then(m => m.StoryboardListTrash) },
+            { path: 'StoryboardListTrash', loadComponent: loadDocumentList, data: { kind: 'storyboard', trash: true } },
             { path: 'users', loadComponent: () => import('./app/pages/dashboard/users').then(m => m.usersPage) },
             { path: 'PrivacyPolicyPage', loadComponent: () => import('./app/pages/dashboard/Privacy_Policy').then(m => m.PrivacyPolicyPage) },
             { path: 'UserAgreement', loadComponent: () => import('./app/pages/dashboard/UserAgreement').then(m => m.UserAgreement) }
