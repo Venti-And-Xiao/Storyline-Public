@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { InputText } from 'primeng/inputtext';
 import { Textarea } from 'primeng/textarea';
 import { ButtonDirective } from 'primeng/button';
@@ -27,13 +27,13 @@ import { ApiService } from '../../layout/service/api.service';
             </div>
             <div class="flex flex-col gap-4">
                 <span class="text-lg">标题（必填）</span>
-                <input pInputText type="text" class="w-10/12" placeholder="标题" [(ngModel)]="title" />
+                <input pInputText type="text" class="w-10/12" placeholder="标题" [disabled]="saving" [(ngModel)]="title" />
                 <span class="text-lg">内容（必填）</span>
-                <textarea pTextarea type="text" class="w-10/12" style="height: 40vw" placeholder="内容"
-                          id="contect" [(ngModel)]="content"></textarea>
+                <textarea pTextarea type="text" class="w-10/12" style="height: 60vh" placeholder="内容"
+                          [disabled]="saving" [(ngModel)]="content"></textarea>
                 <span class="text-lg">标签</span>
                 <p-multiselect class="w-10/12" [options]="multiselectYourTags" [(ngModel)]="multiselectSelectedTags"
-                               placeholder="选择标签" optionLabel="tag" display="comma" [filter]="true">
+                               [disabled]="saving" placeholder="选择标签" optionLabel="tag" display="comma" [filter]="true">
                     <ng-template #selecteditems let-Tags>
                         @for (tag of Tags; track tag.tagid) {
                             <div
@@ -50,7 +50,7 @@ import { ApiService } from '../../layout/service/api.service';
                 </p-multiselect>
             </div>
             <div class="flex gap-4 mt-4">
-                <button pButton type="button" label="添加" severity="success" (click)="addInspiration()"></button>
+                <button pButton type="button" label="添加" severity="success" [disabled]="saving || !title.trim() || !content.trim()" (click)="addInspiration()"></button>
             </div>
         </div>
     `,
@@ -59,30 +59,15 @@ import { ApiService } from '../../layout/service/api.service';
 export class AddInspiration implements OnInit {
     multiselectYourTags: { tagid: number, tag: string }[] = [];
     multiselectSelectedTags: { tagid: number, tag: string }[] = [];
-    title: any;
-    content: any;
+    title = '';
+    content = '';
+    saving = false;
 
     constructor(private service: MessageService) {
     }
 
     ngOnInit(): void {
-        const windowHeight = window.innerHeight;
-        document.getElementById('contect').style.height = windowHeight * 0.6 + 'px';
         this.listInspirationType();
-    }
-
-    @HostListener('window:resize', ['$event'])
-    onResize(event: any) {
-        const windowHeight = window.innerHeight;
-        document.getElementById('contect').style.height = windowHeight * 0.6 + 'px';
-    }
-
-    showInfoViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'info', summary: summary, detail: detail });
-    }
-
-    showWarnViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'warn', summary: summary, detail: detail });
     }
 
     showErrorViaToast(summary: string, detail: string) {
@@ -111,6 +96,8 @@ export class AddInspiration implements OnInit {
     }
 
     addInspiration() {
+        if (this.saving || !this.title.trim() || !this.content.trim()) return;
+        this.saving = true;
         fetch(ApiService.getApiUrl() + '/api/user/inspiration/add', {
             method: 'POST',
             headers: {
@@ -120,16 +107,19 @@ export class AddInspiration implements OnInit {
             body: JSON.stringify({
                 title: this.title,
                 content: this.content,
-                selectedTags: this.multiselectSelectedTags.map(tag => tag.tagid)
+                selectedTags: (this.multiselectSelectedTags ?? []).map(tag => tag.tagid)
             })
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
+                this.title = '';
+                this.content = '';
+                this.multiselectSelectedTags = [];
                 this.showSuccessViaToast('添加成功', '灵感添加成功');
             } else {
                 this.showErrorViaToast('添加失败', data.message);
             }
         }).catch((error) => {
             this.showErrorViaToast('添加失败', error);
-        });
+        }).finally(() => this.saving = false);
     }
 }

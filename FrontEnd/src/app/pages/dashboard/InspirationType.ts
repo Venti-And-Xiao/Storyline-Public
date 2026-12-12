@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Tag } from 'primeng/tag';
 import { NgForOf } from '@angular/common';
-import { Severity } from '../service/Severity.service';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { InputText } from 'primeng/inputtext';
@@ -25,16 +24,16 @@ import { ApiService } from '../../layout/service/api.service';
     template: `
         <p-toast />
 
-        <p-dialog header="编辑标签" [(visible)]="displayEditInspirationTypeWindow" [modal]="true" [closable]="true"
+        <p-dialog header="编辑标签" [(visible)]="displayEditInspirationTypeWindow" [modal]="true" [closable]="!saving" [closeOnEscape]="!saving"
                   [style]="{width: '25vw'}">
             <div class="flex flex-col gap-4 w-full">
-                <input pInputText type="text" placeholder="标签名称" class="w-11/12" [(ngModel)]="editTag" />
+                <input pInputText type="text" placeholder="标签名称" class="w-11/12" [disabled]="saving" [(ngModel)]="editTag" />
             </div>
             <div style="height: 10px"></div>
             <div class="flex gap-4 w-full">
-                <p-button type="button" label="保存"
+                <p-button type="button" label="保存" [disabled]="saving || !editTag.trim()"
                           (click)="editInspirationType()"></p-button>
-                <p-button type="button" label="删除"
+                <p-button type="button" label="删除" [disabled]="saving"
                           (click)="deleteInspirationType()"></p-button>
             </div>
         </p-dialog>
@@ -49,8 +48,8 @@ import { ApiService } from '../../layout/service/api.service';
         <div class="card">
             <div class="font-semibold text-xl mb-4">添加标签</div>
             <div class="flex gap-2 flex-col">
-                <input pInputText type="text" placeholder="标签名称" class="w-2/5" [(ngModel)]="newTag" />
-                <p-button type="button" label="添加" width="100px" class="w-1/5"
+                <input pInputText type="text" placeholder="标签名称" class="w-2/5" [disabled]="saving" [(ngModel)]="newTag" />
+                <p-button type="button" label="添加" [disabled]="saving || !newTag.trim()" class="w-1/5"
                           (click)="addInspirationType()"></p-button>
             </div>
         </div>
@@ -60,6 +59,7 @@ import { ApiService } from '../../layout/service/api.service';
 export class InspirationType implements OnInit {
 
     tags: { tagid: number, tag: string }[] = [];
+    saving = false;
     newTag: string = '';
     editTag: string = '';
     editTagId: number = 0;
@@ -72,29 +72,8 @@ export class InspirationType implements OnInit {
         this.listInspirationType();
     }
 
-    showInfoViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'info', summary: summary, detail: detail });
-    }
-
-    showWarnViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'warn', summary: summary, detail: detail });
-    }
-
-    showErrorViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'error', summary: summary, detail: detail });
-    }
-
-    showSuccessViaToast(summary: string, detail: string) {
-        this.service.add({ severity: 'success', summary: summary, detail: detail });
-    }
-
-    getSeverity(): Severity {
-        const severities: Severity[] = ['success', 'secondary', 'info', 'warn', 'danger', 'contrast'];
-        return severities[Math.floor(Math.random() * severities.length)];
-    }
-
     listInspirationType() {
-        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/list', {
+        return fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/list', {
             method: 'GET',
             headers: {
                 'Cookies': document.cookie
@@ -103,85 +82,54 @@ export class InspirationType implements OnInit {
             if (data.status === 'success') {
                 this.tags = data.data;
             } else {
-                this.showErrorViaToast('获取标签失败', data.message);
+                this.service.add({ severity: 'error', summary: '获取标签失败', detail: data.message });
             }
         }).catch((error) => {
-            this.showErrorViaToast('获取标签失败', error);
+            this.service.add({ severity: 'error', summary: '获取标签失败', detail: String(error) });
         });
     }
 
     addInspirationType() {
-        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/add', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                tag: this.newTag
-            })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('添加标签成功', this.newTag + ' 已添加');
-                this.listInspirationType();
-            } else {
-                this.showErrorViaToast('添加标签失败', data.message);
-            }
-        }).catch((error) => {
-            this.showErrorViaToast('添加标签失败', error);
-        });
+        return this.saveTag('add', '添加标签', { tag: this.newTag.trim() });
     }
 
     editInspirationType() {
-        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/update', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                tagid: this.editTagId,
-                tag: this.editTag
-            })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('编辑标签成功', this.editTag + ' 已保存');
-                this.listInspirationType();
-                this.displayEditInspirationTypeWindow = false;
-            } else {
-                this.showErrorViaToast('编辑标签失败', data.message);
-            }
-        }).catch((error) => {
-            this.showErrorViaToast('编辑标签失败', error);
-        });
+        return this.saveTag('update', '编辑标签', { tagid: this.editTagId, tag: this.editTag.trim() });
     }
 
     deleteInspirationType() {
-        fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/delete', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                tagid: this.editTagId
-            })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('删除标签成功', this.editTag + ' 已删除');
-                this.listInspirationType();
-                this.displayEditInspirationTypeWindow = false;
-            } else {
-                this.showErrorViaToast('删除标签失败', data.message);
-            }
-        }).catch((error) => {
-            this.showErrorViaToast('删除标签失败', error);
-        });
+        return this.saveTag('delete', '删除标签', { tagid: this.editTagId });
     }
 
-    initEditInspirationTypeWindow(tag) {
+    private async saveTag(action: 'add' | 'update' | 'delete', title: string, body: { tagid?: number; tag?: string }) {
+        if (this.saving || (action !== 'delete' && !body.tag)) return;
+        this.saving = true;
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/user/inspirationTag/' + action, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Cookies': document.cookie },
+                body: JSON.stringify(body)
+            });
+            const data = await response.json();
+            if (data.status !== 'success') {
+                this.service.add({ severity: 'error', summary: title + '失败', detail: data.message });
+                return;
+            }
+            this.service.add({ severity: 'success', summary: title + '成功', detail: body.tag ?? this.editTag });
+            if (action === 'add') this.newTag = '';
+            else this.displayEditInspirationTypeWindow = false;
+            await this.listInspirationType();
+        } catch (error) {
+            this.service.add({ severity: 'error', summary: title + '失败', detail: String(error) });
+        } finally {
+            this.saving = false;
+        }
+    }
+
+    initEditInspirationTypeWindow(tag: { tagid: number; tag: string }) {
+        if (this.saving) return;
         this.displayEditInspirationTypeWindow = true;
-        this.editTag = tag.tag;
+        this.editTag = tag.tag ?? '';
         this.editTagId = tag.tagid;
     }
 }

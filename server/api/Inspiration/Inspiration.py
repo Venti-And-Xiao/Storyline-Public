@@ -1,264 +1,226 @@
-from datetime import datetime
-from flask import Blueprint, request, jsonify
-import pytz
-from flask import Blueprint, request
+from flask import Blueprint, g, request
 
 from server.sessions import verifyUserLogin
 from server.SQL import sql
 
-# Get the current time in UTC
-utc_now = datetime.now(pytz.utc)
-
-# Convert the current time to the East 8th time zone (UTC+8)
-east_8_time = utc_now.astimezone(pytz.timezone('Asia/Shanghai'))
-
-inspiration = Blueprint('inspiration', __name__, template_folder='templates')
+inspiration = Blueprint('inspiration', __name__)
 
 
-@inspiration.route('/api/user/inspiration', methods=['GET'])
+def _failed(message):
+    return {'status': 'failed', 'message': message}
+
+
+@inspiration.before_request
+def _authenticate():
+    if request.method == 'OPTIONS':
+        return
+    logged_in, g.uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return _failed('未登录')
+    if request.method == 'POST' and not isinstance(request.get_json(silent=True), dict):
+        return _failed('缺少参数')
+
+
+def _is_id(value):
+    return type(value) is int and 0 < value < 2**64
+
+
+def _list_notes(keyword=''):
+    query = """
+        SELECT n.inspirationTextId, n.topic, n.content, t.TagId, t.TagName
+        FROM inspirationText n
+        LEFT JOIN Inspiration_Tag_inspirationText_relationship r
+          ON r.InspirationId = n.inspirationTextId AND r.uid = n.uid
+        LEFT JOIN Inspiration_Tag t ON t.TagId = r.TagId AND t.uid = n.uid
+        WHERE n.uid = %s
+    """
+    params = [g.uid]
+    if keyword:
+        # Match a tag without filtering out the other tags on that note.
+        query += """
+            AND (n.topic LIKE %s ESCAPE '!' OR EXISTS (
+                SELECT 1 FROM Inspiration_Tag_inspirationText_relationship rel
+                JOIN Inspiration_Tag tag ON tag.TagId = rel.TagId AND tag.uid = rel.uid
+                WHERE rel.InspirationId = n.inspirationTextId AND rel.uid = n.uid
+                AND tag.TagName LIKE %s ESCAPE '!'
+            ))
+        """
+        escaped = keyword.replace('!', '!!').replace('%', '!%').replace('_', '!_')
+        params.extend([f'%{escaped}%'] * 2)
+    rows = sql.executeQuery(query + ' ORDER BY n.inspirationTextId DESC, t.TagId', tuple(params))
+    notes = {}
+    for text_id, topic, content, tag_id, name in rows:
+        if text_id not in notes:
+            notes[text_id] = {
+                'textid': text_id, 'topic': topic, 'content': content,
+                'uid': g.uid, 'tags': [],
+            }
+        tags = notes[text_id]['tags']
+        if tag_id is not None and (not tags or tags[-1]['tagid'] != tag_id):
+            tags.append({'tagid': tag_id, 'tag': name})
+    return list(notes.values())
+
+
+@inspiration.get('/api/user/inspiration')
 def inspirationservice():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    resultSet = sql.executeQuery(
-        "select distinct inspirationText.inspirationTextId, 1, 1, inspirationText.topic, inspirationText.content, "
-        "inspirationText.uid from inspirationText where inspirationText.uid = %s",
-        (uid,)
-    )
-    res1 = []
-    for i in resultSet:
-        res1.append({
-            'textid': i[0],
-            'topic': i[3],
-            'content': i[4],
-            'uid': i[5]
-        })
-    for i in res1:
-        resultSet = sql.executeQuery(
-            "select Inspiration_Tag.TagId, Inspiration_Tag.TagName from Inspiration_Tag, "
-            "Inspiration_Tag_inspirationText_relationship where "
-            "Inspiration_Tag_inspirationText_relationship.InspirationId=%s and "
-            "Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId",
-            (i['textid'],)
-        )
-        i['tags'] = []
-        for j in resultSet:
-            i['tags'] += [{
-                'tagid': j[0],
-                'tag': j[1]
-            }]
-    return {'status': 'success', 'data': res1}
+    return {'status': 'success', 'data': _list_notes()}
 
 
-@inspiration.route('/api/user/inspiration/add', methods=['POST'])
-def addinspiration():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
-    data = request.json
-    if 'title' not in data or 'content' not in data:
-        return {'status': 'failed', 'message': '缺少参数'}
-    topic = data.get('title')
-    content = data.get('content')
-    selectedTags = data.get('selectedTags')
-    print(selectedTags)
-    resultSet = sql.executeQuery("select max(inspirationid) from inspiration")
-    if len(resultSet) == 0 or resultSet[0][0] is None:
-        textid = 1
-    else:
-        textid = resultSet[0][0] + 1
-    sql.executeUpdate(
-        "insert into inspiration (inspirationid, inspirationType, uid) values (%s, 'text', %s)",
-        (textid, uid)
-    )
-    sql.executeUpdate(
-        "insert into inspirationText (inspirationTextId, topic, content, uid) values (%s, %s, %s, %s)",
-        (textid, topic, content, uid)
-    )
-    for i in selectedTags:
-        sql.executeUpdate(
-            "insert into Inspiration_Tag_inspirationText_relationship (InspirationId, TagId, uid) values (%s, %s, "
-            "%s)",
-            (textid, i, uid)
-        )
-    return {'status': 'success'}
-
-
-@inspiration.route('/api/user/inspiration/update', methods=['POST'])
-def updateinspiration():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
-    data = request.json
-    textid = data.get('id')
-    topic = data.get('topic')
-    content = data.get('content')
-    selectedTags = data.get('tags')
-    if 'id' not in data or 'topic' not in data or 'content' not in data or 'tags' not in data:
-        return {'status': 'failed', 'message': '缺少参数'}
-    resultSet = sql.executeQuery(
-        "select 1 from inspirationText where inspirationTextId = %s and uid = %s",
-        (textid, uid)
-    )
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '文本不存在'}
-    sql.executeUpdate(
-        "update inspirationText set topic = %s, content = %s where inspirationTextId = %s and uid = %s",
-        (topic, content, textid, uid)
-    )
-    sql.executeUpdate(
-        "delete from Inspiration_Tag_inspirationText_relationship where InspirationId = %s and uid = %s",
-        (textid, uid)
-    )
-    for i in selectedTags:
-        sql.executeUpdate(
-            "insert into Inspiration_Tag_inspirationText_relationship (InspirationId, TagId, uid) values (%s, %s, "
-            "%s)",
-            (textid, i, uid)
-        )
-    return {'status': 'success'}
-
-
-@inspiration.route('/api/user/inspiration/delete', methods=['POST'])
-def deleteinspiration():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
-    data = request.json
-    textid = data.get('id')
-    if 'id' not in data:
-        return {'status': 'failed', 'message': '缺少参数'}
-    resultSet = sql.executeQuery(
-        "select 1 from inspirationText where inspirationTextId = %s and uid = %s",
-        (textid, uid)
-    )
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '文本不存在'}
-    sql.executeUpdate(
-        "delete from inspirationText where inspirationTextId = %s and uid = %s",
-        (textid, uid)
-    )
-    sql.executeUpdate(
-        "delete from Inspiration_Tag_inspirationText_relationship where InspirationId = %s and uid = %s",
-        (textid, uid)
-    )
-    return {'status': 'success'}
-
-
-@inspiration.route('/api/user/inspiration/search', methods=['POST'])
+@inspiration.post('/api/user/inspiration/search')
 def searchinspiration():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
+    keyword = request.json.get('keyword')
+    if not isinstance(keyword, str):
+        return _failed('缺少关键词')
+    return {'status': 'success', 'result': _list_notes(keyword.strip())}
+
+
+def _lock_note(cursor, text_id):
+    cursor.execute(
+        "SELECT 1 FROM inspirationText WHERE inspirationTextId = %s AND uid = %s FOR UPDATE",
+        (text_id, g.uid),
+    )
+    return cursor.fetchone() is not None
+
+
+def _save_note(topic, content, tags, text_id=None):
+    if not isinstance(topic, str) or not 1 <= len(topic.strip()) <= 255:
+        return _failed('标题应为 1 至 255 个字符')
+    if not isinstance(content, str) or not content.strip():
+        return _failed('内容不能为空')
+    if len(content.encode('utf-8')) > 2**24 - 1:
+        return _failed('内容太长')
+    if not isinstance(tags, list) or not all(_is_id(tag) for tag in tags):
+        return _failed('标签参数无效')
+    tag_ids = sorted(set(tags))
+
+    with sql.transaction() as cursor:
+        if text_id is not None and not _lock_note(cursor, text_id):
+            return _failed('文本不存在')
+        if tag_ids:
+            placeholders = ', '.join(['%s'] * len(tag_ids))
+            cursor.execute(
+                f"SELECT TagId FROM Inspiration_Tag WHERE uid = %s AND TagId IN ({placeholders}) FOR UPDATE",
+                (g.uid, *tag_ids),
+            )
+            if len(cursor.fetchall()) != len(tag_ids):
+                return _failed('标签不存在，请重新选择')
+
+        if text_id is None:
+            cursor.execute("INSERT INTO inspiration (inspirationType, uid) VALUES ('Text', %s)", (g.uid,))
+            text_id = cursor.lastrowid
+            cursor.execute(
+                "INSERT INTO inspirationText (inspirationTextId, topic, content, uid) VALUES (%s, %s, %s, %s)",
+                (text_id, topic.strip(), content, g.uid),
+            )
+        else:
+            cursor.execute(
+                "UPDATE inspirationText SET topic = %s, content = %s WHERE inspirationTextId = %s AND uid = %s",
+                (topic.strip(), content, text_id, g.uid),
+            )
+            cursor.execute(
+                "DELETE FROM Inspiration_Tag_inspirationText_relationship WHERE InspirationId = %s AND uid = %s",
+                (text_id, g.uid),
+            )
+        if tag_ids:
+            cursor.executemany(
+                "INSERT INTO Inspiration_Tag_inspirationText_relationship (InspirationId, TagId, uid) "
+                "VALUES (%s, %s, %s)",
+                [(text_id, tag_id, g.uid) for tag_id in tag_ids],
+            )
+    return {'status': 'success', 'textid': text_id}
+
+
+@inspiration.post('/api/user/inspiration/add')
+def addinspiration():
     data = request.json
-    data = request.get_json()
-    keyword = data.get('keyword')
-    resultSet = sql.executeQuery(
-        "select distinct inspirationText.inspirationTextId, 1, 1, inspirationText.topic, inspirationText.content, "
-        "inspirationText.uid from inspirationText where inspirationText.uid = %s and inspirationText.topic LIKE "
-        "%s",
-        (uid, f"%{keyword}%")
-    )
-    result = []
-    for i in resultSet:
-        result.append({
-            'textid': i[0],
-            'topic': i[3],
-            'content': i[4],
-            'uid': i[5]
-        })
-    for i in result:
-        resultSet = sql.executeQuery(
-            "select Inspiration_Tag.TagId, Inspiration_Tag.TagName from Inspiration_Tag, "
-            "Inspiration_Tag_inspirationText_relationship where "
-            "Inspiration_Tag_inspirationText_relationship.InspirationId=%s and "
-            "Inspiration_Tag_inspirationText_relationship.TagId=Inspiration_Tag.TagId",
-            (i['textid'],)
+    return _save_note(data.get('title'), data.get('content'), data.get('selectedTags', []))
+
+
+@inspiration.post('/api/user/inspiration/update')
+def updateinspiration():
+    data = request.json
+    if not _is_id(data.get('id')):
+        return _failed('缺少灵感编号')
+    return _save_note(data.get('topic'), data.get('content'), data.get('tags'), data['id'])
+
+
+@inspiration.post('/api/user/inspiration/delete')
+def deleteinspiration():
+    text_id = request.json.get('id')
+    if not _is_id(text_id):
+        return _failed('缺少灵感编号')
+    with sql.transaction() as cursor:
+        if not _lock_note(cursor, text_id):
+            return _failed('文本不存在')
+        cursor.execute(
+            "DELETE FROM Inspiration_Tag_inspirationText_relationship WHERE InspirationId = %s AND uid = %s",
+            (text_id, g.uid),
         )
-        i['tags'] = []
-        for j in resultSet:
-            i['tags'] += [{
-                'tagid': j[0],
-                'tag': j[1]
-            }]
-    return jsonify({'status': 'success', 'result': result})
+        cursor.execute("DELETE FROM inspirationText WHERE inspirationTextId = %s AND uid = %s", (text_id, g.uid))
+        cursor.execute(
+            "DELETE FROM inspiration WHERE inspirationid = %s AND uid = %s AND inspirationType IN ('Text', 'text')",
+            (text_id, g.uid),
+        )
+    return {'status': 'success'}
 
 
-@inspiration.route('/api/user/inspirationTag/list', methods=['GET'])
+@inspiration.get('/api/user/inspirationTag/list')
 def getTagList():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
-    resultSet = sql.executeQuery("select TagId, TagName from Inspiration_Tag where uid = %s", (uid,))
-    res1 = []
-    for i in resultSet:
-        res1.append({
-            'tagid': i[0],
-            'tag': i[1]
-        })
-    return {'status': 'success', 'data': res1}
+    rows = sql.executeQuery("SELECT TagId, TagName FROM Inspiration_Tag WHERE uid = %s ORDER BY TagId", (g.uid,))
+    return {'status': 'success', 'data': [{'tagid': tag_id, 'tag': name} for tag_id, name in rows]}
 
 
-@inspiration.route('/api/user/inspirationTag/add', methods=['POST'])
+def _lock_tag(cursor, tag_id):
+    cursor.execute("SELECT 1 FROM Inspiration_Tag WHERE TagId = %s AND uid = %s FOR UPDATE", (tag_id, g.uid))
+    return cursor.fetchone() is not None
+
+
+def _save_tag(tag_id=None):
+    name = request.json.get('tag')
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 20:
+        return _failed('标签名应为 1 至 20 个字符')
+    with sql.transaction() as cursor:
+        if tag_id is None:
+            cursor.execute("INSERT INTO Inspiration_Tag (TagName, uid) VALUES (%s, %s)", (name.strip(), g.uid))
+            tag_id = cursor.lastrowid
+        else:
+            if not _lock_tag(cursor, tag_id):
+                return _failed('标签不存在')
+            cursor.execute(
+                "UPDATE Inspiration_Tag SET TagName = %s WHERE TagId = %s AND uid = %s",
+                (name.strip(), tag_id, g.uid),
+            )
+    return {'status': 'success', 'tagid': tag_id}
+
+
+@inspiration.post('/api/user/inspirationTag/add')
 def addTag():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
-    data = request.get_json()
-    if 'tag' not in data:
-        return {'status': 'failed', 'message': '缺少参数'}
-    tag = data.get('tag')
-    # get the max tag id
-    resultSet = sql.executeQuery("select max(TagId) from Inspiration_Tag")
-    if len(resultSet) == 0 or resultSet[0][0] is None:
-        tagid = 1
-    else:
-        tagid = resultSet[0][0] + 1
-    sql.executeUpdate(
-        "insert into Inspiration_Tag (TagId, TagName, uid) values (%s, %s, %s)",
-        (tagid, tag, uid)
-    )
-    return {'status': 'success'}
+    return _save_tag()
 
 
-@inspiration.route('/api/user/inspirationTag/delete', methods=['POST'])
-def deleteTag():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
-    data = request.get_json()
-    if 'tagid' not in data:
-        return {'status': 'failed', 'message': '缺少参数'}
-    tagid = data.get('tagid')
-    resultSet = sql.executeQuery("select 1 from Inspiration_Tag where TagId = %s and uid = %s", (tagid, uid))
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '标签不存在'}
-    sql.executeUpdate("delete from Inspiration_Tag where TagId = %s and uid = %s", (tagid, uid))
-    return {'status': 'success'}
-
-
-@inspiration.route('/api/user/inspirationTag/update', methods=['POST'])
+@inspiration.post('/api/user/inspirationTag/update')
 def updateTag():
-    cookies = request.headers.get('Cookies')
-    islogin, uid = verifyUserLogin(cookies)
-    if not islogin:
-        return {'status': 'failed', 'message': '未登录'}
-    data = request.get_json()
-    if 'tagid' not in data or 'tag' not in data:
-        return {'status': 'failed', 'message': '缺少参数'}
-    tagid = data.get('tagid')
-    tag = data.get('tag')
-    resultSet = sql.executeQuery("select 1 from Inspiration_Tag where TagId = %s and uid = %s", (tagid, uid))
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '标签不存在'}
-    sql.executeUpdate(
-        "update Inspiration_Tag set TagName = %s where TagId = %s and uid = %s",
-        (tag, tagid, uid)
-    )
+    tag_id = request.json.get('tagid')
+    if not _is_id(tag_id):
+        return _failed('缺少标签编号')
+    return _save_tag(tag_id)
+
+
+@inspiration.post('/api/user/inspirationTag/delete')
+def deleteTag():
+    tag_id = request.json.get('tagid')
+    if not _is_id(tag_id):
+        return _failed('缺少标签编号')
+    with sql.transaction() as cursor:
+        if not _lock_tag(cursor, tag_id):
+            return _failed('标签不存在')
+        cursor.execute(
+            "DELETE FROM Inspiration_Tag_inspirationText_relationship WHERE TagId = %s AND uid = %s",
+            (tag_id, g.uid),
+        )
+        cursor.execute(
+            "DELETE FROM Inspiration_Tag_inspirationScript_relationship WHERE TagId = %s AND uid = %s",
+            (tag_id, g.uid),
+        )
+        cursor.execute("DELETE FROM Inspiration_Tag WHERE TagId = %s AND uid = %s", (tag_id, g.uid))
     return {'status': 'success'}
