@@ -1,15 +1,8 @@
-from datetime import datetime
-
-import pytz
 from flask import Blueprint, request, jsonify
 
+from server.api.team.teamPermissions import TEAM_ADMINS
 from server.sessions import local_now, session_token
 from server.SQL import sql
-from server.config import timezone
-
-utc_now = datetime.now(pytz.utc)
-
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 teamInfo = Blueprint('teamInfo', __name__, template_folder='templates')
 
@@ -61,7 +54,7 @@ def team_info():
     for i in resultSet:
         if i[1] == uid:
             res['permission'] = i[0]
-            if res['permission'] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+            if res['permission'] in TEAM_ADMINS:
                 res['isAMemberOfTeam'] = True
             res['isInTeam'] = True
             break
@@ -100,7 +93,7 @@ def save_team_info():
     )
     res['isInTeamAndHasPermission'] = False
     for i in resultSet:
-        if i[1] == uid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+        if i[1] == uid and i[0] in TEAM_ADMINS:
             res['permission'] = i[0]
             res['isInTeamAndHasPermission'] = True
             break

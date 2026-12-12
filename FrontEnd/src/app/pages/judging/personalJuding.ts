@@ -98,7 +98,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         <div class="card flex gap-4 flex-col">
             <div class="font-semibold text-xl">教育背景</div>
             <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
+                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="教育背景"
                           style="width: 100%; height: 20em;" readonly></textarea>
             </div>
         </div>
@@ -106,12 +106,12 @@ function parseMarkdown(markdown: string): string | Promise<string> {
         <div class="card flex gap-4 flex-col">
             <div class="font-semibold text-xl">代表作</div>
             <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
+                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="代表作"
                           style="width: 100%; height: 20em;" readonly></textarea>
             </div>
         </div>
 
-        <div class="card flex gap-4 flex-col">
+        <div class="card flex gap-4 flex-col" *ngIf="ApplicationStatus === '等待审核'">
             <div class="font-semibold text-xl">相关操作</div>
             <div class="flex gap-4">
                 <p-button label="通过" icon="pi pi-check" (click)="approveApplication()"
@@ -121,6 +121,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             </div>
         </div>
 
+        <p *ngIf="ApplicationStatus === '不通过' && rejectedReason">驳回原因：{{ rejectedReason }}</p>
         <p-dialog header="驳回原因" [(visible)]="rejected"
                   [style]="{ width: '450px', height: '470px' }"
                   [modal]="true" [resizable]="true">
@@ -135,7 +136,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                 <div class="flex gap-3">
                     <p-button label="确定" icon="pi pi-check" text
                               severity="primary"
-                              outlined (click)="rejectApplication()" />
+                              outlined [disabled]="!rejectedReason?.trim()" (click)="rejectApplication()" />
                     <p-button label="取消" icon="pi pi-times" (click)="rejected = false" text
                               severity="secondary" />
                 </div>
@@ -183,7 +184,7 @@ export class PersonJudging implements OnInit {
     }
 
     loadApplication() {
-        fetch(ApiService.getApiUrl() + '/api/judgingUser/get?uid=' + this.uid, {
+        fetch(ApiService.getApiUrl() + '/api/judgingUser/get?uid=' + encodeURIComponent(this.uid), {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -204,6 +205,7 @@ export class PersonJudging implements OnInit {
                 this.RepresentativeWork = data1.representativeWork;
                 this.EducationBackground = data1.educationBackground;
                 this.ApplicationStatus = data1.ApplicationStatus;
+                this.rejectedReason = data1.rejectedReason || '';
             } else {
                 this.showErrorViaToast('获取信息失败', data.message);
             }
@@ -214,7 +216,6 @@ export class PersonJudging implements OnInit {
 
     ngOnInit(): void {
         this.uid = this.route.snapshot.queryParams['uid'];
-        console.log(this.uid);
         this.loadApplication();
     }
 

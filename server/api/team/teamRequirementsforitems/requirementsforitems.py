@@ -1,27 +1,16 @@
-from datetime import datetime
-
-import pytz
 from flask import Blueprint, request
 
 from server.sessions import verifyUserLogin
 from server.SQL import sql
-from server.config import timezone
-
-utc_now = datetime.now(pytz.utc)
-
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 requirementsforitems = Blueprint('requirementsforitems', __name__, template_folder='templates')
 
 
 @requirementsforitems.route('/api/team/requirementsforitems/list', methods=['GET'])
 def requirementsforitems_list():
-    res = {}
-    teamId = request.args.get('teamId')
+    teamId = request.args.get('teamId', type=int)
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
-    else:
-        teamId = int(teamId)
     cookies = request.headers.get('Cookies')
     isLogin, uid = verifyUserLogin(cookies)
     if not isLogin:
@@ -60,8 +49,7 @@ def requirementsforitems_list():
 
 @requirementsforitems.route('/api/team/requirementsforitems/getRequirementsforitems', methods=['GET'])
 def requirementsforitems_getRequirementsforitems():
-    res = {}
-    teamId = request.args.get('teamId')
+    teamId = request.args.get('teamId', type=int)
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     cookies = request.headers.get('Cookies')
@@ -76,7 +64,7 @@ def requirementsforitems_getRequirementsforitems():
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         return {'status': 'failed', 'message': '您没有权限'}
-    RequirementsForItemsId = request.args.get('id')
+    RequirementsForItemsId = request.args.get('id', type=int)
     if RequirementsForItemsId is None:
         return {'status': 'failed', 'message': '未指定需求'}
     resultSet = sql.executeQuery(
@@ -85,6 +73,8 @@ def requirementsforitems_getRequirementsforitems():
         "and RequirementsForItems.RequirementsForItemsId = %s",
         (teamId, RequirementsForItemsId)
     )
+    if not resultSet:
+        return {'status': 'failed', 'message': '需求不存在'}
     res1 = []
     # 1为未开始，2为进行中，3为已结束
     condition1 = {'1': '未开始', '2': '进行中', '3': '已结束'}
@@ -109,8 +99,7 @@ def requirementsforitems_getRequirementsforitems():
 
 @requirementsforitems.route('/api/team/requirementsforitems/add', methods=['POST'])
 def requirementsforitems_add():
-    res = {}
-    teamId = request.args.get('teamId')
+    teamId = request.args.get('teamId', type=int)
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     cookies = request.headers.get('Cookies')
@@ -125,14 +114,6 @@ def requirementsforitems_add():
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         return {'status': 'failed', 'message': '您没有权限'}
-    result = sql.executeQuery(
-        "select max(RequirementsForItemsId) from RequirementsForItems where teamId = %s",
-        (teamId,)
-    )
-    if result[0][0] is None:
-        newId = 1
-    else:
-        newId = result[0][0] + 1
     data = request.get_json()
     ItemName = data.get('ItemName')
     ItemNumber = data.get('ItemNumber')
@@ -147,7 +128,7 @@ def requirementsforitems_add():
         return {'status': 'failed', 'message': '未指定需求数量'}
     try:
         ItemNumber = int(ItemNumber)
-    except Exception as e:
+    except (TypeError, ValueError):
         return {'status': 'failed', 'message': '需求数量必须为数字'}
     if RequirementDescription is None:
         return {'status': 'failed', 'message': '未指定需求描述'}
@@ -157,19 +138,28 @@ def requirementsforitems_add():
         return {'status': 'failed', 'message': '未指定支付方式'}
     if contact is None:
         return {'status': 'failed', 'message': '未指定联系方式'}
-    sql.executeUpdate(
-        "insert into RequirementsForItems (RequirementsForItemsId, teamId, ItemName, ItemNumber, "
-        "RequirementDescription, price, MeansOfPayments, contact, Status) values (%s, %s, %s, %s, %s, %s, %s, %s, "
-        "%s)",
-        (newId, teamId, ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact, status)
-    )
+    # IDs are local to a team. Serialize allocation with other inserts for that team.
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT teamId FROM teams WHERE teamId = %s FOR UPDATE", (teamId,))
+        if not cursor.fetchone():
+            return {'status': 'failed', 'message': '剧组不存在'}
+        cursor.execute(
+            "SELECT COALESCE(MAX(RequirementsForItemsId), 0) + 1 FROM RequirementsForItems WHERE teamId = %s",
+            (teamId,)
+        )
+        newId = cursor.fetchone()[0]
+        cursor.execute(
+            "INSERT INTO RequirementsForItems (RequirementsForItemsId, teamId, ItemName, ItemNumber, "
+            "RequirementDescription, price, MeansOfPayments, contact, Status) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (newId, teamId, ItemName, ItemNumber, RequirementDescription, price, MeansOfPayments, contact, status)
+        )
     return {'status': 'success'}
 
 
 @requirementsforitems.route('/api/team/requirementsforitems/update', methods=['POST'])
 def requirementsforitems_update():
-    res = {}
-    teamId = request.args.get('teamId')
+    teamId = request.args.get('teamId', type=int)
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     cookies = request.headers.get('Cookies')
@@ -184,7 +174,7 @@ def requirementsforitems_update():
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         return {'status': 'failed', 'message': '您没有权限'}
-    RequirementsForItemsId = request.args.get('id')
+    RequirementsForItemsId = request.args.get('id', type=int)
     data = request.get_json()
     ItemName = data.get('ItemName')
     ItemNumber = data.get('ItemNumber')
@@ -201,7 +191,7 @@ def requirementsforitems_update():
         return {'status': 'failed', 'message': '未指定需求数量'}
     try:
         ItemNumber = int(ItemNumber)
-    except Exception as e:
+    except (TypeError, ValueError):
         return {'status': 'failed', 'message': '需求数量必须为数字'}
     if RequirementDescription is None:
         return {'status': 'failed', 'message': '未指定需求描述'}
@@ -233,8 +223,7 @@ def requirementsforitems_update():
 
 @requirementsforitems.route('/api/team/requirementsforitems/delete', methods=['POST'])
 def requirementsforitems_delete():
-    res = {}
-    teamId = request.args.get('teamId')
+    teamId = request.args.get('teamId', type=int)
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     cookies = request.headers.get('Cookies')
@@ -249,11 +238,13 @@ def requirementsforitems_delete():
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] not in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
         return {'status': 'failed', 'message': '您没有权限'}
-    RequirementsForItemsId = request.args.get('id')
+    RequirementsForItemsId = request.args.get('id', type=int)
     if RequirementsForItemsId is None:
         return {'status': 'failed', 'message': '未指定需求'}
-    sql.executeUpdate(
+    deleted = sql.executeUpdate(
         "delete from RequirementsForItems where RequirementsForItemsId = %s and teamId = %s",
         (RequirementsForItemsId, teamId)
     )
+    if not deleted:
+        return {'status': 'failed', 'message': '需求不存在'}
     return {'status': 'success'}

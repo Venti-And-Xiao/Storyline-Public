@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { LayoutService } from '../../layout/service/layout.service';
@@ -37,13 +37,13 @@ import { ToastModule } from 'primeng/toast';
                 <p-table
                     #dt1
                     [value]="messages"
-                    dataKey="id"
+                    dataKey="messageHash"
                     [rows]="10"
                     [loading]="false"
                     [rowHover]="true"
                     [showGridlines]="true"
                     [paginator]="true"
-                    [globalFilterFields]="['position']"
+                    [globalFilterFields]="['senderName', 'messageContent', 'messageType', 'status', 'sendDataTime']"
                     responsiveLayout="scroll"
                     class="w-full"
                 >
@@ -65,7 +65,7 @@ import { ToastModule } from 'primeng/toast';
                                 <p-inputicon>
                                     <i class="pi pi-search"></i>
                                 </p-inputicon>
-                                <input pInputText type="text" (input)="onGlobalFilter($event)"
+                                <input pInputText type="text" #search (input)="dt1.filterGlobal(search.value, 'contains')"
                                        placeholder="请输入关键字" />
                             </p-iconfield>
                         </div>
@@ -139,7 +139,7 @@ import { ToastModule } from 'primeng/toast';
         </div>
         <!-- 使下面的图像在整个页面中居中 -->
         <div class=" flex items-center justify-center w-full
-                " *ngIf="!isLogin" id="not-login">
+                " *ngIf="!isLogin" style="min-height: 10rem">
             <div class="card flex flex-col items-center justify-center h-full" style="width: 97%">
                 <!-- 如果是日间模式 -->
                 <img
@@ -159,9 +159,7 @@ import { ToastModule } from 'primeng/toast';
 })
 export class MessageIndex implements AfterViewInit, OnInit {
     isLogin: boolean = false;
-    messages: MessageClass[];
-    MessageType: any = 'system';
-    MessageTypeOtions: any[] = ['system', 'invitation'];
+    messages: MessageClass[] = [];
     displayMessage: boolean = false;
     messageContent: string;
     messageType: string;
@@ -171,69 +169,24 @@ export class MessageIndex implements AfterViewInit, OnInit {
     }
 
     ngOnInit() {
-        this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
+        this.titleService.setTitle('消息列表 - Storyline');
     }
 
     ngAfterViewInit(): void {
         this.layoutService.layoutConfig().menuMode = 'overlay';
-        let cookies = document.cookie.split(';');
-        let cookieMap = new Map<string, string>();
-        cookies.forEach(cookie => {
-            let [key, value] = cookie.split('=');
-            if (key && value) {
-                cookieMap.set(key.trim(), value.trim());
-            }
-        });
-        if (cookieMap.has('token')) {
-            fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                console.log(data);
-                if (data.status === 'success') {
-                    this.isLogin = true;
-                    console.log('Login success');
-                } else {
-                    console.log('Login failed');
-                    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                    window.location.href = '/login';
-                }
-            }).catch(error => {
-                console.error('Error:', error);
-            });
-        }
-        document.getElementById('not-login')!.style.height = '10rem';
-        document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
-        fetch(ApiService.getApiUrl() + '/api/message/list', {
+        if (!document.cookie.split(';').some(cookie => cookie.trim().startsWith('token='))) return;
+        fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
             method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
+            headers: { 'Cookies': document.cookie }
         }).then(response => response.json()).then(data => {
-            console.log(data);
             if (data.status === 'success') {
-                this.messages = data.messageList;
+                this.isLogin = true;
+                this.loadMessages();
             } else {
-                this.messages = [];
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/login';
             }
-        }).catch(error => {
-            console.error('Error:', error);
-        });
-    }
-
-    @HostListener('window:resize', ['$event'])
-    onResize(event: any) {
-        document.getElementById('not-login')!.style.height = '10rem';
-        document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
-    }
-
-    onGlobalFilter($event: Event) {
-        const value = ($event.target as HTMLInputElement).value;
-        console.log(value);
+        }).catch(() => this.showErrorViaToast('登录验证失败', '请检查网络连接'));
     }
 
     openMessage(message: any) {
@@ -251,11 +204,12 @@ export class MessageIndex implements AfterViewInit, OnInit {
                 messageHash: message.messageHash
             })
         }).then(response => response.json()).then(data => {
-            console.log(data);
-            this.loadMessages();
-        }).catch(error => {
-            console.error('Error:', error);
-        });
+            if (data.status === 'success') {
+                this.loadMessages();
+            } else {
+                this.showErrorViaToast('标记已读失败', data.message);
+            }
+        }).catch(() => this.showErrorViaToast('请求失败', '请检查网络连接'));
     }
 
     loadMessages(isRefresh: boolean = false) {
@@ -266,18 +220,15 @@ export class MessageIndex implements AfterViewInit, OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            console.log(data);
             if (data.status === 'success') {
                 this.messages = data.messageList;
                 if (isRefresh) {
                     this.showSuccessViaToast('刷新成功', '消息列表已刷新');
                 }
             } else {
-                this.messages = [];
+                this.showErrorViaToast('加载消息失败', data.message);
             }
-        }).catch(error => {
-            console.error('Error:', error);
-        });
+        }).catch(() => this.showErrorViaToast('请求失败', '请检查网络连接'));
     }
 
     clearAll() {
@@ -288,16 +239,13 @@ export class MessageIndex implements AfterViewInit, OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            console.log(data);
             if (data.status === 'success') {
                 this.showSuccessViaToast('清空成功', data.message);
                 this.loadMessages();
             } else {
                 this.showErrorViaToast('清空失败', data.message);
             }
-        }).catch(error => {
-            console.error('Error:', error);
-        });
+        }).catch(() => this.showErrorViaToast('请求失败', '请检查网络连接'));
     }
 
     readAllMessages() {
@@ -308,16 +256,13 @@ export class MessageIndex implements AfterViewInit, OnInit {
                 'Cookies': document.cookie
             }
         }).then(response => response.json()).then(data => {
-            console.log(data);
             if (data.status === 'success') {
                 this.showSuccessViaToast('全部已读', data.message);
                 this.loadMessages();
             } else {
                 this.showErrorViaToast('全部已读失败', data.message);
             }
-        }).catch(error => {
-            console.error('Error:', error);
-        });
+        }).catch(() => this.showErrorViaToast('请求失败', '请检查网络连接'));
     }
 
     private showSuccessViaToast(title: string, message) {

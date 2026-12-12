@@ -1,29 +1,16 @@
-from datetime import datetime
-
-import pytz
 from flask import Blueprint, request
 from server.sessions import local_now, session_token
-from server.config import timezone
 
 from server.SQL import sql
-
-# Get the current time in UTC
-utc_now = datetime.now(pytz.utc)
-
-# Convert the current time to the East 8th time zone (UTC+8)
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 talentsdemand = Blueprint('talentsdemand', __name__, template_folder='templates')
 
 
 @talentsdemand.route('/api/team/talentsdemand_Team', methods=['GET'])
 def talentsdemand_team():
-    res = {}
-    teamId = request.args.get('teamId')
+    teamId = request.args.get('teamId', type=int)
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
-    else:
-        teamId = int(teamId)
     resultSet = sql.executeQuery(
         "select "
         "PersonnelDemandInformationId,position,SurplusNumber,RequirementDescription,salary,MeansOfPayments,`condition`,contact "
@@ -51,9 +38,8 @@ def talentsdemand_team():
 
 @talentsdemand.route('/api/team/talentsdemand_Team/getTalentsdemand', methods=['GET'])
 def talentsdemand_team_getTalentsdemand():
-    res = {}
-    teamId = request.args.get('teamId')
-    TalentDemandId = request.args.get('id')
+    teamId = request.args.get('teamId', type=int)
+    TalentDemandId = request.args.get('id', type=int)
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
     if TalentDemandId is None:
@@ -90,7 +76,7 @@ def talentsdemand_team_getTalentsdemand():
 def talentsdemand_team_add():
     data = request.get_json()
     Cookies = request.headers.get('Cookies')
-    teamId = request.args.get('teamId')
+    teamId = request.args.get('teamId', type=int)
     position = data.get('position')
     SurplusNumber = data.get('SurplusNumber')
     RequirementDescription = data.get('RequirementDescription')
@@ -113,8 +99,6 @@ def talentsdemand_team_add():
         return {'status': 'failed', 'message': 'Token无效'}
     if teamId is None:
         return {'status': 'failed', 'message': '未指定团队'}
-    else:
-        teamId = int(teamId)
     if position is None or SurplusNumber is None or RequirementDescription is None or salary is None or MeansOfPayments is None or contact is None or condition is None:
         return {'status': 'failed', 'message': '信息不完整'}
     resultSet = sql.executeQuery(
@@ -146,10 +130,9 @@ def talentsdemand_team_add():
 
 @talentsdemand.route('/api/team/talentsdemand_Team/delete', methods=['POST'])
 def talentsdemand_team_delete():
-    res = {}
     Cookies = request.headers.get('Cookies')
-    teamId = request.args.get('teamId')
-    TalentDemandId = request.args.get('id')
+    teamId = request.args.get('teamId', type=int)
+    TalentDemandId = request.args.get('id', type=int)
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
     token = session_token(Cookies)
@@ -174,10 +157,12 @@ def talentsdemand_team_delete():
     if len(resultSet) == 0:
         return {'status': 'failed', 'message': '您不在该团队中'}
     if resultSet[0][0] in ['导演', '出品人', '制片人', '制片主任', '电影制片人', '人事管理员', '剧组管理员']:
-        sql.executeUpdate(
+        deleted = sql.executeUpdate(
             "delete from PersonnelDemandInformation where PersonnelDemandInformationId = %s and teamId = %s",
             (TalentDemandId, teamId)
         )
+        if not deleted:
+            return {'status': 'failed', 'message': '需求不存在'}
         return {'status': 'success'}
     else:
         return {'status': 'failed', 'message': '您没有权限'}
@@ -187,8 +172,8 @@ def talentsdemand_team_delete():
 def talentsdemand_team_update():
     data = request.get_json()
     Cookies = request.headers.get('Cookies')
-    teamId = request.args.get('teamId')
-    TalentDemandId = request.args.get('id')
+    teamId = request.args.get('teamId', type=int)
+    TalentDemandId = request.args.get('id', type=int)
     position = data.get('position')
     SurplusNumber = data.get('SurplusNumber')
     RequirementDescription = data.get('RequirementDescription')
@@ -196,9 +181,6 @@ def talentsdemand_team_update():
     MeansOfPayments = data.get('MeansOfPayments')
     condition = data.get('condition')
     contact = data.get('contact')
-    print(position, SurplusNumber, RequirementDescription, salary, MeansOfPayments, condition, contact)
-    print(type(position), type(str(SurplusNumber)), type(RequirementDescription), type(salary), type(MeansOfPayments),
-          type(condition), type(contact))
     if Cookies is None or len(Cookies) == 0:
         return {'status': 'failed', 'message': '未登录'}
     token = session_token(Cookies)

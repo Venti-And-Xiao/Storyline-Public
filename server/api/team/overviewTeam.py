@@ -1,15 +1,8 @@
-from datetime import datetime
-
-import pytz
 from flask import Blueprint, request, jsonify
 
+from server.api.team.teamPermissions import TEAM_ADMINS
 from server.sessions import local_now, session_token
 from server.SQL import sql
-from server.config import timezone
-
-utc_now = datetime.now(pytz.utc)
-
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 overviewTeam = Blueprint('overviewTeam', __name__, template_folder='templates')
 
@@ -66,7 +59,7 @@ def overview_team():
     for i in resultSet:
         if i[1] == uid:
             res['permission'] = i[0]
-            if res['permission'] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
+            if res['permission'] in TEAM_ADMINS:
                 res['isAdminInTeam'] = True
             else:
                 res['isAdminInTeam'] = False

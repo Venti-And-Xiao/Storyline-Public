@@ -16,12 +16,10 @@ import { Base64 } from '../../../base64';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { Dialog } from 'primeng/dialog';
-import { timeout } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { Select } from 'primeng/select';
 import { CheckboxChangeEvent, CheckboxModule } from 'primeng/checkbox';
 import { QuillEditorComponent } from 'ngx-quill';
-import Quill from 'quill';
 import { ApiService } from '../../layout/service/api.service';
 import { RequirementsForItems } from '../service/ItemsRequirement.service';
 import { invitation } from '../service/invitation.service';
@@ -320,7 +318,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                     </div>
                 </div>
                 <div style="padding-top: 2rem;"></div>
-                <p-tabs [(value)]="selectedTab" (click)="onTabChange($event)">
+                <p-tabs [value]="selectedTab" (valueChange)="onTabChange($event)">
                     <p-tablist [class]="['flex', 'gap-2', 'items-center']">
                         <p-tab [value]="1"
                                *ngIf="['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人', '剧务'].includes(data.permission)">
@@ -626,13 +624,13 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         <p-table
                             #dt1
                             [value]="invitations"
-                            dataKey="id"
+                            dataKey="InvitationHashId"
                             [rows]="10"
                             [loading]="loading"
                             [rowHover]="true"
                             [showGridlines]="true"
                             [paginator]="true"
-                            [globalFilterFields]="['position']"
+                            [globalFilterFields]="['receiverName', 'permissionName', 'status']"
                             responsiveLayout="scroll"
                         >
                             <ng-template #caption>
@@ -643,7 +641,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                             <i class="pi pi-search"></i>
                                         </p-inputicon>
                                         <input pInputText type="text"
-                                               (input)="onGlobalFilterInvitations($event)"
+                                               #inviteSearch (input)="dt1.filterGlobal(inviteSearch.value, 'contains')"
                                                placeholder="请输入关键字" />
                                     </p-iconfield>
                                 </div>
@@ -822,7 +820,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                                [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
                         <p-tag value="未通过" severity="danger" *ngIf="status === '不通过'"
                                [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
-                        <div></div>
+                        <p *ngIf="status === '不通过' && rejectedReason">未通过原因：{{ rejectedReason }}</p>
                         <span class="font-semibold text-xl">基础信息（请到团队信息中修改）</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
                         <!-- 分为两栏，用于显示团队的基本信息，团队名称、团队描述、联系邮箱、联系电话、联系微信、位置、团队标志 -->
@@ -849,27 +847,30 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                         <div></div>
                         <span class="font-semibold text-xl">代表作</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
-                        <quill-editor (onEditorCreated)="onRepresentativesEditorCreated($event)"
+                        <quill-editor [(ngModel)]="RepresentativeWorksOfTeam" [sanitize]="true"
+                                      [readOnly]="status === '通过' || applicationBusy"
                                       placeholder=""
                                       [modules]="quillConfig">
                         </quill-editor>
                         <div></div>
                         <span class="font-semibold text-xl">团队历史</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
-                        <quill-editor (onEditorCreated)="onThisTeamHistoryEditorCreated($event)"
+                        <quill-editor [(ngModel)]="theHistoryOfTheTeam" [sanitize]="true"
+                                      [readOnly]="status === '通过' || applicationBusy"
                                       placeholder=""
                                       [modules]="quillConfig">
                         </quill-editor>
                         <div></div>
                         <span class="font-semibold text-xl">团队的媒体</span>
                         <div class="w-full border-b border-surface h-1/6"></div>
-                        <quill-editor (onEditorCreated)="onThisTeamMediaEditorCreated($event)"
+                        <quill-editor [(ngModel)]="SocialMediaOfTheTeam" [sanitize]="true"
+                                      [readOnly]="status === '通过' || applicationBusy"
                                       placeholder=""
                                       [modules]="quillConfig">
                         </quill-editor>
-                        <div class="flex gap-4" *ngIf="status === '未提交' || !status || status === '' || status === '不通过' || status === '等待审核'">
-                            <p-button label="提交" icon="pi pi-check" (click)="submitTeamApplication()" outlined severity="success"></p-button>
-                            <p-button label="保存" icon="pi pi-save" (click)="saveTeamApplication()" outlined severity="secondary"></p-button>
+                        <div class="flex gap-4" *ngIf="!applicationBusy && status && status !== '通过'">
+                            <p-button label="提交" icon="pi pi-check" (click)="writeTeamApplication(true)" outlined severity="success"></p-button>
+                            <p-button *ngIf="status !== '等待审核'" label="保存草稿" icon="pi pi-save" (click)="writeTeamApplication(false)" outlined severity="secondary"></p-button>
                             <p-button label="清空" icon="pi pi-times" outlined severity="danger" (click)="clearTeamApplication()"></p-button>
                         </div>
                     </div>
@@ -884,8 +885,10 @@ export class teamManagement implements OnInit {
     @ViewChild('filter') filter!: ElementRef;
 
     teamId: string = '';
-    teamIntro: string = '请写上团队介绍';
-    status: any;
+    teamIntro = '';
+    status = '';
+    rejectedReason = '';
+    applicationBusy = false;
     ViewTeamIntroduce: any;
 
     selectedTab = 1;
@@ -941,7 +944,6 @@ export class teamManagement implements OnInit {
         'isAMemberOfTeam': false
     };
     showUpdateTalentsdemand1Window: boolean;
-    onRepresentativesEditor: any;
     switchValue: any;
     quillConfig = {
         toolbar: [
@@ -992,13 +994,10 @@ export class teamManagement implements OnInit {
     }, { label: '元/月', value: 2 }];
     displayDeleteRequirementForItemsDialog: boolean = false;
     selectedRequirementForItems: any;
-    invitations: invitation[];
-    originalInvitations: invitation[];
-    onThisTeamHistoryEditor: any;
-    onThisTeamMediaEditor: any;
-    RepresentativeWorksOfTeam: any;
-    theHistoryOfTheTeam: any;
-    SocialMediaOfTheTeam: any;
+    invitations: invitation[] = [];
+    RepresentativeWorksOfTeam = '';
+    theHistoryOfTheTeam = '';
+    SocialMediaOfTheTeam = '';
 
     clear(table: Table) {
         table.clear();
@@ -1027,7 +1026,9 @@ export class teamManagement implements OnInit {
         this.service.add({ severity: 'success', summary: summary, detail: detail });
     }
 
-    onTabChange($event: MouseEvent) {
+    onTabChange(value: string | number | undefined) {
+        if (value === undefined) return;
+        this.selectedTab = Number(value);
         if (this.selectedTab === 7) {
             window.location.href = '/details/teamDetails?teamid=' + this.teamId;
         } else if (this.selectedTab === 1) {
@@ -1050,7 +1051,7 @@ export class teamManagement implements OnInit {
             this.loadInvitations();
         } else if (this.selectedTab === 2) {
             this.loadRequirementsForItems();
-        } else if( this.selectedTab === 6) {
+        } else if (this.selectedTab === 6) {
             this.loadTeamApplication();
         }
     }
@@ -1068,7 +1069,6 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.invitations = data.invitations;
-                this.originalInvitations = data.invitations;
             } else {
                 this.showErrorViaToast('获取邀请信息失败', data.message);
             }
@@ -1092,13 +1092,14 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.data = data.teamInfo;
+                this.teamIntro = Base64.decodeBase64(this.data.teamIntroduce || '');
+                this.transformIntroduce();
                 if (!this.data['isAMemberOfTeam']) {
-                    this.selectedTab = 4;
+                    this.selectedTab = 5;
                 } else {
                     this.selectedTab = 1;
                     this.loadTalentsdemand1();
                     this.loadRequirementsForItems();
-                    // this.loadInvitations();
                 }
                 this.titleService.setTitle('剧组管理 - ' + this.data['teamName']);
             } else {
@@ -1118,7 +1119,6 @@ export class teamManagement implements OnInit {
                 this.showErrorViaToast('获取成员信息失败', data.message);
             }
         });
-        this.transformIntroduce();
     }
 
     loadTalentsdemand1() {
@@ -1156,7 +1156,7 @@ export class teamManagement implements OnInit {
     }
 
     saveIntroduce() {
-        let base64Introduce = Base64.encodeBase64(this.teamIntro);
+        const base64Introduce = Base64.encodeBase64(this.teamIntro);
         fetch(ApiService.getApiUrl() + '/api/team/saveTeamInfo?teamId=' + this.teamId, {
             method: 'POST',
             headers: {
@@ -1179,8 +1179,8 @@ export class teamManagement implements OnInit {
             } else {
                 this.showErrorViaToast('保存失败', data.message);
             }
-        }).catch(error => {
-            console.error('Error:', error);
+        }).catch(() => {
+            this.showErrorViaToast('保存失败', '请检查网络连接');
         });
     }
 
@@ -1197,7 +1197,6 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('解散成功', '您的剧组已经解散');
-                timeout(1000);
                 window.location.href = '/teams/list';
             } else {
                 this.showErrorViaToast('解散失败', data.message);
@@ -1220,7 +1219,6 @@ export class teamManagement implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('退出成功', '您已经退出了剧组');
-                timeout(1000);
                 window.location.href = '/teams/list';
             } else {
                 this.showErrorViaToast('退出失败', data.message);
@@ -1294,58 +1292,39 @@ export class teamManagement implements OnInit {
         this.selectToUpdatetalentsdemandId = id;
     }
 
-    submitTeamApplication() {
-        fetch(ApiService.getApiUrl() + '/api/team/application/update?teamId=' + this.teamId, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                RepresentativeWorksOfTeam: this.onRepresentativesEditor.root.innerHTML,
-                SocialMediaOfTheTeam: this.onThisTeamMediaEditor.root.innerHTML,
-                theHistoryOfTheTeam: this.onThisTeamHistoryEditor.root.innerHTML
-            })
-        }).then(response => response.json()).then(data => {
+    async writeTeamApplication(submit: boolean) {
+        if (this.applicationBusy) return;
+        this.applicationBusy = true;
+        const action = submit ? 'update' : 'save';
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/team/application/' + action + '?teamId=' + this.teamId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Cookies': document.cookie },
+                body: JSON.stringify({
+                    RepresentativeWorksOfTeam: this.RepresentativeWorksOfTeam ?? '',
+                    SocialMediaOfTheTeam: this.SocialMediaOfTheTeam ?? '',
+                    theHistoryOfTheTeam: this.theHistoryOfTheTeam ?? ''
+                })
+            });
+            const data = await response.json();
             if (data.status === 'success') {
-                this.showSuccessViaToast('提交成功', '您的申请表已经提交');
-                this.loadTeamApplication();
+                this.status = data.ApplicationStatus;
+                this.rejectedReason = '';
+                this.showSuccessViaToast(submit ? '提交成功' : '保存成功', data.message);
             } else {
-                this.showErrorViaToast('提交失败', data.message);
+                this.showErrorViaToast(submit ? '提交失败' : '保存失败', data.message);
             }
-        }).catch(error => {
-            this.showErrorViaToast('提交失败', '请检查网络连接');
-        });
-    }
-
-    saveTeamApplication() {
-        fetch(ApiService.getApiUrl() + '/api/team/application/save?teamId=' + this.teamId, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                RepresentativeWorksOfTeam: this.onRepresentativesEditor.root.innerHTML,
-                SocialMediaOfTheTeam: this.onThisTeamMediaEditor.root.innerHTML,
-                theHistoryOfTheTeam: this.onThisTeamHistoryEditor.root.innerHTML
-            })
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                this.showSuccessViaToast('保存成功', '您的申请表已经保存');
-            } else {
-                this.showErrorViaToast('保存失败', data.message);
-            }
-        }).catch(error => {
-            this.showErrorViaToast('保存失败', '请检查网络连接');
-        });
+        } catch {
+            this.showErrorViaToast('请求失败', '请检查网络连接');
+        } finally {
+            this.applicationBusy = false;
+        }
     }
 
     clearTeamApplication() {
-        this.onRepresentativesEditor.root.innerHTML = '';
-        this.onThisTeamHistoryEditor.root.innerHTML = '';
-        this.onThisTeamMediaEditor.root.innerHTML = '';
-        this.showSuccessViaToast('清空成功', '您的申请表已经清空');
+        this.RepresentativeWorksOfTeam = '';
+        this.theHistoryOfTheTeam = '';
+        this.SocialMediaOfTheTeam = '';
     }
 
     updateTalentsdemand() {
@@ -1430,61 +1409,30 @@ export class teamManagement implements OnInit {
         });
     }
 
-    loadTeamApplication() {
-        fetch(ApiService.getApiUrl() + '/api/team/application/get?teamId=' + this.teamId, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
+    async loadTeamApplication() {
+        if (this.applicationBusy) return;
+        this.applicationBusy = true;
+        this.status = '';
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/team/application/get?teamId=' + this.teamId, {
+                headers: { 'Cookies': document.cookie }
+            });
+            const data = await response.json();
             if (data.status === 'success') {
-                this.status = data.data.ApplicationStatus;
-                this.theHistoryOfTheTeam = data.data.theHistoryOfTheTeam;
-                this.RepresentativeWorksOfTeam = data.data.RepresentativeWorksOfTeam;
-                this.SocialMediaOfTheTeam = data.data.SocialMediaOfTheTeam;
-                this.onRepresentativesEditor.root.innerHTML = data.data.RepresentativeWorksOfTeam;
-                this.onThisTeamHistoryEditor.root.innerHTML = data.data.theHistoryOfTheTeam;
-                this.onThisTeamMediaEditor.root.innerHTML = data.data.SocialMediaOfTheTeam;
+                const application = data.data;
+                this.status = application.ApplicationStatus;
+                this.rejectedReason = application.rejectedReason;
+                this.theHistoryOfTheTeam = application.theHistoryOfTheTeam;
+                this.RepresentativeWorksOfTeam = application.RepresentativeWorksOfTeam;
+                this.SocialMediaOfTheTeam = application.SocialMediaOfTheTeam;
             } else {
                 this.showErrorViaToast('获取申请状态失败', data.message);
             }
-        }).catch(error => {
+        } catch {
             this.showErrorViaToast('获取申请状态失败', '请检查网络连接');
-        });
-    }
-
-    onRepresentativesEditorCreated(editor: Quill) {
-        this.onRepresentativesEditor = editor;
-        const style = document.createElement('style');
-        style.innerHTML = `
-            .ql-editor {
-                font-size: 15px; /* 设置默认字体大小 */
-            }
-        `;
-        document.head.appendChild(style);
-    }
-
-    onThisTeamHistoryEditorCreated(editor: Quill) {
-        this.onThisTeamHistoryEditor = editor;
-        const style = document.createElement('style');
-        style.innerHTML = `
-            .ql-editor {
-                font-size: 15px; /* 设置默认字体大小 */
-            }
-        `;
-        document.head.appendChild(style);
-    }
-
-    onThisTeamMediaEditorCreated(editor: Quill) {
-        this.onThisTeamMediaEditor = editor;
-        const style = document.createElement('style');
-        style.innerHTML = `
-            .ql-editor {
-                font-size: 15px; /* 设置默认字体大小 */
-            }
-        `;
-        document.head.appendChild(style);
+        } finally {
+            this.applicationBusy = false;
+        }
     }
 
     initDeleteRequirementForItemsWindow(id) {
@@ -1626,15 +1574,10 @@ export class teamManagement implements OnInit {
                 this.loadInvitations();
             } else {
                 this.showErrorViaToast('取消失败', data.message);
+                this.loadInvitations();
             }
         }).catch(error => {
             this.showErrorViaToast('取消失败', '请检查网络连接');
-        });
-    }
-
-    onGlobalFilterInvitations($event: Event) {
-        this.invitations = this.originalInvitations.filter((invitation) => {
-            return invitation.receiverName.toLowerCase().includes(($event.target as HTMLInputElement).value.toLowerCase());
         });
     }
 }

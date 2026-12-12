@@ -1,168 +1,184 @@
-import hashlib
-from datetime import datetime, timedelta
+from datetime import timedelta
+from secrets import token_hex
 
-import pytz
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request
 
-from server import SQL
-from server.sessions import verifyUserLogin
-from server.config import db_config, db
-from server.config import timezone
-
-utc_now = datetime.now(pytz.utc)
-
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
+from server.api.team.teamPermissions import is_team_admin
+from server.sessions import local_now, verifyUserLogin
+from server.SQL import sql
 
 teamInvitation = Blueprint('teamInvitation', __name__, template_folder='templates')
 
-sql = SQL.DatabasePool(db, **db_config)
-
-
-def calculate_md5(input_string):
-    # Create a md5 hash object
-    md5_hash = hashlib.md5()
-
-    # Update the hash object with the bytes of the input string
-    md5_hash.update(input_string.encode('utf-8'))
-
-    # Get the hexadecimal representation of the digest
-    return md5_hash.hexdigest()
-
-
-# using Invitations database
-"""
-CREATE TABLE `Invitations` (
-  `InvitationHashId` mediumtext NOT NULL COMMENT '邀请的hash值',
-  `teamId` bigint unsigned NOT NULL COMMENT '剧组Id',
-  `receiverId` bigint unsigned NOT NULL COMMENT '接受者的id',
-  `status` text COMMENT '状态',
-  `expireTime` datetime NOT NULL COMMENT '过期时间',
-  `sendTime` datetime DEFAULT NULL,
-  CONSTRAINT `检查_name_status_Invitations` CHECK ((`status` in (_utf8mb4'padding',_utf8mb4'reject',_utf8mb4'accept')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='邀请函'
-"""
+INVALID_INVITATION = '邀请不存在、已处理或已过期'
 
 
 @teamInvitation.route('/api/team/invitation/add', methods=['POST'])
 def add_invitation():
-    cookies = request.headers.get('Cookies')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    data = request.get_json()
-    teamId = data.get('teamId')
-    receiverName = data.get('receiverId')
-    permissionName = data.get('permissionName')
-    resultSet = sql.executeQuery("select uid from users where username = %s", (receiverName,))
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '接受者不存在'})
-    receiverId = resultSet[0][0]
-    currentTime = utc_now.astimezone(pytz.timezone(timezone))
-    expireTime = currentTime + timedelta(days=7)
-    InvitationHashId = calculate_md5(f'{teamId}{receiverId}{currentTime}{expireTime}')
-    sql.executeUpdate(
-        "insert into Invitations (InvitationHashId, teamId, receiverId, status, expireTime, sendTime, "
-        "permissionName) values (%s, %s, %s, 'pending', %s, %s, %s)",
-        (InvitationHashId, teamId, receiverId, expireTime, currentTime, permissionName)
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '未登录'}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return {'status': 'failed', 'message': '参数错误'}
+    team_id = data.get('teamId')
+    username = data.get('receiverId')
+    role = data.get('permissionName')
+    if not str(team_id).isdecimal() or not isinstance(username, str) or not isinstance(role, str):
+        return {'status': 'failed', 'message': '请填写团队、用户名和职位'}
+
+    with sql.transaction() as cursor:
+        # Serialize invitations for the same team, including concurrent sends by different admins.
+        cursor.execute("SELECT teamId FROM teams WHERE teamId = %s FOR UPDATE", (team_id,))
+        team = cursor.fetchone()
+        if not team:
+            return {'status': 'failed', 'message': '团队不存在'}
+        team_id = team[0]
+        if not is_team_admin(cursor, team_id, uid):
+            return {'status': 'failed', 'message': '您没有权限'}
+        cursor.execute("SELECT uid FROM users WHERE username = %s", (username.strip(),))
+        receiver = cursor.fetchone()
+        if not receiver:
+            return {'status': 'failed', 'message': '接收者不存在'}
+        receiver_id = receiver[0]
+        cursor.execute("SELECT 1 FROM ThePermissionsInTheTeam WHERE PermissionName = %s", (role,))
+        if not cursor.fetchone():
+            return {'status': 'failed', 'message': '职位不存在'}
+        cursor.execute("SELECT 1 FROM ThePermissionsOfTheUserInTheTeam WHERE teamId = %s AND uid = %s",
+                       (team_id, receiver_id))
+        if cursor.fetchone():
+            return {'status': 'failed', 'message': '用户已在团队中'}
+
+        now = local_now()
+        cursor.execute("SELECT 1 FROM Invitations WHERE teamId = %s AND receiverId = %s "
+                       "AND status = 'pending' AND expireTime > %s", (team_id, receiver_id, now))
+        if cursor.fetchone():
+            return {'status': 'failed', 'message': '已有待处理的邀请，请先取消原邀请'}
+        invitation_id = token_hex(16)
+        cursor.execute(
+            "INSERT INTO Invitations (InvitationHashId, teamId, receiverId, status, expireTime, sendTime, "
+            "permissionName) VALUES (%s, %s, %s, 'pending', %s, %s, %s)",
+            (invitation_id, team_id, receiver_id, now + timedelta(days=7), now, role),
+        )
+        # A shared id links the message and invitation without adding columns to existing installations.
+        content = (f'<p>邀请您加入剧组。<a href="/teams/acceptInvitation?teamId={team_id}'
+                   f'&amp;InvitationHashId={invitation_id}">查看邀请</a></p>')
+        cursor.execute(
+            "INSERT INTO MessageForUser (messageHash, senderId, receiverId, senderType, messageContent, "
+            "messageType, status, sendDataTime) VALUES (%s, %s, %s, 'team', %s, 'invitation', 'unread', %s)",
+            (invitation_id, team_id, receiver_id, content, now),
+        )
+    return {'status': 'success', 'InvitationHashId': invitation_id}
+
+
+@teamInvitation.route('/api/team/invitation/detail', methods=['GET'])
+def invitation_detail():
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '请先登录后再查看邀请'}
+    rows = sql.executeQuery(
+        "SELECT t.teamName, i.permissionName, i.expireTime FROM Invitations i JOIN teams t ON t.teamId = i.teamId "
+        "WHERE i.InvitationHashId = %s AND i.receiverId = %s AND i.status = 'pending' AND i.expireTime > %s",
+        (request.args.get('InvitationHashId'), uid, local_now()),
     )
-    return jsonify({'status': 'success', 'InvitationHashId': InvitationHashId})
+    if not rows:
+        return {'status': 'failed', 'message': INVALID_INVITATION}
+    name, role, expires = rows[0]
+    return {'status': 'success', 'teamName': name, 'permissionName': role,
+            'expireTime': expires.strftime('%Y-%m-%d %H:%M:%S')}
 
 
 @teamInvitation.route('/api/team/invitation/acception', methods=['POST'])
 def accept_invitation():
-    cookies = request.headers.get('Cookies')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    InvitationHashId = request.args.get('InvitationHashId')
-    currentTime = utc_now.astimezone(pytz.timezone(timezone))
-    sql.executeUpdate(
-        "update Invitations set status = 'accept' where InvitationHashId = %s and receiverId = %s and status = "
-        "'pending' and expireTime > %s",
-        (InvitationHashId, uid, currentTime)
-    )
-    resultSet = sql.executeQuery(
-        "select teamId, permissionName from Invitations where InvitationHashId = %s",
-        (InvitationHashId,)
-    )
-    teamId = resultSet[0][0]
-    permissionName = resultSet[0][1]
-    sql.executeUpdate(
-        "insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values (%s, %s, %s)",
-        (teamId, uid, permissionName)
-    )
-    return jsonify({'status': 'success'})
+    return _reply('accept')
 
 
 @teamInvitation.route('/api/team/invitation/rejection', methods=['POST'])
 def reject_invitation():
-    cookies = request.headers.get('Cookies')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    InvitationHashId = request.args.get('InvitationHashId')
-    currentTime = utc_now.astimezone(pytz.timezone(timezone))
-    sql.executeUpdate(
-        "update Invitations set status = 'reject' where InvitationHashId = %s and receiverId = %s and status = "
-        "'pending' and expireTime > %s",
-        (InvitationHashId, uid, currentTime)
-    )
-    return jsonify({'status': 'success'})
+    return _reply('reject')
+
+
+def _reply(status):
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '未登录'}
+    invitation_id = request.args.get('InvitationHashId')
+    if not invitation_id:
+        return {'status': 'failed', 'message': INVALID_INVITATION}
+    with sql.transaction() as cursor:
+        cursor.execute(
+            "SELECT i.teamId, i.permissionName FROM Invitations i JOIN teams t ON t.teamId = i.teamId "
+            "WHERE i.InvitationHashId = %s AND i.receiverId = %s AND i.status = 'pending' "
+            "AND i.expireTime > %s FOR UPDATE",
+            (invitation_id, uid, local_now()),
+        )
+        invitation = cursor.fetchone()
+        if not invitation:
+            return {'status': 'failed', 'message': INVALID_INVITATION}
+        team_id, role = invitation
+        if status == 'accept':
+            cursor.execute("SELECT 1 FROM ThePermissionsInTheTeam WHERE PermissionName = %s", (role,))
+            if not cursor.fetchone():
+                return {'status': 'failed', 'message': '该职位已失效，请联系剧组重新邀请'}
+            cursor.execute("SELECT 1 FROM ThePermissionsOfTheUserInTheTeam WHERE teamId = %s AND uid = %s FOR UPDATE",
+                           (team_id, uid))
+            if cursor.fetchone():
+                return {'status': 'failed', 'message': '您已在团队中'}
+            cursor.execute(
+                "INSERT INTO ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) VALUES (%s, %s, %s)",
+                (team_id, uid, role),
+            )
+        cursor.execute("UPDATE Invitations SET status = %s WHERE InvitationHashId = %s AND receiverId = %s "
+                       "AND teamId = %s AND status = 'pending'", (status, invitation_id, uid, team_id))
+        cursor.execute("UPDATE MessageForUser SET status = 'read' WHERE messageHash = %s AND receiverId = %s",
+                       (invitation_id, uid))
+    return {'status': 'success'}
 
 
 @teamInvitation.route('/api/team/invitation/list', methods=['GET'])
 def list_invitations():
-    cookies = request.headers.get('Cookies')
-    teamId = request.args.get('teamId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    currentTime = utc_now.astimezone(pytz.timezone(timezone))
-    resultSet = sql.executeQuery(
-        "select InvitationHashId, teamId, status, expireTime, sendTime, name, permissionName from Invitations, "
-        "StorylineWeb.users where receiverId = uid and expireTime > %s and status = 'pending' and teamId = %s",
-        (currentTime, teamId)
-    )
-    invitations = []
-    statusDict = {
-        'pending': '等待对方同意',
-        'accept': '已接受',
-        'reject': '已拒绝'
-    }
-    for i in resultSet:
-        invitations.append({
-            'InvitationHashId': i[0],
-            'teamId': i[1],
-            'status': statusDict[i[2]],
-            'expireTime': i[3].strftime('%Y-%m-%d %H:%M:%S'),
-            'sendTime': i[4].strftime('%Y-%m-%d %H:%M:%S'),
-            'receiverName': i[5],
-            'permissionName': i[6]
-        })
-    return jsonify({'status': 'success', 'invitations': invitations})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '未登录'}
+    team_id = request.args.get('teamId', type=int)
+    with sql.transaction() as cursor:
+        if not is_team_admin(cursor, team_id, uid):
+            return {'status': 'failed', 'message': '您没有权限'}
+        cursor.execute(
+            "SELECT i.InvitationHashId, i.teamId, i.expireTime, i.sendTime, u.username, i.permissionName "
+            "FROM Invitations i JOIN users u ON i.receiverId = u.uid WHERE i.expireTime > %s "
+            "AND i.status = 'pending' AND i.teamId = %s ORDER BY i.sendTime DESC",
+            (local_now(), team_id),
+        )
+        invitations = [{
+            'InvitationHashId': row[0],
+            'teamId': row[1],
+            'status': '等待对方同意',
+            'expireTime': row[2].strftime('%Y-%m-%d %H:%M:%S'),
+            'sendTime': row[3].strftime('%Y-%m-%d %H:%M:%S') if row[3] else '',
+            'receiverName': row[4],
+            'permissionName': row[5],
+        } for row in cursor.fetchall()]
+    return {'status': 'success', 'invitations': invitations}
 
 
-# cancel invitation
 @teamInvitation.route('/api/team/invitation/cancel', methods=['POST'])
 def cancel_invitation():
-    cookies = request.headers.get('Cookies')
-    teamId = request.args.get('teamId')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, uid)
-    )
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '您不在团队中'})
-    if resultSet[0][0] not in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人']:
-        return jsonify({'status': 'failed', 'message': '您没有权限'})
-    InvitationHashId = request.args.get('InvitationHashId')
-    currentTime = utc_now.astimezone(pytz.timezone(timezone))
-    sql.executeUpdate(
-        "delete from Invitations where InvitationHashId = %s and teamId = %s and status = 'pending' and "
-        "expireTime > %s",
-        (InvitationHashId, teamId, currentTime)
-    )
-    return jsonify({'status': 'success'})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '未登录'}
+    team_id = request.args.get('teamId', type=int)
+    invitation_id = request.args.get('InvitationHashId')
+    with sql.transaction() as cursor:
+        if not is_team_admin(cursor, team_id, uid):
+            return {'status': 'failed', 'message': '您没有权限'}
+        deleted = cursor.execute(
+            "DELETE FROM Invitations WHERE InvitationHashId = %s AND teamId = %s AND status = 'pending' "
+            "AND expireTime > %s", (invitation_id, team_id, local_now()),
+        )
+        if not deleted:
+            return {'status': 'failed', 'message': INVALID_INVITATION}
+        cursor.execute(
+            "DELETE FROM MessageForUser WHERE messageHash = %s AND senderId = %s AND senderType = 'team' "
+            "AND messageType = 'invitation'", (invitation_id, team_id),
+        )
+    return {'status': 'success'}

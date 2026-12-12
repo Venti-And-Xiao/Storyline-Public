@@ -111,7 +111,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
             </ng-template>
         </p-dialog>
 
-        <p-dialog header="添加成员" [(visible)]="addMemberWindowDisplay" modal="modal"
+        <p-dialog header="邀请成员" [(visible)]="addMemberWindowDisplay" modal="modal"
                   [class]="['h-fit']" [style]="{width: '20vw'}">
             <div class="flex flex-col gap-4">
                 <span>成员的用户名（必填）</span>
@@ -125,7 +125,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                           style="height: 10rem;"
                           disabled></textarea>
                 <div class="flex gap-4">
-                    <p-button label="确定" icon="pi pi-check" (onClick)="addMemberProcess()" />
+                    <p-button label="发送邀请" icon="pi pi-check" [loading]="sendingInvitation" (onClick)="addMemberProcess()" />
                     <p-button label="取消" icon="pi pi-times" (onClick)="addMemberWindowDisplay = false"
                               class="p-button-text" />
                 </div>
@@ -590,7 +590,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                             <ng-template #caption>
                                 <div style="padding-top: 2px;"></div>
                                 <div class="flex justify-between items-center flex-column sm:flex-row">
-                                    <button pButton label="添加成员" class="p-button-outlined mb-2"
+                                    <button *ngIf="isAdminInTeam" pButton label="邀请成员" class="p-button-outlined mb-2"
                                             icon="pi pi-plus"
                                             (click)="addMemberWindowDisplay = true"></button>
                                     <div style="padding-left: 0.5rem;"></div>
@@ -1806,51 +1806,39 @@ export class teamInfoDetail implements OnInit {
         menu.toggle($event);
     }
 
-    addMemberProcess() {
-        fetch(ApiService.getApiUrl() + '/api/team/invitation/add', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            },
-            body: JSON.stringify({
-                'teamId': this.teamId,
-                'receiverId': this.memberName,
-                'permissionName': this.memberPermisssion
-            })
-        }).then(response => response.json()).then(data => {
+    sendingInvitation = false;
+
+    async addMemberProcess() {
+        if (this.sendingInvitation) return;
+        const receiver = this.memberName?.trim();
+        if (!receiver || !this.memberPermisssion) {
+            this.showWarnViaToast('无法发送邀请', '请填写用户名并选择职务');
+            return;
+        }
+        this.sendingInvitation = true;
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/team/invitation/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Cookies': document.cookie },
+                body: JSON.stringify({
+                    teamId: this.teamId,
+                    receiverId: receiver,
+                    permissionName: this.memberPermisssion
+                })
+            });
+            const data = await response.json();
             if (data.status === 'success') {
-                fetch(ApiService.getApiUrl() + '/api/message/invitation/send', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Cookies': document.cookie
-                    },
-                    body: JSON.stringify({
-                        'receiverName': this.memberName,
-                        'messageContent': '<p>我们真诚地邀请您加入我们的团队，一起创造美好的作品！<a class="underline-offset-2" href="/teams/acceptInvitation?teamId=' + this.teamId + '&InvitationHashId=' + data.InvitationHashId + '">点击这里接受邀请</a></p>',
-                        'teamId': this.teamId
-                    })
-                }).then(response => response.json()).then(data => {
-                    if (data.status === 'success') {
-                        this.showSuccessViaToast('成功', '邀请函发送成功！');
-                        this.addMemberWindowDisplay = false;
-                        timeout(50);
-                        window.location.reload();
-                    } else {
-                        this.showErrorViaToast('失败', data.message);
-                    }
-                }).catch(error => {
-                    this.showErrorViaToast('失败', error);
-                    this.addMemberWindowDisplay = false;
-                });
+                this.showSuccessViaToast('成功', '邀请函发送成功！');
+                this.addMemberWindowDisplay = false;
+                this.memberName = '';
             } else {
-                this.showErrorViaToast('失败', data.message);
+                this.showErrorViaToast('发送失败', data.message);
             }
-        }).catch(error => {
-            this.showErrorViaToast('失败', error);
-            this.addMemberWindowDisplay = false;
-        });
+        } catch {
+            this.showErrorViaToast('发送失败', '请检查网络连接');
+        } finally {
+            this.sendingInvitation = false;
+        }
     }
 
     onRoleChange($event: Event) {

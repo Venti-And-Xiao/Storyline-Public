@@ -45,6 +45,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
                    [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
             <p-tag value="未通过" severity="danger" *ngIf="status === '不通过'"
                    [style]="{width: '4.5rem', height: '2rem'}"></p-tag>
+            <p *ngIf="status === '不通过' && rejectedReason">驳回原因：{{ rejectedReason }}</p>
         </div>
 
         <div class="card flex gap-4 flex-col"
@@ -178,41 +179,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">教育背景（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
-                          style="width: 100%; height: 20em;"></textarea>
-            </div>
-            <div class="flex gap-4">
-                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
-                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearRepresentativeWork()"
-                          severity="danger"></p-button>
-            </div>
-        </div>
-
-        <div class="card flex gap-4 flex-col"
-             *ngIf="status === '等待审核'">
-            <div class="font-semibold text-xl">教育背景（必填）</div>
-            <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
-            <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
-                          style="width: 100%; height: 20em;"></textarea>
-            </div>
-        </div>
-
-        <div class="card flex gap-4 flex-col" *ngIf="status === '通过'">
-            <div class="font-semibold text-xl">教育背景</div>
-            <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
-            <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="教育背景"
-                          style="width: 100%; height: 20em;" disabled="true"></textarea>
-            </div>
-        </div>
-
-        <div class="card flex gap-4 flex-col"
-             *ngIf="status === '未提交' || !status || status === '' || status === '不通过'">
-            <div class="font-semibold text-xl">代表作（必填）</div>
-            <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
-            <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
+                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="教育背景"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
             <div class="flex gap-4">
@@ -224,10 +191,44 @@ function parseMarkdown(markdown: string): string | Promise<string> {
 
         <div class="card flex gap-4 flex-col"
              *ngIf="status === '等待审核'">
+            <div class="font-semibold text-xl">教育背景（必填）</div>
+            <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
+            <div class="flex" style="height: auto;">
+                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="教育背景"
+                          style="width: 100%; height: 20em;"></textarea>
+            </div>
+        </div>
+
+        <div class="card flex gap-4 flex-col" *ngIf="status === '通过'">
+            <div class="font-semibold text-xl">教育背景</div>
+            <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
+            <div class="flex" style="height: auto;">
+                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="教育背景"
+                          style="width: 100%; height: 20em;" disabled="true"></textarea>
+            </div>
+        </div>
+
+        <div class="card flex gap-4 flex-col"
+             *ngIf="status === '未提交' || !status || status === '' || status === '不通过'">
             <div class="font-semibold text-xl">代表作（必填）</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
+                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="代表作"
+                          style="width: 100%; height: 20em;"></textarea>
+            </div>
+            <div class="flex gap-4">
+                <p-button label="保存" icon="pi pi-save" (click)="saveApplication()" severity="info"></p-button>
+                <p-button label="清空" icon="pi pi-eraser" (onClick)="clearRepresentativeWork()"
+                          severity="danger"></p-button>
+            </div>
+        </div>
+
+        <div class="card flex gap-4 flex-col"
+             *ngIf="status === '等待审核'">
+            <div class="font-semibold text-xl">代表作（必填）</div>
+            <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
+            <div class="flex" style="height: auto;">
+                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="代表作"
                           style="width: 100%; height: 20em;"></textarea>
             </div>
         </div>
@@ -236,7 +237,7 @@ function parseMarkdown(markdown: string): string | Promise<string> {
             <div class="font-semibold text-xl">代表作</div>
             <span>请用<a href="https://daringfireball.net/projects/markdown/">markdown</a>语句来输入</span>
             <div class="flex" style="height: auto;">
-                <textarea pTextarea type="text" [(ngModel)]="EducationBackground" placeholder="代表作"
+                <textarea pTextarea type="text" [(ngModel)]="RepresentativeWork" placeholder="代表作"
                           style="width: 100%; height: 20em;" disabled="true"></textarea>
             </div>
         </div>
@@ -272,6 +273,7 @@ export class UserVerify implements OnInit {
     RepresentativeWork: any;
     EducationBackground: any;
     status: any;
+    rejectedReason = '';
     name: any;
     stageName: any;
     age: any;
@@ -345,7 +347,7 @@ export class UserVerify implements OnInit {
             if (data.status === 'success') {
                 this.name = data1.realName;
                 this.stageName = data1.name;
-                this.age = data1.age;
+                this.age = data1.age || '';
                 this.selectedItem = data1.sex;
                 this.phone = data1.phone;
                 this.email = data1.email;
@@ -355,6 +357,7 @@ export class UserVerify implements OnInit {
                 this.RepresentativeWork = data1.representativeWork;
                 this.EducationBackground = data1.educationBackground;
                 this.status = data1.ApplicationStatus;
+                this.rejectedReason = data1.rejectedReason || '';
             } else {
                 this.showErrorViaToast('获取信息失败', data.message);
             }

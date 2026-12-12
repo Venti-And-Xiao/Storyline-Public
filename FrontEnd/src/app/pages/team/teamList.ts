@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Button } from 'primeng/button';
-import { SelectButton, SelectButtonChangeEvent } from 'primeng/selectbutton';
+import { SelectButton } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
 import { NgClass, NgForOf } from '@angular/common';
 import { DataView } from 'primeng/dataview';
@@ -47,7 +47,7 @@ import { ApiService } from '../../layout/service/api.service';
             <div class="flex w-full gap-4 items-center">
                 <p-selectbutton [(ngModel)]="selectedOption"
                                 [options]="scriptOptions"
-                                (onChange)="processSelectbuttonChange($event)" [allowEmpty]="false">
+                                (onChange)="loadTeams($event.value)" [allowEmpty]="false">
                 </p-selectbutton>
                 <p-button label="创建剧组" icon="pi pi-plus" (click)="displayDialog = true"
                           severity="primary"></p-button>
@@ -56,7 +56,7 @@ import { ApiService } from '../../layout/service/api.service';
                     <p-inputicon>
                         <i class="pi pi-search"></i>
                     </p-inputicon>
-                    <input pInputText type="text" (input)="onGlobalFilter($event)" placeholder="输入剧组名/创建者名" />
+                    <input pInputText type="text" [(ngModel)]="keyword" (ngModelChange)="filterTeams()" placeholder="输入剧组名/创建者名" />
                 </p-iconfield>
             </div>
             <div style="height: 10px"></div>
@@ -143,98 +143,43 @@ export class TeamList implements OnInit {
     constructor(private route: ActivatedRoute, private service: MessageService, private titleService: Title) {
     }
 
-    showCreatedTeams() {
-        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=created', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            this.teamList = data.teamList;
-        }).catch((error) => {
-            console.error('Error:', error);
-            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
-        });
-    }
+    keyword = '';
+    private latestRequest = 0;
 
-    showAllTeams() {
-        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=all', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            this.teamList = data.teamList;
-        }).catch((error) => {
-            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
-            console.error('Error:', error);
-        });
-    }
-
-    showJoinedTeams() {
-        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=joined', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
-            }
-        }).then(response => response.json()).then(data => {
-            this.teamList = data.teamList;
-        }).catch((error) => {
-            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
-            console.error('Error:', error);
-        });
-    }
-
-    ngOnInit(): void {
+    ngOnInit() {
         this.titleService.setTitle('剧组列表 - Storyline');
-        fetch(ApiService.getApiUrl() + '/api/teams/list?qt=all', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
+        this.loadTeams(this.selectedOption);
+    }
+
+    async loadTeams(queryType: string) {
+        const request = ++this.latestRequest;
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/teams/list?qt=' + queryType, {
+                headers: { 'Cookies': document.cookie }
+            });
+            const data = await response.json();
+            if (request !== this.latestRequest) return;
+            this.originalTeamList = data.teamList ?? [];
+            this.filterTeams();
+            if (data.status !== 'success') {
+                this.showErrorViaToast('获取剧组失败', data.message);
             }
-        }).then(response => response.json()).then(data => {
-            this.teamList = data.teamList;
-            this.originalTeamList = [...this.teamList];
-        }).catch((error) => {
-            console.error('Error:', error);
-            this.showErrorViaToast('获取剧组失败', '获取剧组失败');
-        });
-    }
-
-    onGlobalFilter($event: Event) {
-        let keyword = ($event.target as HTMLInputElement).value;
-        if (keyword === '') {
-            this.teamList = this.originalTeamList;
-        } else {
-            this.teamList = this.originalTeamList.filter((item: any) => item.teamName.includes(keyword) || item.teamCreator.includes(keyword));
+        } catch {
+            if (request !== this.latestRequest) return;
+            this.originalTeamList = [];
+            this.filterTeams();
+            this.showErrorViaToast('获取剧组失败', '请检查网络连接');
         }
     }
 
-    processSelectbuttonChange($event: SelectButtonChangeEvent) {
-        let selectedOption = $event.value;
-        switch (selectedOption) {
-            case 'all':
-                this.showAllTeams();
-                this.selectedOption = 'all';
-                break;
-            case 'created':
-                this.showCreatedTeams();
-                this.selectedOption = 'created';
-                break;
-            case 'joined':
-                this.showJoinedTeams();
-                this.selectedOption = 'joined';
-                break;
-        }
-        this.originalTeamList = [...this.teamList];
+    filterTeams() {
+        const keyword = this.keyword.trim();
+        this.teamList = this.originalTeamList.filter(item =>
+            item.teamName?.includes(keyword) || item.teamCreator?.includes(keyword)
+        );
     }
 
     createTeam() {
-        this.displayDialog = false;
         fetch(ApiService.getApiUrl() + '/api/teams/create', {
             method: 'POST',
             headers: {
@@ -248,7 +193,12 @@ export class TeamList implements OnInit {
         }).then(response => response.json()).then(data => {
             if (data.status === 'success') {
                 this.showSuccessViaToast('创建成功', '剧组创建成功');
-                this.showAllTeams();
+                this.displayDialog = false;
+                this.teamName = '';
+                this.teamDescription = '';
+                this.keyword = '';
+                this.selectedOption = 'all';
+                this.loadTeams(this.selectedOption);
             } else {
                 this.showErrorViaToast('创建失败', data.message);
                 console.error('Error:', data.message);

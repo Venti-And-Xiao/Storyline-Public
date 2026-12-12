@@ -1,132 +1,90 @@
-from datetime import datetime
-
-import pytz
 from flask import Blueprint, request, jsonify
+from pymysql.err import IntegrityError
 
-from server import SQL
-from server.sessions import local_now, session_token
-from server.config import db_config, db
-from server.config import timezone
-
-utc_now = datetime.now(pytz.utc)
-
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
+from server.sessions import verifyUserLogin
+from server.SQL import sql
 
 teamList = Blueprint('teamList', __name__, template_folder='templates')
-
-sql = SQL.DatabasePool(db, **db_config)
 
 
 @teamList.route('/api/teams/list', methods=['GET'])
 def list_team():
-    Cookies = request.headers.get('Cookies')
-    uid = request.args.get('uid')
-    queryType = request.args.get('qt')
-    if uid is None:
-        if Cookies is None or len(Cookies) == 0:
-            return jsonify({'status': 'failed', 'message': '未登录'})
-        token = session_token(Cookies)
-        resultSet = sql.executeQuery(
-            "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-            (token, local_now())
-        )
-        if len(resultSet) > 0:
-            uid = resultSet[0][0]
-        else:
-            return jsonify({'status': 'failed', 'message': '未登录'})
+    if 'uid' in request.args:
+        uid = request.args.get('uid', type=int)
+        if uid is None:
+            return {'status': 'failed', 'message': '用户编号无效'}
     else:
-        uid = int(uid)
-    if queryType == 'all':
-        resultSet = sql.executeQuery(
-            "select teams.teamId, teams.teamName, creators.name, teamAvatar from teams, "
-            "ThePermissionsOfTheUserInTheTeam, users as creators where ThePermissionsOfTheUserInTheTeam.uid = %s "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and creators.uid = teams.teamCreatorId",
-            (uid,)
-        )
-    elif queryType == 'joined':
-        resultSet = sql.executeQuery(
-            "select teams.teamId, teams.teamName, creators.name, teamAvatar from teams, "
-            "ThePermissionsOfTheUserInTheTeam, users as creators where ThePermissionsOfTheUserInTheTeam.uid = %s "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and creators.uid = teams.teamCreatorId "
-            "and teamCreatorId != %s",
-            (uid, uid)
-        )
-    elif queryType == 'created':
-        resultSet = sql.executeQuery(
-            "select teams.teamId, teams.teamName, creators.name, teamAvatar from teams, "
-            "ThePermissionsOfTheUserInTheTeam, users as creators where ThePermissionsOfTheUserInTheTeam.uid = %s "
-            "and ThePermissionsOfTheUserInTheTeam.teamId = teams.teamId and creators.uid = teams.teamCreatorId "
-            "and teamCreatorId = %s",
-            (uid, uid)
-        )
-    teamList = []
-    for i in resultSet:
-        teamList.append({'teamId': i[0], 'teamName': i[1], 'teamCreator': i[2], 'teamAvatar': i[3]})
-    return jsonify({'status': 'success', 'teamList': teamList})
+        logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+        if not logged_in:
+            return {'status': 'failed', 'message': '未登录'}
+    query_type = request.args.get('qt', 'all')
+    filters = {'all': '', 'joined': ' AND t.teamCreatorId <> m.uid', 'created': ' AND t.teamCreatorId = m.uid'}
+    if query_type not in filters:
+        return {'status': 'failed', 'message': '查询类型无效'}
+    rows = sql.executeQuery(
+        "SELECT t.teamId, t.teamName, COALESCE(u.name, u.username), t.teamAvatar FROM teams t "
+        "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId "
+        "JOIN users u ON u.uid = t.teamCreatorId WHERE m.uid = %s" + filters[query_type],
+        (uid,),
+    )
+    return {'status': 'success', 'teamList': [
+        {'teamId': row[0], 'teamName': row[1], 'teamCreator': row[2], 'teamAvatar': row[3]} for row in rows
+    ]}
 
 
 @teamList.route('/api/teams/create', methods=['POST'])
 def create_team():
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    data = request.get_json()
-    teamName = data.get('teamName')
-    teamDescription = data.get('teamDescription')
-    if teamName is None or teamDescription is None:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    resultSet = sql.executeQuery(
-        "select max(teamId) from teams")
-    if resultSet[0][0] is None:
-        teamId = 0
-    else:
-        teamId = resultSet[0][0] + 1
-    sql.executeUpdate(
-        "insert into teams (teamId, teamName, teamDescription, teamCreatorId) values (%s, %s, %s, %s)",
-        (teamId, teamName, teamDescription, uid)
-    )
-    sql.executeUpdate(
-        "insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values (%s, %s, '剧组管理员')",
-        (teamId, uid)
-    )
-    return jsonify({'status': 'success', 'message': '创建成功'})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '未登录'}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), str) and data[k].strip()
+                                             for k in ('teamName', 'teamDescription')):
+        return {'status': 'failed', 'message': '请填写剧组名称和简介'}
+    name = data['teamName'].strip()
+    if len(name) > 24:
+        return {'status': 'failed', 'message': '剧组名称不能超过 24 个字'}
+    try:
+        with sql.transaction() as cursor:
+            cursor.execute(
+                "INSERT INTO teams (teamName, teamDescription, teamCreatorId) VALUES (%s, %s, %s)",
+                (name, data['teamDescription'].strip(), uid),
+            )
+            team_id = cursor.lastrowid
+            cursor.execute(
+                "INSERT INTO ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) "
+                "VALUES (%s, %s, '剧组管理员')", (team_id, uid),
+            )
+    except IntegrityError as exc:
+        if exc.args[0] == 1062:
+            return {'status': 'failed', 'message': '剧组名称已存在'}
+        raise
+    return {'status': 'success', 'message': '创建成功', 'teamId': team_id}
 
 
 @teamList.route('/api/teams/delete', methods=['POST'])
 def delete_team():
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if len(resultSet) > 0:
-        uid = resultSet[0][0]
-    else:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    data = request.get_json()
-    teamId = data.get('teamId')
-    if teamId is None:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    resultSet = sql.executeQuery("select teamCreatorId from teams where teamId = %s", (teamId,))
-    if len(resultSet) == 0:
-        return jsonify({'status': 'failed', 'message': '团队不存在'})
-    if resultSet[0][0] != uid:
-        return jsonify({'status': 'failed', 'message': '目前只有团队创建者可以删除团队'})
-    sql.executeUpdate("delete from ThePermissionsOfTheUserInTheTeam where teamId = %s", (teamId,))
-    sql.executeUpdate("delete from teams where teamId = %s", (teamId,))
-    return jsonify({'status': 'success', 'message': '删除成功'})
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '未登录'}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not str(data.get('teamId')).isdecimal():
+        return {'status': 'failed', 'message': '参数错误'}
+    team_id = data['teamId']
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT teamCreatorId FROM teams WHERE teamId = %s FOR UPDATE", (team_id,))
+        team = cursor.fetchone()
+        if not team:
+            return {'status': 'failed', 'message': '团队不存在'}
+        if team[0] != uid:
+            return {'status': 'failed', 'message': '目前只有团队创建者可以删除团队'}
+        cursor.execute("DELETE FROM Invitations WHERE teamId = %s", (team_id,))
+        cursor.execute("DELETE FROM MessageForUser WHERE senderType = 'team' AND senderId = %s "
+                       "AND messageType = 'invitation'", (team_id,))
+        # The team membership foreign key has ON DELETE CASCADE.
+        cursor.execute("DELETE FROM teams WHERE teamId = %s", (team_id,))
+    return {'status': 'success', 'message': '删除成功'}
+
 
 @teamList.route('/api/teams/search', methods=['POST'])
 def search_team():

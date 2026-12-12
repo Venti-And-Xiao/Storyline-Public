@@ -1,384 +1,199 @@
-from datetime import datetime
-
-import pytz
 from flask import Blueprint, request
 
-from server.sessions import local_now, session_token
+from server.api.team.teamPermissions import TEAM_ADMINS
+from server.config import webmaster
+from server.sessions import local_now, verifyUserLogin
 from server.SQL import sql
-from server.config import timezone, webmaster
-
-utc_now = datetime.now(pytz.utc)
-
-currentTime = utc_now.astimezone(pytz.timezone(timezone))
 
 teamMember = Blueprint('teamMember', __name__, template_folder='templates')
 
+# These roles can assign positions. At least one must remain when a member leaves.
+MEMBER_MANAGERS = {'制片人', '导演', '出品人', '电影制片人', '人事管理员', '剧组管理员'}
+REMOVAL_ROLES = TEAM_ADMINS | {'人事管理员'}
 
-# 查看团队成员
+
 @teamMember.route('/api/team/members', methods=['GET'])
 def team_member():
-    res = {}
-    Cookies = request.headers.get('Cookies')
-    teamId = request.args.get('teamId')
-    if Cookies is None or len(Cookies) == 0:
-        uid = "-1"
-    else:
-        token = session_token(Cookies)
-        if token is None:
-            uid = "-1"
-        else:
-            resultSet = sql.executeQuery(
-                "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-                (token, local_now())
-            )
-            if len(resultSet) > 0:
-                uid = resultSet[0][0]
-            else:
-                return {'status': 'failed', 'message': 'Token无效'}
-    if teamId is None:
+    _, viewer = verifyUserLogin(request.headers.get('Cookies'))
+    team_id = request.args.get('teamId', type=int)
+    if team_id is None:
         return {'status': 'failed', 'message': '未指定团队'}
-    else:
-        teamId = int(teamId)
-    resultSet = sql.executeQuery(
-        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from "
-        "ThePermissionsOfTheUserInTheTeam where ThePermissionsOfTheUserInTheTeam.teamId = %s",
-        (teamId,)
+    rows = sql.executeQuery(
+        "SELECT u.uid, u.username, COALESCE(u.name, u.username), u.phone, u.Wechat, m.PermissionName, "
+        "u.isVerified OR EXISTS (SELECT 1 FROM permissionGiven p WHERE p.uid = u.uid AND p.expireTime >= %s), "
+        "u.displayPhone, u.displayWechat, m.showYouInThisTeam, viewer.uid "
+        "FROM ThePermissionsOfTheUserInTheTeam m JOIN users u ON u.uid = m.uid "
+        "LEFT JOIN ThePermissionsOfTheUserInTheTeam viewer ON viewer.teamId = m.teamId AND viewer.uid = %s "
+        "WHERE m.teamId = %s AND (viewer.uid IS NOT NULL OR m.showYouInThisTeam = 1)",
+        (local_now().date(), viewer, team_id),
     )
-    res['isInTeam'] = False
-    for i in resultSet:
-        if i[1] == uid:
-            res['permission'] = i[0]
-            res['isInTeam'] = True
-            break
-    if not res['isInTeam']:
-        resultSet = sql.executeQuery(
-            "select users.uid, users.username, users.name, users.phone, users.Wechat, "
-            "ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified, users.displayPhone, "
-            "users.displayWechat from ThePermissionsOfTheUserInTheTeam, users where "
-            "ThePermissionsOfTheUserInTheTeam.uid = users.uid and ThePermissionsOfTheUserInTheTeam.teamId = %s "
-            "and showYouInThisTeam = 1",
-            (teamId,)
-        )
-        res1 = []
-        for i in resultSet:
-            isVerified = 0
-            resultSet1 = sql.executeQuery("select 1 from permissionGiven where uid = %s", (i[0],))
-            if i[0] == webmaster or len(resultSet1) > 0 or i[6] == 1:
-                isVerified = 1
-            if i[7] == 1:
-                phone = i[3]
-            else:
-                phone = "保密"
-            if i[8] == 1:
-                Wechat = i[4]
-            else:
-                Wechat = "保密"
-            res1.append({
-                'uid': i[0],
-                'username': i[1],
-                'name': i[2],
-                'phone': phone,
-                'Wechat': Wechat,
-                'permission': i[5],
-                'isVerified': isVerified
-            })
-    else:
-        resultSet = sql.executeQuery(
-            "select users.uid, users.username, users.name, users.phone, users.Wechat, "
-            "ThePermissionsOfTheUserInTheTeam.PermissionName, users.isVerified, users.displayPhone, "
-            "users.displayWechat, ThePermissionsOfTheUserInTheTeam.showYouInThisTeam from "
-            "ThePermissionsOfTheUserInTheTeam, users where ThePermissionsOfTheUserInTheTeam.uid = users.uid and "
-            "ThePermissionsOfTheUserInTheTeam.teamId = %s",
-            (teamId,)
-        )
-        res1 = []
-        for i in resultSet:
-            isVerified = 0
-            resultSet1 = sql.executeQuery("select 1 from permissionGiven where uid = %s", (i[0],))
-            if i[0] == webmaster or len(resultSet1) > 0 or i[6] == 1:
-                isVerified = 1
-            res1.append({
-                'uid': i[0],
-                'username': i[1],
-                'name': i[2],
-                'phone': i[3],
-                'Wechat': i[4],
-                'permission': i[5],
-                'isVerified': isVerified,
-                'showYouInThisTeam': i[9]
-            })
-    return {'status': 'success', 'data': res1}
-
-
-# 删除团队成员
-@teamMember.route('/api/team/members/delete', methods=['POST'])
-def remove_team_member():
-    data = request.get_json()
-    teamId = data.get('teamId')
-    uid = data.get('uid')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if resultSet is None or len(resultSet) == 0:
-        return {'status': 'failed', 'message': '请先登录'}
-    OpUid = resultSet[0][0]
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    if len(IsTheUserInTeam) == 0:
-        return {'status': 'failed', 'message': '您不在该团队中'}
-    resultSet = sql.executeQuery("select 1 from users where uid = %s", (uid,))
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '用户不存在'}
-    TheUserUid = uid
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, TheUserUid)
-    )
-    if len(IsTheUserInTeam) == 0:
-        return {'status': 'failed', 'message': '用户不在团队中'}
-    resultSet = sql.executeQuery(
-        "select ThePermissionsOfTheUserInTheTeam.PermissionName, ThePermissionsOfTheUserInTheTeam.uid from "
-        "ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    if OpUid == TheUserUid:
-        return {'status': 'failed', 'message': '不能删除自己'}
-    res = {'isInTeamAndHasPermission': False}
-    for i in resultSet:
-        if i[1] == OpUid and i[0] in ['出品人', '制片主任', '制片人', '剧组管理员', '副导演', '导演', '电影制片人',
-                                      '人事管理员']:
-            res['permission'] = i[0]
-            res['isInTeamAndHasPermission'] = True
-    # 判断是否有权限
-    if not res['isInTeamAndHasPermission']:
-        return {'status': 'failed', 'message': '您没有权限'}
-    sql.executeUpdate(
-        "delete from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, TheUserUid)
-    )
-    return {'status': 'success', 'message': '删除成功'}
+    members = []
+    for uid, username, name, phone, wechat, role, verified, show_phone, show_wechat, visible, insider in rows:
+        member = {
+            'uid': uid, 'username': username, 'name': name, 'permission': role,
+            'phone': phone if insider is not None or show_phone else '保密',
+            'Wechat': wechat if insider is not None or show_wechat else '保密',
+            'isVerified': int(verified or uid == webmaster),
+        }
+        if insider is not None:
+            member['showYouInThisTeam'] = visible
+        members.append(member)
+    return {'status': 'success', 'data': members}
 
 
 @teamMember.route('/api/team/getPermission', methods=['GET'])
 def team_get_permission():
-    resultSet = sql.executeQuery("select PermissionName, PermissionDescription from ThePermissionsInTheTeam")
-    res = []
-    for i in resultSet:
-        res.append({
-            'label': i[0],
-            'value': i[0],
-            'description': i[1]
-        })
-    return {'status': 'success', 'data': res}
+    rows = sql.executeQuery("SELECT PermissionName, PermissionDescription FROM ThePermissionsInTheTeam")
+    return {'status': 'success', 'data': [
+        {'label': name, 'value': name, 'description': description} for name, description in rows
+    ]}
 
 
 @teamMember.route('/api/team/members/add', methods=['POST'])
 def team_members_add():
-    data = request.get_json()
-    teamId = data.get('teamId')
+    logged_in, operator = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return {'status': 'failed', 'message': '请先登录'}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not str(data.get('teamId')).isdecimal():
+        return {'status': 'failed', 'message': '未指定团队'}
+    team_id = data['teamId']
     username = data.get('username')
     role = data.get('permission')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if resultSet is None or len(resultSet) == 0:
-        return {'status': 'failed', 'message': '请先登录'}
-    OpUid = resultSet[0][0]
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    if len(IsTheUserInTeam) == 0:
-        return {'status': 'failed', 'message': '您不在该团队中'}
-    resultSet = sql.executeQuery("select uid from users where username = %s", (username,))
-    companyWorkers = sql.executeQuery(
-        "select users.uid from permissionGiven, users where permissionGiven.uid = users.uid and permissionGiven.ROUId IN (select ROUId from TheRoleOfUsers where PermissionName = 'Personnel of the Org personnel department' or PermissionName = 'RoleChecker' or PermissionName = 'Salespeople' or PermissionName = 'Technical personnel')")
-    companyWorkers = [i[0] for i in companyWorkers]
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '用户不存在'}
-    else:
-        if str(resultSet[0][0]) == str(OpUid):
+    if not isinstance(username, str) or not isinstance(role, str):
+        return {'status': 'failed', 'message': '请填写用户名和职位'}
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT PermissionName FROM ThePermissionsOfTheUserInTheTeam "
+                       "WHERE teamId = %s AND uid = %s FOR UPDATE", (team_id, operator))
+        member = cursor.fetchone()
+        if not member or member[0] not in MEMBER_MANAGERS:
+            return {'status': 'failed', 'message': '您没有权限'}
+        cursor.execute("SELECT uid FROM users WHERE username = %s", (username.strip(),))
+        user = cursor.fetchone()
+        if not user:
+            return {'status': 'failed', 'message': '用户不存在'}
+        uid = user[0]
+        if uid == operator:
             return {'status': 'failed', 'message': '不能添加自己'}
-        elif str(resultSet[0][0]) == str(webmaster):
+        if str(uid) == str(webmaster):
             return {'status': 'failed', 'message': '不能添加网站管理员'}
-        elif resultSet[0][0] in companyWorkers:
-            return {'status': 'failed', 'message': '不能添加公司员工'}
-    TheUserUid = resultSet[0][0]
-    resultSet = sql.executeQuery("select 1 from ThePermissionsInTheTeam where PermissionName = %s", (role,))
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '权限不存在'}
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, TheUserUid)
-    )
-    if len(IsTheUserInTeam) != 0:
-        return {'status': 'failed', 'message': '用户已在团队中'}
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    if resultSet[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员', '剧组管理员']:
-        sql.executeUpdate(
-            "insert into ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) values (%s, %s, %s)",
-            (teamId, TheUserUid, role)
+        cursor.execute(
+            "SELECT 1 FROM permissionGiven p JOIN TheRoleOfUsers r ON p.ROUId = r.ROUId WHERE p.uid = %s "
+            "AND p.expireTime >= %s AND r.PermissionName IN ('Personnel of the Org personnel department', "
+            "'RoleChecker', 'Salespeople', 'Technical personnel')", (uid, local_now().date()),
         )
-        return {'status': 'success', 'message': '添加成功'}
-    else:
-        return {'status': 'failed', 'message': '您没有权限'}
+        if cursor.fetchone():
+            return {'status': 'failed', 'message': '不能添加公司员工'}
+        cursor.execute("SELECT 1 FROM ThePermissionsInTheTeam WHERE PermissionName = %s", (role,))
+        if not cursor.fetchone():
+            return {'status': 'failed', 'message': '权限不存在'}
+        cursor.execute("SELECT 1 FROM ThePermissionsOfTheUserInTheTeam WHERE teamId = %s AND uid = %s FOR UPDATE",
+                       (team_id, uid))
+        if cursor.fetchone():
+            return {'status': 'failed', 'message': '用户已在团队中'}
+        cursor.execute("INSERT INTO ThePermissionsOfTheUserInTheTeam (teamId, uid, PermissionName) "
+                       "VALUES (%s, %s, %s)", (team_id, uid, role))
+    return {'status': 'success', 'message': '添加成功'}
+
+
+@teamMember.route('/api/team/members/delete', methods=['POST'])
+def remove_team_member():
+    return _remove_member(leaving=False)
 
 
 @teamMember.route('/api/team/members/exit', methods=['POST'])
 def team_members_exit():
-    data = request.get_json()
-    teamId = data.get('teamId')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if resultSet is None or len(resultSet) == 0:
+    return _remove_member(leaving=True)
+
+
+def _remove_member(leaving):
+    logged_in, operator = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
         return {'status': 'failed', 'message': '请先登录'}
-    OpUid = resultSet[0][0]
-    IsTheUserInTeam = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    if len(IsTheUserInTeam) == 0:
-        return {'status': 'failed', 'message': '您不在该团队中'}
-    elif IsTheUserInTeam[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员', '剧组管理员']:
-        resultSet = sql.executeQuery(
-            "select count(*) from ThePermissionsOfTheUserInTheTeam where teamId = %s and PermissionName in "
-            "('制片人', '导演', '出品人', '电影制片人', '人事管理员', '剧组管理员')",
-            (teamId,)
-        )
-        if resultSet[0][0] == 1:
-            return {'status': 'failed',
-                    'message': '团队中至少需要一个制片人、导演、出品人、电影制片人、人事管理员或剧组管理员'}
-    sql.executeUpdate(
-        "delete from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    return {'status': 'success', 'message': '退出成功'}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not str(data.get('teamId')).isdecimal():
+        return {'status': 'failed', 'message': '未指定团队'}
+    team_id = data['teamId']
+    target = operator if leaving else data.get('uid')
+    if not str(target).isdecimal():
+        return {'status': 'failed', 'message': '未指定用户'}
+    target = int(target)
+    if not leaving and target == operator:
+        return {'status': 'failed', 'message': '不能删除自己'}
+    with sql.transaction() as cursor:
+        # Serialize concurrent exits and removals before checking the last manager.
+        cursor.execute("SELECT uid, PermissionName FROM ThePermissionsOfTheUserInTheTeam "
+                       "WHERE teamId = %s FOR UPDATE", (team_id,))
+        roles = dict(cursor.fetchall())
+        if operator not in roles:
+            return {'status': 'failed', 'message': '您不在该团队中'}
+        if not leaving and roles[operator] not in REMOVAL_ROLES:
+            return {'status': 'failed', 'message': '您没有权限'}
+        if target not in roles:
+            return {'status': 'failed', 'message': '用户不在团队中'}
+        if roles.pop(target) in MEMBER_MANAGERS and MEMBER_MANAGERS.isdisjoint(roles.values()):
+            return {'status': 'failed', 'message': '团队中至少需要一名可以管理成员的管理员'}
+        cursor.execute("DELETE FROM ThePermissionsOfTheUserInTheTeam WHERE teamId = %s AND uid = %s",
+                       (team_id, target))
+    return {'status': 'success', 'message': '退出成功' if leaving else '删除成功'}
 
 
 @teamMember.route('/api/team/members/modify', methods=['POST'])
 def team_members_modify():
-    data = request.get_json()
-    teamId = data.get('teamId')
-    uid = data.get('uid')
-    role = data.get('role')
-    Cookies = request.headers.get('Cookies')
-    if Cookies is None or len(Cookies) == 0:
-        return {'status': 'failed', 'message': '未登录'}
-    token = session_token(Cookies)
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if resultSet is None or len(resultSet) == 0:
+    logged_in, operator = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
         return {'status': 'failed', 'message': '请先登录'}
-    OpUid = resultSet[0][0]
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    if len(IsTheUserInTeam) == 0:
-        return {'status': 'failed', 'message': '您不在该团队中'}
-    resultSet = sql.executeQuery("select uid from users where uid = %s", (uid,))
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '用户不存在'}
-    TheUserUid = uid
-    resultSet = sql.executeQuery("select 1 from ThePermissionsInTheTeam where PermissionName = %s", (role,))
-    if len(resultSet) == 0:
-        return {'status': 'failed', 'message': '权限不存在'}
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, TheUserUid)
-    )
-    if len(IsTheUserInTeam) == 0:
-        return {'status': 'failed', 'message': '用户不在团队中'}
-    resultSet = sql.executeQuery(
-        "select PermissionName from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, OpUid)
-    )
-    if TheUserUid == OpUid:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not str(data.get('teamId')).isdecimal() or not str(data.get('uid')).isdecimal():
+        return {'status': 'failed', 'message': '请指定团队和用户'}
+    team_id = data['teamId']
+    target = int(data['uid'])
+    role = data.get('role')
+    if operator == target:
         return {'status': 'failed', 'message': '不能修改自己'}
-    elif resultSet[0][0] in ['制片人', '导演', '出品人', '电影制片人', '人事管理员', '剧组管理员']:
-        sql.executeUpdate(
-            "update ThePermissionsOfTheUserInTheTeam set PermissionName = %s where teamId = %s and uid = %s",
-            (role, teamId, TheUserUid)
-        )
-        return {'status': 'success', 'message': '修改成功'}
-    else:
-        return {'status': 'failed', 'message': '您没有权限'}
+    if not isinstance(role, str):
+        return {'status': 'failed', 'message': '请指定职位'}
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT uid, PermissionName FROM ThePermissionsOfTheUserInTheTeam "
+                       "WHERE teamId = %s AND uid IN (%s, %s) FOR UPDATE", (team_id, operator, target))
+        roles = dict(cursor.fetchall())
+        if roles.get(operator) not in MEMBER_MANAGERS:
+            return {'status': 'failed', 'message': '您没有权限'}
+        if target not in roles:
+            return {'status': 'failed', 'message': '用户不在团队中'}
+        cursor.execute("SELECT 1 FROM ThePermissionsInTheTeam WHERE PermissionName = %s", (role,))
+        if not cursor.fetchone():
+            return {'status': 'failed', 'message': '权限不存在'}
+        cursor.execute("UPDATE ThePermissionsOfTheUserInTheTeam SET PermissionName = %s "
+                       "WHERE teamId = %s AND uid = %s", (role, team_id, target))
+    return {'status': 'success', 'message': '修改成功'}
 
 
 @teamMember.route('/api/team/teamMember/setshowYouInThisTeam', methods=['POST'])
 def setshowYouInThisTeam():
-    data = request.get_json()
-    teamId = data.get('teamId')
-    showYouInThisTeam = data.get('show')
-    Cookies = request.headers.get('Cookies')
-    token = session_token(Cookies)
-    if token is None:
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
         return {'status': 'failed', 'message': '请先登录'}
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if resultSet is None or len(resultSet) == 0:
-        return {'status': 'failed', 'message': '请先登录'}
-    uid = resultSet[0][0]
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, uid)
-    )
-    if len(IsTheUserInTeam) == 0:
-        return {'status': 'failed', 'message': '您不在该团队中'}
-    sql.executeUpdate(
-        "update ThePermissionsOfTheUserInTheTeam set showYouInThisTeam = %s where teamId = %s and uid = %s",
-        (showYouInThisTeam, teamId, uid)
-    )
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not str(data.get('teamId')).isdecimal() or data.get('show') not in (0, 1):
+        return {'status': 'failed', 'message': '参数错误'}
+    with sql.transaction() as cursor:
+        cursor.execute("SELECT 1 FROM ThePermissionsOfTheUserInTheTeam WHERE teamId = %s AND uid = %s FOR UPDATE",
+                       (data['teamId'], uid))
+        if not cursor.fetchone():
+            return {'status': 'failed', 'message': '您不在该团队中'}
+        cursor.execute("UPDATE ThePermissionsOfTheUserInTheTeam SET showYouInThisTeam = %s "
+                       "WHERE teamId = %s AND uid = %s", (data['show'], data['teamId'], uid))
     return {'status': 'success', 'message': '设置成功'}
 
 
 @teamMember.route('/api/team/teamMember/getShowYouInThisTeam', methods=['GET'])
 def getShowYouInThisTeam():
-    teamId = request.args.get('teamId')
-    Cookies = request.headers.get('Cookies')
-    token = session_token(Cookies)
-    if token is None:
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
         return {'status': 'failed', 'message': '请先登录'}
-    resultSet = sql.executeQuery(
-        "select uid from OnlineUser where token = %s and OnlineUser.expireTime > %s",
-        (token, local_now())
-    )
-    if resultSet is None or len(resultSet) == 0:
-        return {'status': 'failed', 'message': '请先登录'}
-    uid = resultSet[0][0]
-    IsTheUserInTeam = sql.executeQuery(
-        "select 1 from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, uid)
-    )
-    if len(IsTheUserInTeam) == 0:
+    rows = sql.executeQuery("SELECT showYouInThisTeam FROM ThePermissionsOfTheUserInTheTeam "
+                            "WHERE teamId = %s AND uid = %s", (request.args.get('teamId', type=int), uid))
+    if not rows:
         return {'status': 'failed', 'message': '您不在该团队中'}
-    resultSet = sql.executeQuery(
-        "select showYouInThisTeam from ThePermissionsOfTheUserInTheTeam where teamId = %s and uid = %s",
-        (teamId, uid)
-    )
-    return {'status': 'success', 'data': resultSet[0][0]}
+    return {'status': 'success', 'data': rows[0][0]}
