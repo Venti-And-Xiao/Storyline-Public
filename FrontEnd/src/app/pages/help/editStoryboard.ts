@@ -6,7 +6,7 @@ import { Component } from '@angular/core';
     template: `
         <div class="card">
             <div class="font-semibold text-xl mb-4">编辑分镜表</div>
-            <p>在分镜表编辑界面，你可以通过直接输入相关的内容来编辑分镜表。</p>
+            <p>有编辑权限的成员可以一起编排镜头。实时协作时，「有人编辑」表示另一位成员已打开该镜头。确认保存后，其他人就能看到更新。</p>
             <img src="/assets/help/storyboard-editor.jpeg" alt="分镜表中的镜头列表"
                  width="1564" height="546" loading="lazy" decoding="async"
                  class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
@@ -16,12 +16,10 @@ import { Component } from '@angular/core';
             <img src="/assets/help/storyboard-row.jpeg" alt="分镜行的编辑与确认操作"
                  width="2435" height="1302" loading="lazy" decoding="async"
                  class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
-            <p>
-                在每个分镜结点上，你可以点击“编辑”按钮（就是那个“铅笔”样式的按钮），来编辑当前的分镜结点;
-            </p>
-            <p>
-                你可以点击“更多操作”按钮（就是那个“向下三角形”样式的按钮），来查看更多的操作，比如删除当前的分镜结点、移动当前的分镜结点等。
-            </p>
+            <p>点击铅笔编辑镜头。点旁边的下拉箭头，可以移动或删除该镜头。</p>
+            <h4>核对协作更新</h4>
+            <p>一人改画面描述、另一人改音乐时，两处修改会自动合并。两人改到同一个字段时，请核对差异，选择「保留我的修改」或「载入最新内容」，然后确认保存。</p>
+            <p>如果正在编辑的镜头被其他人删除，可以复制草稿，或将内容另存为新镜头。</p>
         </div>
     `
 })

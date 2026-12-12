@@ -4,6 +4,7 @@ const { EventEmitter } = require('node:events')
 const decoding = require('lib0/decoding')
 const encoding = require('lib0/encoding')
 const sync = require('y-protocols/sync')
+const awareness = require('y-protocols/awareness')
 const Y = require('yjs')
 const { setupWSConnection, setPersistence, getPersistence, docs } = require('./utils.cjs')
 
@@ -215,3 +216,94 @@ test('collaboration grants are scoped to the script and expire in both versions'
   }
   assert.equal(canJoin({ url: '/script-10', headers: {} }, secret, expires - 1), false)
 })
+
+test('flow and board tickets require v2 and sign both the room type and ID', () => {
+  const { canJoin } = require('./access.cjs')
+  const { createHmac, randomBytes } = require('node:crypto')
+  const secret = randomBytes(32)
+  const expires = 1900000000
+  for (const room of ['script-10', 'flow-10', 'board-10']) {
+    const signature = createHmac('sha256', secret).update(room + ':' + expires).digest('hex')
+    const ticket = expires + '.' + signature
+    const headers = { 'sec-websocket-protocol': 'storyline-v2, ' + ticket }
+    for (const target of ['script-10', 'flow-10', 'board-10', 'flow-11', 'board-11']) {
+      assert.equal(canJoin({ url: '/' + target, headers }, secret, expires - 1), target === room)
+    }
+    assert.equal(canJoin({ url: '/' + room, headers }, secret, expires), false)
+    headers['sec-websocket-protocol'] = 'storyline-v1, ' + ticket
+    assert.equal(canJoin({ url: '/' + room, headers }, secret, expires - 1), room === 'script-10')
+  }
+})
+
+function sendFrame (conn, type, write) {
+  const encoder = encoding.createEncoder()
+  encoding.writeVarUint(encoder, type)
+  write(encoder)
+  conn.emit('message', encoding.toUint8Array(encoder))
+}
+
+for (const kind of ['flow', 'board']) {
+  test(kind + ' syncs presence only and leaves no stored document', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const storage = []
+    usePersistence(t, {
+      async bindState (name) { storage.push('load ' + name) },
+      async writeState (name) { storage.push('save ' + name) }
+    })
+    const room = { url: '/' + kind + '-7' }
+    const sender = socket()
+    const peer = socket()
+    const script = socket()
+    const other = socket()
+    await setupWSConnection(sender, room)
+    await setupWSConnection(peer, room)
+    await setupWSConnection(script, { url: '/script-7' })
+    await setupWSConnection(other, { url: kind === 'board' ? '/flow-7' : '/board-7' })
+    const scriptMessages = script.messages.length
+    const doc = docs.get('v2-' + kind + '-7')
+    const local = new Y.Doc()
+    const remote = new Y.Doc()
+    t.after(() => { local.destroy(); remote.destroy() })
+    local.getText('content').insert(0, 'Must remain local')
+    sendFrame(sender, 0, encoder => sync.writeSyncStep2(encoder, local))
+    sendFrame(sender, 0, encoder => sync.writeUpdate(encoder, Y.encodeStateAsUpdate(local)))
+    assert.equal(sender.messages.length, 0)
+    assert.equal(peer.messages.length, 0)
+    assert.deepEqual(Y.encodeStateAsUpdate(doc), Y.encodeStateAsUpdate(remote))
+
+    sendFrame(peer, 0, encoder => sync.writeSyncStep1(encoder, remote))
+    const handshake = decoding.createDecoder(peer.messages.pop())
+    assert.equal(decoding.readVarUint(handshake), 0)
+    assert.equal(decoding.readVarUint(handshake), sync.messageYjsSyncStep2)
+    assert.deepEqual(decoding.readVarUint8Array(handshake), Y.encodeStateAsUpdate(remote))
+
+    const source = new awareness.Awareness(local)
+    const target = new awareness.Awareness(remote)
+    const receive = () => {
+      assert.equal(peer.messages.length, 1)
+      const decoder = decoding.createDecoder(peer.messages.pop())
+      assert.equal(decoding.readVarUint(decoder), 1)
+      awareness.applyAwarenessUpdate(target, decoding.readVarUint8Array(decoder), peer)
+      return target.getStates().get(local.clientID)
+    }
+    const state = { user: { name: 'Alice' }, revision: 'r2' }
+    // Reconnect the same client ID before the room expires, then leave again.
+    for (const client of [sender, socket()]) {
+      if (client !== sender) await setupWSConnection(client, room)
+      source.setLocalState(state)
+      const update = awareness.encodeAwarenessUpdate(source, [local.clientID])
+      sendFrame(client, 1, encoder => encoding.writeVarUint8Array(encoder, update))
+      assert.deepEqual(receive(), state)
+      client.emit('close')
+      assert.equal(receive(), undefined)
+    }
+    assert.equal(script.messages.length, scriptMessages)
+    assert.equal(other.messages.length, 0)
+    peer.emit('close')
+    other.emit('close')
+    t.mock.timers.tick(60000)
+    assert.equal(doc.isDestroyed, true)
+    assert.deepEqual([...docs.keys()], ['v2-script-7'])
+    assert.deepEqual(storage, ['load v2-script-7'])
+  })
+}

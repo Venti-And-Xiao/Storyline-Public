@@ -14,7 +14,7 @@ import { returnUrl } from '../../auth/session';
 import { Storyline } from '../../service/Storyline.service';
 import { changeLabel, connect, createDiagram, fit, labelOf, loadDiagram, Mode, palette, Piece, placeNode } from './diagram';
 import { canEdit } from './document';
-import { SaveQueue } from '../save-queue';
+import { FlowSession } from './flow-session';
 
 type DialogName = 'detail' | 'label' | 'info' | 'help' | 'export' | 'delete';
 type Drag = { item: Piece; id: number; x: number; y: number; moved: boolean };
@@ -61,7 +61,9 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     mode: Mode = 'select';
     source?: GraphNode;
     drag?: Drag;
-    saves?: SaveQueue;
+    session?: FlowSession;
+    get saves() { return this.session?.saves; }
+    revoked = false;
     dialog?: DialogName;
     draft = '';
     info?: Storyline;
@@ -88,8 +90,9 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     private teardown() {
         this.request?.abort();
         if (this.menu.actions().length) this.menu.actions.set([]);
-        this.saves?.dispose();
-        this.saves = undefined;
+        this.session?.dispose();
+        this.session = undefined;
+        this.revoked = false;
         this.graph?.dispose();
         this.graph = undefined;
         this.drag = this.source = this.dialog = this.editingCell = undefined;
@@ -119,19 +122,23 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
         this.request = new AbortController();
         const { signal } = this.request;
         try {
-            if (!this.key.StorylineId || !['personal', 'team'].includes(this.key.StorylineType)) {
+            if (!/^[1-9][0-9]{0,19}$/.test(this.key.StorylineId) || !['personal', 'team'].includes(this.key.StorylineType)) {
                 throw new Error('故事线链接不完整，请返回列表重新打开');
             }
             const result = await this.call('load?' + new URLSearchParams(this.key));
             if (signal.aborted) return;
             this.documentName = result.StorylineName || '未命名故事线';
-            this.canManage = canEdit(result);
+            this.canManage = result.canEdit ?? canEdit(result);
             this.editable = this.canManage && this.route.snapshot.data['edit'] === true;
             this.mode = this.editable ? 'select' : 'pan';
             this.title.setTitle(this.documentName + (this.editable ? ' · 编辑' : ' · 预览') + ' - Storyline');
             const graph = this.graph = createDiagram(this.surface.nativeElement, this.editable, () => this.mode);
             loadDiagram(graph, result.data, this.editable);
-            if (this.editable) this.bindEditor(graph);
+            if (this.editable) {
+                if (!result.revision) throw new Error('请更新故事线服务后再编辑');
+                this.bindEditor(graph);
+                this.session.start(result);
+            }
             else graph.on('cell:click', ({ cell, view }) => {
                 const fullText = labelOf(cell);
                 if (fullText && fullText !== view.container.querySelector('text')?.textContent) {
@@ -171,10 +178,34 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     }
 
     private bindEditor(graph: Graph) {
-        this.saves = new SaveQueue(async () => {
-            await this.call('save', { ...this.key, data: JSON.stringify(graph.toJSON()) });
-        }, () => graph.model.hasActiveBatch());
+        this.session = new FlowSession(graph, this.api, this.key, {
+            busy: () => !!this.drag || this.dialog === 'label' || this.submitting,
+            notify: () => this.updatePresence(),
+            replaced: () => {
+                if (this.source) this.source = graph.getNodes().find(node => node.id === this.source.id);
+                this.canUndo = graph.canUndo();
+                this.canRedo = graph.canRedo();
+                this.countCells();
+                this.updatePresence();
+            },
+            revoked: () => {
+                this.setMode('pan');
+                this.canManage = this.editable = false;
+                this.revoked = true;
+                this.drag = undefined;
+                this.updateMenu();
+                this.notify('编辑权限或登录状态已变更，已停止同步。请导出画布以保留本地修改。', true);
+                this.changes.markForCheck();
+            },
+            rename: name => {
+                if (name && name !== this.documentName) {
+                    this.documentName = name;
+                    this.title.setTitle(name + ' · 编辑 - Storyline');
+                }
+            }
+        });
         graph.on('history:change', () => {
+            if (!this.editable || this.session?.applying) return;
             this.canUndo = graph.canUndo();
             this.canRedo = graph.canRedo();
             this.countCells();
@@ -184,6 +215,7 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
             if (this.adjusting && this.selected[0]) graph.findViewByCell(this.selected[0])?.removeTools();
             this.adjusting = false;
             this.selected = selected;
+            if (!this.session?.applying) this.session?.live.focus(selected.length === 1 ? selected[0].id : undefined);
             graph.clearTransformWidgets();
         });
         graph.on('cell:dblclick', ({ cell }) => {
@@ -204,12 +236,21 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
         });
     }
 
+    private updatePresence() {
+        if (!this.graph || !this.session) return;
+        for (const cell of this.graph.getCells()) {
+            this.graph.findViewByCell(cell)?.container.classList.toggle('peer-selection', !!this.session.live.editorsOf(cell.id));
+        }
+        this.changes.markForCheck();
+    }
+
     private countCells() {
         this.nodeCount = this.graph.getNodes().length;
         this.edgeCount = this.graph.getEdges().length;
     }
 
     get saveLabel() {
+        if (this.revoked) return '已停止同步';
         if (!this.saves) return '只读预览';
         if (this.saves.saving) return '保存中…';
         if (this.saves.error) return '保存失败，点击重试';
@@ -226,6 +267,11 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
         this.notify(ok ? '故事线已保存' : this.saves?.error || '请先完成当前操作', !ok);
     }
 
+    @HostListener('window:online')
+    retryOnReconnect() {
+        if (this.editable && this.saves?.dirty && this.saves.error && !this.session.conflict) void this.saves.flush();
+    }
+
     @HostListener('window:beforeunload', ['$event'])
     protectChanges(event: BeforeUnloadEvent) {
         if (this.saves?.dirty || this.submitting || this.hasDraft()) {
@@ -239,15 +285,17 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     }
 
     async canLeave() {
-        if (this.submitting || (this.hasDraft() && !confirm('文字尚未应用，放弃这次输入？'))) return false;
+        if (this.session?.conflict || this.submitting || (this.hasDraft() && !confirm('文字尚未应用，放弃这次输入？'))) return false;
+        if (this.dialog === 'label') this.dialog = undefined;
         if (!this.saves?.dirty || await this.saves.flush()) return true;
+        if (this.session?.conflict) return false;
         return confirm('修改尚未保存，离开将丢失这些修改。确定离开？');
     }
 
     async back() {
         if (await this.canLeave()) {
-            this.saves?.dispose();
-            this.saves = undefined;
+            this.session?.dispose();
+            this.session = undefined;
             this.dialog = undefined;
             window.location.assign(this.reference);
         }
@@ -365,6 +413,7 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     }
 
     applyLabel() {
+        if (!this.editable || !this.session.live.checkLogin()) return;
         const text = this.draft.trim();
         if (!text && !this.editingEdge) return;
         if (text !== labelOf(this.editingCell)) changeLabel(this.editingCell, text);
@@ -401,7 +450,7 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
 
     @HostListener('document:keydown', ['$event'])
     shortcuts(e: KeyboardEvent) {
-        if (e.defaultPrevented || e.isComposing || !this.ready || this.dialog) return;
+        if (e.defaultPrevented || e.isComposing || !this.ready || this.dialog || this.session?.conflict) return;
         const target = e.target as HTMLElement;
         if (target.closest('input,textarea,select,[contenteditable],.p-dialog,.p-popover')) return;
         const cmd = e.ctrlKey || e.metaKey;
@@ -452,7 +501,7 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
     }
 
     async submitInfo(remove = false) {
-        if (!this.canManage || this.submitting) return;
+        if (!this.canManage || this.submitting || !this.session?.live.checkLogin()) return;
         if (remove && this.saves?.dirty && !(await this.saves.flush())) {
             this.notify('请先保存画布，再移入回收站', true);
             return;
@@ -463,8 +512,8 @@ export class StorylineWorkspace implements OnInit, OnDestroy {
             await this.call(remove ? 'delete' : 'save/info', remove ? this.key : { ...this.info, ...this.key });
             this.dialog = undefined;
             if (remove) {
-                this.saves?.dispose();
-                this.saves = undefined;
+                this.session?.dispose();
+                this.session = undefined;
                 this.submitting = false;
                 window.location.assign(this.reference);
             } else {

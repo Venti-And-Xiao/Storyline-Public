@@ -1,5 +1,8 @@
+import json
+
 from flask import Blueprint, request, jsonify
 
+from server.api.collaboration import editor_ticket, revision
 from server.sessions import verifyUserLogin
 from server.SQL import sql
 
@@ -358,157 +361,122 @@ def storyline_team_restore():
     return jsonify({'status': 'success'})
 
 
-@storylineView.route('/api/storyline/save', methods=['POST'])
-def save_storyline():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyline_id = data.get('StorylineId')
-    storyline_type = data.get('StorylineType')
-    data = data.get('data')
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    if storyline_type == 'personal':
-        resultSet = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
-            (storyline_id, uid)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-        sql.executeUpdate("update Storyline set data = %s where StorylineId = %s", (data, storyline_id))
-    elif storyline_type == 'team':
-        resultSet = sql.executeQuery(
-            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
-            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (storyline_id, uid)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-        if resultSet[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                                   '剧组管理员']:
-            return jsonify({'status': 'failed', 'message': '您没有权限'})
-        sql.executeUpdate("update Storyline set data = %s where StorylineId = %s", (data, storyline_id))
+FLOW_ADMINS = {'副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员'}
+FLOW_EDITORS = FLOW_ADMINS | {'剧务', '编剧'}
+
+
+def _flow_response(**fields):
+    response = jsonify(fields)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _reject_constant(value):
+    # Python accepts NaN and Infinity by default, but browsers cannot load them.
+    raise ValueError(value)
+
+
+def _valid_graph(raw):
+    if not isinstance(raw, str):
+        return False
+    try:
+        graph = json.loads(raw, parse_constant=_reject_constant)
+    except (ValueError, RecursionError):
+        return False
+    cells = graph.get('cells') if isinstance(graph, dict) else graph
+    if not isinstance(cells, list):
+        return False
+    # X6 can read either a cell array or a document containing one. IDs must
+    # remain unique across nodes and edges for concurrent edits to be merged.
+    ids = set()
+    for cell in cells:
+        if not isinstance(cell, dict):
+            return False
+        cell_id, shape = cell.get('id'), cell.get('shape')
+        if not isinstance(cell_id, str) or not cell_id.strip() or cell_id in ids:
+            return False
+        if not isinstance(shape, str) or not shape.strip():
+            return False
+        ids.add(cell_id)
+    return True
+
+
+@storylineView.get('/api/storyline/load')
+@storylineView.post('/api/storyline/save')
+@storylineView.post('/api/storyline/save/info', defaults={'metadata': True})
+def storyline_document(metadata=False):
+    logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
+    if not logged_in:
+        return _flow_response(status='failed', code='forbidden', message='未登录')
+    saving = request.method == 'POST'
+    params = request.get_json(silent=True) if saving else request.args
+    raw_id = str(params.get('StorylineId')) if isinstance(params, dict) else ''
+    if not raw_id.isascii() or not raw_id.isdigit() or len(raw_id) > 20 or not 0 < int(raw_id) < 2**64:
+        return _flow_response(status='failed', message='未指定故事线')
+    storyline_id = int(raw_id)
+    scope = params.get('StorylineType')
+    if scope == 'personal':
+        query = ("SELECT s.data, s.StorylineName, s.isInTrashBin, '' FROM Storyline s "
+                 "JOIN Storyline_personal p ON p.StorylineId = s.StorylineId "
+                 "WHERE s.StorylineId = %s AND p.uid = %s")
+    elif scope == 'team':
+        query = ("SELECT s.data, s.StorylineName, s.isInTrashBin, m.PermissionName FROM Storyline s "
+                 "JOIN Storyline_team t ON t.StorylineId = s.StorylineId "
+                 "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId "
+                 "WHERE s.StorylineId = %s AND m.uid = %s")
     else:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    return jsonify({'status': 'success'})
+        return _flow_response(status='failed', message='故事线类型错误')
+
+    # Lock the membership and document in the same transaction as the version
+    # check. A stale client must merge the current graph before it can save.
+    with sql.transaction() as cursor:
+        cursor.execute(query + (' FOR UPDATE' if saving else ''), (storyline_id, uid))
+        row = cursor.fetchone()
+        if not row:
+            return _flow_response(status='failed', code='forbidden', message='故事线不存在或无权查看')
+        stored, name, trashed, role = row
+        owner = scope == 'personal'
+        can_edit = not trashed and (owner or role in FLOW_EDITORS)
+        if saving and not can_edit:
+            return _flow_response(status='failed', code='forbidden', message='您没有编辑权限或故事线已删除')
+        if metadata:
+            return _save_flow_info(cursor, storyline_id, params)
+
+        current = revision(stored)
+        if not saving:
+            result = dict(status='success', StorylineName=name, isInTrash=trashed, isOwner=owner,
+                          isAdminInTeam=role in FLOW_ADMINS, PermissionName=role, canEdit=can_edit, revision=current)
+            if params.get('revision') == current:
+                result['unchanged'] = True
+            else:
+                result['data'] = stored
+            if can_edit:
+                result.update(editorUser=str(uid), editorTicket=editor_ticket(f'flow-{storyline_id}'))
+            return _flow_response(**result)
+
+        if params.get('revision') != current:
+            return _flow_response(status='failed', code='conflict', message='故事线已更新，请先合并最新版本',
+                                  revision=current, data=stored)
+        incoming = params.get('data')
+        if not _valid_graph(incoming):
+            return _flow_response(status='failed', code='invalid_graph', message='故事线数据格式错误或节点编号重复')
+        if incoming != stored:
+            cursor.execute('UPDATE Storyline SET data = %s WHERE StorylineId = %s', (incoming, storyline_id))
+    return _flow_response(status='success', revision=revision(incoming))
 
 
-@storylineView.route('/api/storyline/load', methods=['GET'])
-def load_storyline():
-    cookies = request.headers.get('Cookies')
-    storyline_id = request.args.get('StorylineId')
-    storyline_type = request.args.get('StorylineType')
-    isLogin, uid = verifyUserLogin(cookies)
-    isAdminInTeam = False
-    isOwner = False
-    PermissionName = ''
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    if storyline_type == 'personal':
-        resultSet = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
-            (storyline_id, uid)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-        resultSet1 = sql.executeQuery(
-            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = %s",
-            (storyline_id,)
-        )
-        isOwner = True
-    elif storyline_type == 'team':
-        resultSet = sql.executeQuery(
-            "select PermissionName from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
-            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (storyline_id, uid)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-        isAdminInTeam = False
-        if resultSet[0][0] in ['副导演', '导演', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员']:
-            isAdminInTeam = True
-        PermissionName = resultSet[0][0]
-        resultSet1 = sql.executeQuery(
-            "select data, StorylineName, isInTrashBin from Storyline where StorylineId = %s",
-            (storyline_id,)
-        )
-    else:
-        return jsonify({'status': 'failed', 'message': '参数错误'})
-    return jsonify({'status': 'success', 'data': resultSet1[0][0], 'StorylineName': resultSet1[0][1],
-                    'isInTrash': resultSet1[0][2], 'isAdminInTeam': isAdminInTeam, 'PermissionName': PermissionName,
-                    'isOwner': isOwner})
-
-
-@storylineView.route('/api/storyline/save/info', methods=['POST'])
-def storyline_save_info():
-    data = request.get_json()
-    cookies = request.headers.get('Cookies')
-    storyline_id = data.get('StorylineId')
-    storyline_type = data.get('StorylineType')
-    storyline_name = data.get('StorylineName')
-    storyline_description = data.get('StorylineDescription')
-    is_storyline_public = data.get('isStorylinePublic')
-    is_storyline_finished = data.get('isStorylineFinished')
-    is_storyline_in_trash_bin = data.get('isStorylineInTrashBin')
-    storyline_cover = data.get('Cover', data.get('coverUrl'))
-    isLogin, uid = verifyUserLogin(cookies)
-    if not isLogin:
-        return jsonify({'status': 'failed', 'message': '未登录'})
-    if storyline_type == 'personal':
-        resultSet = sql.executeQuery(
-            "select 1 from Storyline_personal where StorylineId = %s and uid = %s",
-            (storyline_id, uid)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不是此剧本的所有者'})
-        sql.executeUpdate(
-            "update Storyline set StorylineName = %s, StorylineDescription = %s, isPublic = %s, isFinished = %s, "
-            "isInTrashBin = %s, cover = COALESCE(%s, cover) where StorylineId = %s",
-            (
-                storyline_name,
-                storyline_description,
-                is_storyline_public,
-                is_storyline_finished,
-                is_storyline_in_trash_bin,
-                storyline_cover,
-                storyline_id,
-            )
-        )
-        return jsonify({'status': 'success'})
-    elif storyline_type == 'team':
-        resultSet = sql.executeQuery(
-            "select Storyline_team.teamId from Storyline_team, ThePermissionsOfTheUserInTheTeam where "
-            "Storyline_team.StorylineId = %s and Storyline_team.teamId = ThePermissionsOfTheUserInTheTeam.teamId "
-            "and ThePermissionsOfTheUserInTheTeam.uid = %s",
-            (storyline_id, uid)
-        )
-        if len(resultSet) == 0:
-            return jsonify({'status': 'failed', 'message': '您不在此团队中'})
-        teamId = resultSet[0][0]
-        resultSet1 = sql.executeQuery(
-            "select PermissionName from ThePermissionsOfTheUserInTheTeam where uid = %s and teamId = %s",
-            (uid, teamId)
-        )
-        if resultSet1[0][0] not in ['剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人',
-                                    '剧组管理员']:
-            return jsonify({'status': 'failed', 'message': '您没有权限'})
-        sql.executeUpdate(
-            "update Storyline set StorylineName = %s, StorylineDescription = %s, isPublic = %s, isFinished = %s, "
-            "isInTrashBin = %s, cover = COALESCE(%s, cover) where StorylineId = %s",
-            (
-                storyline_name,
-                storyline_description,
-                is_storyline_public,
-                is_storyline_finished,
-                is_storyline_in_trash_bin,
-                storyline_cover,
-                storyline_id,
-            )
-        )
-        return jsonify({'status': 'success'})
-    return jsonify({'status': 'failed', 'message': '参数错误'})
+def _save_flow_info(cursor, storyline_id, params):
+    # Only the explicit delete/restore routes may change the trash flag.
+    if not isinstance(params.get('StorylineName'), str) or not params['StorylineName'].strip():
+        return _flow_response(status='failed', message='未指定故事线名称')
+    cursor.execute(
+        "UPDATE Storyline SET StorylineName = %s, StorylineDescription = %s, "
+        "isPublic = COALESCE(%s, isPublic), isFinished = COALESCE(%s, isFinished), "
+        "cover = COALESCE(%s, cover) WHERE StorylineId = %s",
+        (params['StorylineName'], params.get('StorylineDescription'), params.get('isStorylinePublic'),
+         params.get('isStorylineFinished'), params.get('Cover', params.get('coverUrl')), storyline_id)
+    )
+    return _flow_response(status='success')
 
 
 @storylineView.route('/api/storyline/get/info', methods=['GET'])

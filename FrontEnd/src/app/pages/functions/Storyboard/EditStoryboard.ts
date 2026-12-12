@@ -1,9 +1,12 @@
 declare var MuiPlayer: any;
 
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDragPreview, CdkDropList } from '@angular/cdk/drag-drop';
 import { moveAfter } from './shot-order';
+import { anchorOptions, reconcileShot, shotText, visibleShots } from './shot-draft';
+import { LiveUpdates } from '../live-updates';
+import { returnUrl } from '../../auth/session';
 import { TableModule } from 'primeng/table';
 import { Button, ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
@@ -15,6 +18,7 @@ import { Textarea } from 'primeng/textarea';
 import { NgIf } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { Toast } from 'primeng/toast';
 import { Select } from 'primeng/select';
@@ -71,17 +75,25 @@ import { ApiService } from '../../../layout/service/api.service';
                               optionValue="value" optionLabel="isStoryboardPublic"
                               placeholder="{{ storyboard.isPublic? '是': '否' }}" [style]="{width: '32rem'}" />
                     <div class="flex gap-4">
-                        <p-button label="保存" icon="pi pi-check" (click)="saveStoryboardInfo()"></p-button>
+                        <p-button label="保存" icon="pi pi-check" [disabled]="!canEdit" (click)="saveStoryboardInfo()"></p-button>
                     </div>
                 </div>
             </div>
         </p-dialog>
 
         <p-dialog header="添加分镜" [(visible)]="addStoryboardNodeWindowDisplay" modal="modal"
-                  [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
-            <div class="flex flex-col gap-4">
+                  [focusOnShow]="false" (onShow)="focusShot(addedShot)"
+                  [closable]="!savingNode" [closeOnEscape]="!savingNode"
+                  [class]="['h-fit']" [style]="{width: 'min(40rem, 95vw)', maxHeight: '88dvh'}">
+            <div class="flex flex-col gap-4" [attr.inert]="savingNode ? '' : null">
+                <div *ngIf="!canEdit" role="alert" class="sync-notice">
+                    当前无法编辑，可先复制未提交的内容。
+                    <p-button label="复制草稿" text (click)="copyDraft()" />
+                </div>
+                <textarea *ngIf="manualCopy" pTextarea readonly [value]="manualCopy" #draft
+                          aria-label="手动复制草稿" (focus)="draft.select()"></textarea>
                 <span>镜号（必填）</span>
-                <input pInputText type="text" placeholder="请输入镜号" [(ngModel)]="NewStoryboardNode.ShotNumber" />
+                <input #addedShot pInputText type="text" placeholder="请输入镜号" [(ngModel)]="NewStoryboardNode.ShotNumber" />
                 <span>镜头运动（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜头运动"
                        [(ngModel)]="NewStoryboardNode.CameraMotion" />
@@ -100,21 +112,16 @@ import { ApiService } from '../../../layout/service/api.service';
                 <input pInputText type="text" placeholder="请输入视频或图片的url"
                        [(ngModel)]="NewStoryboardNode.VideoUrl" />
                 <span>它的前一个镜头（必填）</span>
-                <!--                <select pInputText type="text" placeholder="请输入它的前一个镜头"-->
-                <!--                        [(ngModel)]="ThePrecursorOfNewStoryboardNode" (click)="showStoryboardNodeDescription($event)">-->
-                <!--                    <option *ngFor="let item of storyboardNodeList"-->
-                <!--                            [value]="item.precursor">{{ item.ShotNumber }}-->
-                <!--                    </option>-->
-                <!--                </select>-->
+                <span role="alert" *ngIf="anchorMissing">原来的前一个镜头已被删除，请重新选择插入位置。</span>
                 <p-select [(ngModel)]="ThePrecursorOfNewStoryboardNode" [options]="storyboardNodeList"
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
-                          (click)="showStoryboardNodeDescription()"></p-select>
+                          (onChange)="showStoryboardNodeDescription()"></p-select>
                 <span>前一个镜头相关的描述</span>
                 <textarea pTextarea type="text" placeholder="请输入前一个镜头相关的描述"
                           style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
-                              (click)="addStoryboardNode()"></p-button>
+                              [disabled]="!canEdit || savingNode || anchorMissing" (click)="addStoryboardNode()"></p-button>
                     <p-button label="取消" icon="pi pi-times" class="p-button-text" text outlined
                               severity="warn" (click)="addStoryboardNodeWindowDisplay = false"></p-button>
                 </div>
@@ -122,10 +129,43 @@ import { ApiService } from '../../../layout/service/api.service';
         </p-dialog>
 
         <p-dialog header="修改分镜" [(visible)]="EditStoryboardNodeWindowDisplay" modal="modal"
-                  [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
-            <div class="flex flex-col gap-4">
+                  [focusOnShow]="false" (onShow)="focusShot(editedShot)"
+                  (onHide)="clearEdit()" [closable]="!savingNode" [closeOnEscape]="!savingNode"
+                  [class]="['h-fit']" [style]="{width: 'min(40rem, 95vw)', maxHeight: '88dvh'}">
+            <div class="flex flex-col gap-4" [attr.inert]="savingNode ? '' : null">
+                <div *ngIf="!canEdit" role="alert" class="sync-notice">
+                    当前无法编辑，可先复制未提交的内容。
+                    <p-button label="复制草稿" text (click)="copyDraft()" />
+                </div>
+                <textarea *ngIf="manualCopy" pTextarea readonly [value]="manualCopy" #draft
+                          aria-label="手动复制草稿" (focus)="draft.select()"></textarea>
+                @if (canEdit && editMissing) {
+                    <div class="sync-notice" role="alert">
+                        此镜头已被删除。你的输入仍在下方，可以复制或另存为新镜头。
+                        <div class="flex flex-wrap gap-2">
+                            <p-button label="复制草稿" text (click)="copyDraft()" />
+                            <p-button label="作为新镜头添加" outlined (click)="restoreAsNew()" />
+                        </div>
+                    </div>
+                } @else if (canEdit && editChanged) {
+                    <div class="sync-notice" role="alert">
+                        @if (conflicts.length) {
+                            <p>以下字段存在冲突，请先核对最新内容，再选择保留哪些修改。</p>
+                            @for (conflict of conflicts; track conflict.label) {
+                                <p>{{ conflict.label }}（最新）：{{ conflict.remote || '空' }}</p>
+                            }
+                        } @else {
+                            <p>其他人更新了这个镜头。保存时将自动合并不同字段的修改。</p>
+                        }
+                        <div class="flex flex-wrap gap-2">
+                            <p-button label="复制草稿" text (click)="copyDraft()" />
+                            <p-button label="载入最新内容" outlined (click)="resolveEdit(false)" />
+                            <p-button label="保留我的修改" outlined (click)="resolveEdit(true)" />
+                        </div>
+                    </div>
+                }
                 <span>镜号（必填）</span>
-                <input pInputText type="text" placeholder="请输入镜号" [(ngModel)]="NewStoryboardNode.ShotNumber" />
+                <input #editedShot pInputText type="text" placeholder="请输入镜号" [(ngModel)]="NewStoryboardNode.ShotNumber" />
                 <span>镜头运动（必填）</span>
                 <input pInputText type="text" placeholder="请输入镜头运动"
                        [(ngModel)]="NewStoryboardNode.CameraMotion" />
@@ -143,8 +183,10 @@ import { ApiService } from '../../../layout/service/api.service';
                 <span>视频或图片的url</span>
                 <input pInputText type="text" placeholder="请输入视频或图片的url"
                        [(ngModel)]="NewStoryboardNode.VideoUrl" />
+                <small role="alert" *ngIf="editMissing || conflicts.length">请先查看上方的协作更新，当前草稿尚未保存。</small>
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
+                              [disabled]="!canEdit || savingNode || editMissing || !!conflicts.length"
                               (click)="updateStoryboardNodeContent()"></p-button>
                     <p-button label="取消" icon="pi pi-times" class="p-button-text" text outlined
                               severity="warn" (click)="EditStoryboardNodeWindowDisplay = false"></p-button>
@@ -156,16 +198,14 @@ import { ApiService } from '../../../layout/service/api.service';
 
                   [class]="['h-fit']" [style]="{width: '40vw', height: '60vh'}">
             <div class="flex flex-col gap-4">
+                <span role="alert" *ngIf="moveChanged">分镜表已更新，请重新选择移动位置。</span>
                 <span>它的前一个镜头</span>
                 <p-select [(ngModel)]="ThePrecursorOfNewStoryboardNode1" [options]="storyboardNodeList1"
                           optionLabel="ShotNumber" placeholder="请选择前一个镜头"
-                          (click)="showStoryboardNodeDescription()"></p-select>
-                <!--                <span>前一个镜头相关的描述</span>-->
-                <!--                <textarea pTextarea type="text" placeholder="请输入前一个镜头相关的描述"-->
-                <!--                          style="height: 10rem;" [(ngModel)]="DescriptionOfTheShots" disabled></textarea>-->
+                          (onChange)="moveChanged = false"></p-select>
                 <div class="flex gap-4 flex-row justify-end">
                     <p-button label="确定" icon="pi pi-check" text outlined severity="primary"
-                              (click)="moveTheStoryboardNode()"></p-button>
+                              [disabled]="!canEdit || savingNode || moveChanged" (click)="moveTheStoryboardNode()"></p-button>
                     <p-button label="取消" icon="pi pi-times" class="p-button-text" text outlined
                               severity="warn" (click)="moveStoryboardNodeWindowDisplay = false"></p-button>
                 </div>
@@ -182,7 +222,7 @@ import { ApiService } from '../../../layout/service/api.service';
                 <p-button label="取消" icon="pi pi-times" (click)="displayRemoveStoryboardConfirmationWindow = false"
                           text
                           severity="secondary" />
-                <p-button label="确定" icon="pi pi-check" (click)="deleteTheStoryboard()" severity="danger" outlined
+                <p-button label="确定" icon="pi pi-check" [disabled]="!canEdit || savingNode" (click)="deleteTheStoryboard()" severity="danger" outlined
                           autofocus />
             </ng-template>
         </p-dialog>
@@ -208,7 +248,7 @@ import { ApiService } from '../../../layout/service/api.service';
                 <p-button label="取消" icon="pi pi-times"
                           (click)="displayRemoveStoryboardNodeConfirmationWindow = false"
                           text severity="secondary" />
-                <p-button label="确定" icon="pi pi-check" (click)="deleteTheStoryboardNode()" severity="danger" outlined
+                <p-button label="确定" icon="pi pi-check" [disabled]="!canEdit || savingNode" (click)="deleteTheStoryboardNode()" severity="danger" outlined
                           autofocus />
             </ng-template>
         </p-dialog>
@@ -223,8 +263,8 @@ import { ApiService } from '../../../layout/service/api.service';
                               [routerLink]="['/dashboard']"
                               title="返回到用户面板" />
                     <p-button icon="pi pi-plus" class="mr-2" severity="secondary" text
-                              (click)="addStoryboardNodeWindowDisplay = true; initAddStoryboardNodeWindow()"
-                              title="添加分镜结点" *ngIf="!storyboard.isInTrashBin" />
+                              (click)="initAddStoryboardNodeWindow()"
+                              title="添加分镜结点" *ngIf="canEdit" [disabled]="savingNode" />
                 </ng-template>
 
                 <ng-template #center>
@@ -232,7 +272,7 @@ import { ApiService } from '../../../layout/service/api.service';
                         <p-inputicon>
                             <i class="pi pi-search"></i>
                         </p-inputicon>
-                        <input pInputText placeholder="搜索镜号或分镜描述" (input)="filterStoryboards($event)"
+                        <input pInputText [value]="search" placeholder="搜索镜号或分镜描述" (input)="filterStoryboards($event)"
                                style="width: 14rem">
                     </p-iconfield>
                 </ng-template>
@@ -243,19 +283,24 @@ import { ApiService } from '../../../layout/service/api.service';
                               title="分镜表信息" />
                     <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
                               (click)="displayRemoveStoryboardConfirmationWindow = true"
-                              *ngIf="!storyboard.isInTrashBin" />
+                              *ngIf="canEdit" [disabled]="savingNode" />
                     <p-button icon="pi pi-fw pi-eye" class="mr-2" severity="secondary" text title="预览"
                               (click)="previewStoryboard()" />
-                    <p-button icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
+                    <p-button *ngIf="canEdit" icon="pi pi-check" class="mr-2" severity="secondary" text title="保存"
                               (click)="showInfoViaToast('小提示', '从你插入分镜的那一刻起，系统已经自动保存了你的分镜表')" />
                 </ng-template>
             </p-toolbar>
 
-            <small role="status">{{ savingNode ? '正在保存分镜…' : search ? '清空搜索后可调整顺序' :
-                storyboard.isInTrashBin ? '回收站中的分镜无法调整顺序' : movedId ? '分镜顺序已保存，镜号保持不变。' : '拖动行首的手柄调整顺序，或使用上下箭头逐个移动。顺序自动保存，镜号不变。' }}</small>
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm font-medium" role="status">
+                    {{ revoked ? '已停止同步，请重新打开分镜表' : live?.label || loadStatus }}
+                </span>
+                <small *ngIf="canEdit" role="status">{{ savingNode ? '正在保存分镜…' : search ? '清空搜索后可调整顺序' :
+                    movedId ? '分镜顺序已保存，镜号保持不变。' : '拖动行首的手柄调整顺序，或使用上下箭头逐个移动。顺序自动保存，镜号不变。' }}</small>
+            </div>
             <p-table cdkDropList [cdkDropListDisabled]="!canSort" (cdkDropListDropped)="dropShot($event)"
                      [(first)]="first" [rowTrackBy]="trackShot" [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
-                     [class]="['h-full']" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 20, 30]"
+                     [class]="['h-full']" [paginator]="true" [(rows)]="pageSize" [rowsPerPageOptions]="[10, 20, 30]"
                     >
                 <ng-template #header>
                     <tr>
@@ -272,7 +317,8 @@ import { ApiService } from '../../../layout/service/api.service';
                     </tr>
                 </ng-template>
                 <ng-template #body let-storyboardNode>
-                    <tr cdkDrag [class.just-moved]="movedId === storyboardNode.StoryboardNodeId" [cdkDragData]="storyboardNode" cdkDragLockAxis="y" [cdkDragDisabled]="!canSort">
+                    <tr cdkDrag [class.just-moved]="movedId === storyboardNode.StoryboardNodeId" [cdkDragData]="storyboardNode" cdkDragLockAxis="y" [cdkDragDisabled]="!canSort"
+                        (cdkDragStarted)="dragging = true" (cdkDragEnded)="endDrag()">
                         <td>
                             <div class="sort-controls">
                                 <span cdkDragHandle class="grip pi pi-bars" [class.locked]="!canSort" title="拖动调整顺序"></span>
@@ -302,7 +348,11 @@ import { ApiService } from '../../../layout/service/api.service';
                             <span class="text-base"
                                   *ngIf="storyboardNode.VideoUrl !== '' && storyboardNode.VideoUrl !== null && isVideoOrImageFile(storyboardNode.VideoUrl) === -1">当前视频格式不支持预览</span>
                         </td>
-                        <td>{{ storyboardNode.ShotNumber }}</td>
+                        <td>
+                            {{ storyboardNode.ShotNumber }}
+                            <small *ngIf="live?.editorsOf(storyboardNode.StoryboardNodeId)"
+                                   class="block text-primary">有人编辑</small>
+                        </td>
                         <td>{{ storyboardNode.CameraMotion }}</td>
                         <td>{{ storyboardNode.Shots }}</td>
                         <td>{{ storyboardNode.DescriptionOfTheShots }}</td>
@@ -317,8 +367,10 @@ import { ApiService } from '../../../layout/service/api.service';
                         </td>
                         <td>
                             <p-button icon="pi pi-pencil" class="mr-2" severity="info" text
+                                      *ngIf="canEdit" [disabled]="savingNode"
                                       (click)="initEditStoryboardNodeWindow(storyboardNode)" />
                             <button type="button" pButton icon="pi pi-chevron-down" text
+                                    *ngIf="canEdit" [disabled]="savingNode"
                                     (click)="menu.toggle($event); selectedStoryboardNodeId = storyboardNode.StoryboardNodeId"></button>
                         </td>
                     </tr>
@@ -327,6 +379,8 @@ import { ApiService } from '../../../layout/service/api.service';
         </div>
     `,
     styles: `
+        .sync-notice { border-left: 3px solid var(--primary-color); padding: .75rem; overflow-wrap: anywhere; }
+        .sync-notice p { margin: 0 0 .5rem; white-space: pre-wrap; }
         .sort-controls { display: flex; align-items: center; gap: 2px; }
         .sort-controls button, .grip { display: grid; place-items: center; min-width: 32px; min-height: 36px; border-radius: 6px; }
         .sort-controls button:not(:disabled):hover, .grip:hover { color: var(--primary-color); background: var(--surface-hover); }
@@ -341,7 +395,7 @@ import { ApiService } from '../../../layout/service/api.service';
     `,
     providers: [MessageService]
 })
-export class EditStoryboard implements OnInit, AfterViewInit {
+export class EditStoryboard implements OnInit, OnDestroy {
 
     @ViewChild('videoPlayer') videoPlayer: ElementRef<HTMLVideoElement>;
     @ViewChild('muiPlayerContainer') muiPlayerContainer: ElementRef;
@@ -374,7 +428,6 @@ export class EditStoryboard implements OnInit, AfterViewInit {
             label: '在此之前插入',
             icon: 'pi pi-arrow-up-left',
             command: () => {
-                this.addStoryboardNodeWindowDisplay = true;
                 this.initInsertStoryboardNodeFront();
             }
         },
@@ -382,7 +435,6 @@ export class EditStoryboard implements OnInit, AfterViewInit {
             label: '在此之后插入',
             icon: 'pi pi-arrow-down-left',
             command: () => {
-                this.addStoryboardNodeWindowDisplay = true;
                 this.initInsertStoryboardNodeBack();
             }
         },
@@ -390,7 +442,7 @@ export class EditStoryboard implements OnInit, AfterViewInit {
             label: '删除',
             icon: 'pi pi-trash',
             command: () => {
-                this.displayRemoveStoryboardNodeConfirmationWindow = true;
+                if (this.selectedShot()) this.displayRemoveStoryboardNodeConfirmationWindow = true;
             }
         },
         {
@@ -490,61 +542,57 @@ export class EditStoryboard implements OnInit, AfterViewInit {
         }
     }
 
-    ngOnInit(): void {
-        this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
-        this.type = this.route.snapshot.queryParams['type'];
-        this.reference = this.route.snapshot.queryParams['reference'];
-        if (this.type === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => {
-                if (response.status == 200) {
-                    return response.json();
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                    return { status: 'error' };
-                }
-            }).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                    this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
-                } else {
-                    this.titleService.setTitle('好像出了点问题 - Storyline');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-            this.loadStoryboardNodes();
-        } else if (this.type === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => {
-                if (response.status == 200) {
-                    return response.json();
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                    return { status: 'error' };
-                }
-            }).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                    this.titleService.setTitle('正在编辑分镜表：' + data.data.StoryboardName + ' - Storyline');
-                } else {
-                    this.titleService.setTitle('好像出了点问题 - Storyline');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-            this.loadStoryboardNodes();
-        }
+    private routeChanges?: Subscription;
+    private session = new AbortController();
+    private revision = '';
+    private editorUser?: string;
+    live?: LiveUpdates;
+    revoked = false;
+    loadStatus = '正在加载分镜…';
+    savingNode = false;
+    dragging = false;
+    search = '';
+    first = 0;
+    pageSize = 10;
+    movedId?: string;
+    trackShot = (_: number, shot: storyboardNodes) => shot.StoryboardNodeId;
+
+    ngOnInit() {
+        this.routeChanges = this.route.queryParams.subscribe(params => {
+            this.reference = returnUrl(params['reference'] || '/dashboard/StoryboardList');
+            if (params['id'] === this.storyboardId.toString() && this.type === params['type']) return;
+            this.endSession();
+            this.session = new AbortController();
+            this.search = this.revision = '';
+            this.first = 0;
+            this.storyboard = {};
+            this.setShots([]);
+            this.revoked = this.dragging = this.savingNode = false;
+            this.showStoryboardWindow = this.displayRemoveStoryboardConfirmationWindow = false;
+            this.closeNodeDialogs();
+            this.type = params['type'];
+            const id = params['id'];
+            if (!['personal', 'team'].includes(this.type) || !/^[1-9][0-9]{0,19}$/.test(id)) {
+                this.storyboardId = -1n;
+                this.loadStatus = '分镜表参数无效';
+                return;
+            }
+            this.storyboardId = BigInt(id);
+            this.loadStatus = '正在加载分镜…';
+            void this.loadBoardInfo();
+            void this.loadStoryboardNodes();
+        });
+    }
+
+    private endSession() {
+        this.session.abort();
+        this.live?.dispose();
+        this.live = undefined;
+    }
+
+    ngOnDestroy() {
+        this.routeChanges?.unsubscribe();
+        this.endSession();
     }
 
     private get boardApi() {
@@ -552,32 +600,101 @@ export class EditStoryboard implements OnInit, AfterViewInit {
         return ApiService.getApiUrl() + '/api/storyboard/' + scope + '/';
     }
 
-    async loadStoryboardNodes() {
+    private async loadBoardInfo() {
+        const { signal } = this.session;
         try {
-            const response = await fetch(this.boardApi + 'getStoryboardNodes?storyboardId=' + this.storyboardId, {
-                headers: { 'Cookies': document.cookie }
+            const response = await fetch(this.boardApi + 'storyboardInfo?storyboardId=' + this.storyboardId, {
+                headers: { 'Cookies': document.cookie }, signal
             });
-            const data = await response.json();
-            if (data.status !== 'success') {
-                this.showErrorViaToast('加载失败', data.message);
+            const result = await response.json();
+            if (signal.aborted) return;
+            if (!response.ok || result.status !== 'success') {
+                this.showErrorViaToast('加载失败', result.message || '无法读取分镜表信息');
                 return;
             }
-            this.setShots(data.data);
+            this.storyboard = result.data;
+            this.titleService.setTitle('正在编辑分镜表：' + this.storyboard.StoryboardName + ' - Storyline');
+            this.cdr.markForCheck();
         } catch {
-            this.showErrorViaToast('加载失败', '请稍后再试');
+            if (!signal.aborted) this.showErrorViaToast('加载失败', '无法读取分镜表信息');
         }
     }
 
-    savingNode = false;
-    search = '';
-    first = 0;
-    movedId?: string;
-    trackShot = (_: number, shot: storyboardNodes) => shot.StoryboardNodeId;
+    private async fetchShots(signal: AbortSignal, revision = '') {
+        const query = new URLSearchParams({ storyboardId: String(this.storyboardId) });
+        if (revision) query.set('revision', revision);
+        const response = await fetch(this.boardApi + 'getStoryboardNodes?' + query, {
+            headers: { 'Cookies': document.cookie }, signal, cache: 'no-store'
+        });
+        return response.json();
+    }
+
+    async loadStoryboardNodes() {
+        const { signal } = this.session;
+        const live = new LiveUpdates('board', String(this.storyboardId), {
+            busy: () => this.dragging || this.savingNode,
+            notify: () => this.cdr.markForCheck(),
+            revoked: () => this.stopEditing(),
+            refresh: async readSignal => {
+                const revision = this.revision;
+                const result = await this.fetchShots(readSignal, revision);
+                if (signal.aborted || readSignal.aborted || !live.checkLogin()) return result;
+                if (result.status !== 'success' || !result.canEdit || result.editorUser !== this.editorUser) return result;
+                if (this.dragging || this.savingNode || revision !== this.revision) {
+                    live.refresh();
+                } else if (!result.unchanged && result.revision !== revision) {
+                    this.applySnapshot(result);
+                }
+                return result;
+            }
+        });
+        try {
+            const initial = await this.fetchShots(signal);
+            if (signal.aborted || !live.checkLogin()) return;
+            if (initial.status !== 'success') {
+                this.loadStatus = initial.message || '无法加载分镜';
+                this.showErrorViaToast('加载失败', this.loadStatus);
+                return;
+            }
+            this.applySnapshot(initial);
+            if (initial.canEdit === true) {
+                this.editorUser = initial.editorUser;
+                this.live = live;
+                live.start(initial);
+            } else {
+                this.loadStatus = '只读模式';
+            }
+        } catch {
+            if (!signal.aborted) {
+                this.loadStatus = '加载失败，请重新打开分镜表';
+                this.showErrorViaToast('加载失败', '请稍后再试');
+            }
+        } finally {
+            if (this.live !== live) live.dispose();
+            if (!signal.aborted) this.cdr.markForCheck();
+        }
+    }
+
+    private stopEditing() {
+        this.revoked = true;
+        this.live?.dispose();
+        this.live = undefined;
+        this.displayRemoveStoryboardNodeConfirmationWindow = this.moveStoryboardNodeWindowDisplay = false;
+        this.showWarnViaToast('协作已停止', '编辑权限或登录状态已变化，未提交的输入可复制保留。');
+        this.cdr.markForCheck();
+    }
+
+    get canEdit() {
+        return !!this.live && !this.revoked && !this.storyboard.isInTrashBin;
+    }
 
     get canSort() {
-        return !this.search && this.storyboard.isInTrashBin === false && !!this.storyboard.StoryboardId
-            && this.storyboard.StoryboardId !== -1n
-            && !this.savingNode && this.originalStoryboardNodes.length > 1;
+        return this.canEdit && !this.search && !this.savingNode && this.originalStoryboardNodes.length > 1;
+    }
+
+    endDrag() {
+        this.dragging = false;
+        this.live?.refresh();
     }
 
     dropShot(event: CdkDragDrop<unknown>) {
@@ -592,79 +709,92 @@ export class EditStoryboard implements OnInit, AfterViewInit {
     }
 
     private async saveNode(action: string, fields: object, message: string, movedId?: string) {
-        if (this.savingNode) return;
+        const live = this.live;
+        if (!this.canEdit || this.savingNode || !live?.checkLogin()) return;
+        const { signal } = this.session;
         this.savingNode = true;
         this.movedId = undefined;
+        const revision = action === 'updateStoryboardNodeContent' ? this.editRevision : this.revision;
         try {
             const response = await fetch(this.boardApi + action, {
-                method: 'POST',
+                method: 'POST', signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
                 headers: { 'Content-Type': 'application/json', 'Cookies': document.cookie },
-                body: JSON.stringify({ ...fields, StoryboardId: this.storyboardId.toString() })
+                body: JSON.stringify({ ...fields, StoryboardId: String(this.storyboardId), revision })
             });
             const data = await response.json();
-            if (data.status !== 'success') {
+            if (signal.aborted || !live.checkLogin()) return;
+            if (data.code === 'forbidden') {
+                this.stopEditing();
+                return;
+            }
+            if (data.code === 'conflict') {
+                this.applySnapshot(data);
+                this.showWarnViaToast('分镜已更新', data.message || '请核对最新内容后重试');
+                return;
+            }
+            if (!response.ok || data.status !== 'success') {
                 this.showErrorViaToast('操作失败', data.message);
                 return;
             }
-            if (Array.isArray(data.data)) {
-                this.setShots(data.data);
-            } else {
-                await this.loadStoryboardNodes();
-            }
+            this.applySnapshot(data, true);
+            live.publish(this.revision);
             this.movedId = movedId;
             if (!movedId) this.showSuccessViaToast('成功', message);
-            this.addStoryboardNodeWindowDisplay = this.EditStoryboardNodeWindowDisplay = false;
-            this.displayRemoveStoryboardNodeConfirmationWindow = this.moveStoryboardNodeWindowDisplay = false;
         } catch {
-            this.showErrorViaToast('操作失败', '请稍后再试');
+            if (!signal.aborted) this.showErrorViaToast('未能确认保存结果', '请核对最新分镜后再重试');
         } finally {
-            this.savingNode = false;
+            if (!signal.aborted) {
+                this.savingNode = false;
+                this.cdr.markForCheck();
+                live.refresh();
+            }
         }
+    }
+
+    private closeNodeDialogs() {
+        this.addStoryboardNodeWindowDisplay = this.EditStoryboardNodeWindowDisplay = false;
+        this.displayRemoveStoryboardNodeConfirmationWindow = this.moveStoryboardNodeWindowDisplay = false;
+        this.clearEdit();
+    }
+
+    private applySnapshot(result: { revision: string; data: storyboardNodes[] }, saved = false) {
+        if (!Array.isArray(result.data) || !result.revision) throw new Error('分镜数据不完整');
+        if (saved) this.closeNodeDialogs();
+        this.revision = result.revision;
+        this.movedId = undefined;
+        this.setShots(result.data);
+        // Forms hold detached drafts. Refresh references by stable ID, never by row index or shot number.
+        if (this.EditStoryboardNodeWindowDisplay) this.checkEdit();
+        if (this.addStoryboardNodeWindowDisplay) this.setAnchor(this.ThePrecursorOfNewStoryboardNode?.precursor);
+        if (this.displayRemoveStoryboardNodeConfirmationWindow) {
+            this.displayRemoveStoryboardNodeConfirmationWindow = false;
+            this.showWarnViaToast('分镜已更新', '已取消删除，请重新核对镜头。');
+        }
+        if (this.moveStoryboardNodeWindowDisplay) {
+            this.moveStoryboardNodeWindowDisplay = false;
+            this.initMoveStoryboardNodeWindow();
+            this.moveChanged = true;
+        }
+    }
+
+    private selectedShot() {
+        const shot = this.originalStoryboardNodes.find(node => node.StoryboardNodeId === this.selectedStoryboardNodeId);
+        if (!shot) this.showWarnViaToast('分镜已更新', '所选镜头已不存在，请重新选择。');
+        return shot;
     }
 
     initInsertStoryboardNodeFront() {
-        const selected = this.originalStoryboardNodes.find(node => node.StoryboardNodeId === this.selectedStoryboardNodeId);
-        this.initAddStoryboardNodeWindow(selected?.precursor);
+        const selected = this.selectedShot();
+        if (selected) this.initAddStoryboardNodeWindow(selected.precursor);
     }
 
     protected initEditStoryboardInfoWindow() {
-        if (this.type === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        } else if (this.type === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/storyboard/team/storyboardInfo?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    this.storyboard = data.data;
-                } else {
-                    this.showErrorViaToast('好像出了点问题', '请稍后再试');
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        }
+        void this.loadBoardInfo();
     }
 
     initInsertStoryboardNodeBack() {
-        this.initAddStoryboardNodeWindow(this.selectedStoryboardNodeId);
+        const selected = this.selectedShot();
+        if (selected) this.initAddStoryboardNodeWindow(selected.StoryboardNodeId);
     }
 
     goBack() {
@@ -688,7 +818,7 @@ export class EditStoryboard implements OnInit, AfterViewInit {
             this.showWarnViaToast('警告', '请填写时长');
             return;
         }
-        if (this.ThePrecursorOfNewStoryboardNode.precursor === undefined || this.ThePrecursorOfNewStoryboardNode.precursor === '') {
+        if (!this.ThePrecursorOfNewStoryboardNode?.precursor) {
             this.showWarnViaToast('警告', '请填写前一个镜头');
             return;
         }
@@ -698,6 +828,7 @@ export class EditStoryboard implements OnInit, AfterViewInit {
     }
 
     saveStoryboardInfo() {
+        if (!this.canEdit || !this.live?.checkLogin()) return;
         if (this.type === 'personal') {
             fetch(ApiService.getApiUrl() + '/api/storyboard/user/updateStoryboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'POST',
@@ -739,7 +870,9 @@ export class EditStoryboard implements OnInit, AfterViewInit {
 
     showStoryboardNodeDescription() {
         let tmp = this.ThePrecursorOfNewStoryboardNode;
-        if (tmp.ShotNumber === undefined || tmp.ShotNumber === '-1') {
+        if (!tmp?.precursor) {
+            this.DescriptionOfTheShots = '';
+        } else if (tmp.precursor === '-1') {
             this.DescriptionOfTheShots = '前面没有镜头，目前添加的是第一个镜头';
         } else if (tmp.DescriptionOfTheShots !== '') {
             this.DescriptionOfTheShots = tmp.DescriptionOfTheShots;
@@ -756,9 +889,9 @@ export class EditStoryboard implements OnInit, AfterViewInit {
 
     private setShots(shots: storyboardNodes[]) {
         this.originalStoryboardNodes = shots;
-        this.storyboardNodes = this.search ? shots.filter(shot => shot.DescriptionOfTheShots?.includes(this.search)
-            || String(shot.ShotNumber ?? '').includes(this.search)) : shots;
-        if (this.first >= this.storyboardNodes.length) this.first = 0;
+        const visible = visibleShots(shots, this.search, this.first, this.pageSize);
+        this.storyboardNodes = visible.rows;
+        this.first = visible.first;
     }
 
     moveTheStoryboardNode() {
@@ -775,6 +908,7 @@ export class EditStoryboard implements OnInit, AfterViewInit {
     }
 
     deleteTheStoryboard() {
+        if (!this.canEdit || !this.live?.checkLogin()) return;
         this.displayRemoveStoryboardConfirmationWindow = false;
         if (this.type === 'personal') {
             fetch(ApiService.getApiUrl() + '/api/storyboard/user/delete', {
@@ -823,61 +957,119 @@ export class EditStoryboard implements OnInit, AfterViewInit {
         this.saveNode('deleteStoryboardNode', { StoryboardNodeId: this.selectedStoryboardNodeId }, '已成功删除分镜结点');
     }
 
+    get anchorMissing() {
+        return !this.ThePrecursorOfNewStoryboardNode?.precursor;
+    }
+
+    private setAnchor(precursor: string) {
+        this.storyboardNodeList = anchorOptions(this.originalStoryboardNodes);
+        this.ThePrecursorOfNewStoryboardNode = this.storyboardNodeList.find(node => node.precursor === precursor);
+        this.showStoryboardNodeDescription();
+    }
+
     protected initAddStoryboardNodeWindow(precursor?: string) {
+        if (!this.canEdit || this.savingNode) return;
+        this.manualCopy = '';
         this.NewStoryboardNode = {
             ShotNumber: '0', CameraMotion: '', Shots: '', LengthOfTime: '',
             Music: '', DescriptionOfTheShots: '', HumanAudio: '', VideoUrl: ''
         };
-        this.storyboardNodeList = [
-            { precursor: '-1', ShotNumber: '-1' },
-            ...this.originalStoryboardNodes.map(node => ({
-                precursor: node.StoryboardNodeId,
-                ShotNumber: String(node.ShotNumber),
-                DescriptionOfTheShots: node.DescriptionOfTheShots
-            }))
-        ];
-        this.ThePrecursorOfNewStoryboardNode = this.storyboardNodeList.find(node => node.precursor === precursor)
-            ?? this.storyboardNodeList[this.storyboardNodeList.length - 1];
-        this.showStoryboardNodeDescription();
+        this.setAnchor(precursor ?? this.originalStoryboardNodes.at(-1)?.StoryboardNodeId ?? '-1');
+        this.addStoryboardNodeWindowDisplay = true;
     }
+
+    moveChanged = false;
 
     initMoveStoryboardNodeWindow() {
+        if (!this.canEdit || !this.selectedShot()) return;
+        this.moveChanged = false;
+        this.storyboardNodeList1 = anchorOptions(this.originalStoryboardNodes, this.selectedStoryboardNodeId);
+        this.ThePrecursorOfNewStoryboardNode1 = undefined;
         this.moveStoryboardNodeWindowDisplay = true;
-        this.storyboardNodeList1 = [];
-        this.storyboardNodeList1.push({ precursor: '-1', ShotNumber: '-1' });
-        let tempList = this.originalStoryboardNodes.filter((val) => val.StoryboardNodeId !== this.selectedStoryboardNodeId);
-        for (let i = 0; i < tempList.length; i++) {
-            this.storyboardNodeList1.push({
-                precursor: tempList[i].StoryboardNodeId,
-                ShotNumber: tempList[i].ShotNumber.toString(),
-                DescriptionOfTheShots: tempList[i].DescriptionOfTheShots
-            });
-        }
-        this.ThePrecursorOfNewStoryboardNode1 = {
-            precursor: '',
-            ShotNumber: '-1',
-            DescriptionOfTheShots: ''
-        };
     }
 
-    initEditStoryboardNodeWindow(storyboardNode: any) {
+    private editBase?: storyboardNodes;
+    private editRevision = '';
+    private latestShot?: storyboardNodes;
+    editMissing = false;
+    editChanged = false;
+    conflicts: { label: string; remote: string }[] = [];
+    manualCopy = '';
+
+    // PrimeNG's delayed default focus can redirect a rapid edit into ShotNumber.
+    focusShot(input: HTMLInputElement) {
+        const dialog = input.closest('.p-dialog');
+        if (dialog && !dialog.contains(document.activeElement)) input.focus();
+    }
+
+    initEditStoryboardNodeWindow(shot: storyboardNodes) {
+        if (!this.canEdit || this.savingNode) return;
+        this.clearEdit();
+        this.editBase = { ...shot };
+        this.editRevision = this.revision;
+        this.NewStoryboardNode = { ...shot };
         this.EditStoryboardNodeWindowDisplay = true;
-        this.NewStoryboardNode = { ...storyboardNode };
+        this.live?.focus(shot.StoryboardNodeId);
+    }
+
+    clearEdit() {
+        if (this.EditStoryboardNodeWindowDisplay) return;
+        if (this.editBase) this.live?.focus();
+        this.editBase = this.latestShot = undefined;
+        this.editMissing = this.editChanged = false;
+        this.conflicts = [];
+        this.manualCopy = '';
+    }
+
+    private checkEdit() {
+        this.latestShot = this.originalStoryboardNodes.find(node => node.StoryboardNodeId === this.editBase?.StoryboardNodeId);
+        this.editMissing = !this.latestShot;
+        if (this.editMissing) return;
+        const { conflicts, changed } = reconcileShot(this.editBase, this.NewStoryboardNode, this.latestShot);
+        this.conflicts = conflicts;
+        this.editChanged = changed;
+    }
+
+    resolveEdit(keepLocal: boolean) {
+        if (!this.latestShot || !this.editBase) return;
+        const latest = this.latestShot;
+        this.NewStoryboardNode = reconcileShot(this.editBase, this.NewStoryboardNode, latest, keepLocal).merged;
+        this.editBase = { ...latest };
+        this.editRevision = this.revision;
+        this.manualCopy = '';
+        this.checkEdit();
+        this.showInfoViaToast('已更新草稿', '请核对内容，点击确定后保存。');
+    }
+
+    restoreAsNew() {
+        if (!this.canEdit || this.savingNode || !this.editMissing) return;
+        const { StoryboardNodeId, StoryboardId, precursor, successor, ...draft } = this.NewStoryboardNode;
+        this.EditStoryboardNodeWindowDisplay = false;
+        this.clearEdit();
+        this.NewStoryboardNode = draft;
+        this.setAnchor(precursor);
+        this.addStoryboardNodeWindowDisplay = true;
+    }
+
+    async copyDraft() {
+        const text = shotText(this.NewStoryboardNode);
+        try {
+            await navigator.clipboard.writeText(text);
+            this.showSuccessViaToast('已复制', '分镜草稿已复制到剪贴板。');
+        } catch {
+            this.manualCopy = text;
+            this.showInfoViaToast('请手动复制', '选中文本框中的草稿即可复制。');
+        }
     }
 
     updateStoryboardNodeContent() {
-        this.saveNode('updateStoryboardNodeContent', this.NewStoryboardNode, '已成功更新镜头信息');
+        if (!this.editBase || this.editMissing || this.conflicts.length) return;
+        this.saveNode('updateStoryboardNodeContent', { ...this.NewStoryboardNode, base: this.editBase }, '已成功更新镜头信息');
     }
 
     previewStoryboard() {
-        /**
-         * [routerLink]="['/functions/ViewStoryboard']"
-         * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
-         */
-        window.location.replace('/functions/ViewStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference);
-    }
-
-    ngAfterViewInit() {
+        const query = new URLSearchParams({ id: String(this.storyboardId), type: this.type, reference: this.reference });
+        window.location.replace('/functions/ViewStoryboard?' + query);
     }
 
     getVideoFileName(url: string): string {

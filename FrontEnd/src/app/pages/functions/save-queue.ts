@@ -11,7 +11,8 @@ export class SaveQueue {
     constructor(
         private readonly write: () => Promise<void>,
         private readonly busy: () => boolean,
-        private readonly notify?: () => void
+        private readonly notify?: () => void,
+        private readonly delay = 1500
     ) {}
 
     get dirty() { return this.revision !== this.saved; }
@@ -29,7 +30,7 @@ export class SaveQueue {
         this.timer = setTimeout(() => {
             if (this.busy()) this.schedule();
             else void this.flush();
-        }, 1500);
+        }, this.delay);
     }
 
     flush(): Promise<boolean> {

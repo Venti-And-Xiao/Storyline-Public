@@ -763,7 +763,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryline']"
                                                                       [queryParams]="{storylineId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
-                                                                      *ngIf="!item.isInTrash && (isAdminInTeam || data.permission === '编剧')"></p-button>
+                                                                      *ngIf="!item.isInTrash && (item.isAdminInTeam || item.PermissionName === '编剧' || item.PermissionName === '剧务')"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryline']"
@@ -932,7 +932,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editStoryboard']"
                                                                       [queryParams]="{id: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
-                                                                      *ngIf="!item.isDeleted && (isAdminInTeam || data.permission === '编剧')"></p-button>
+                                                                      *ngIf="!item.isInTrash && (item.isAdminInTeam || item.PermissionName === '编剧' || item.PermissionName === '剧务')"></p-button>
                                                             <p-button icon=" pi pi-eye
                                                 " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/ViewStoryboard']"

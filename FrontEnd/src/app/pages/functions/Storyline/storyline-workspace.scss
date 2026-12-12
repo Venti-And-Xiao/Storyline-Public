@@ -77,3 +77,6 @@ input, select, textarea {
     line-height: 1.55;
 }
 .guide p { line-height: 1.7; margin: 0 0 .9rem; }
+
+:host ::ng-deep .peer-selection { filter: drop-shadow(0 0 3px #9333ea); }
+footer { flex-wrap: wrap; }

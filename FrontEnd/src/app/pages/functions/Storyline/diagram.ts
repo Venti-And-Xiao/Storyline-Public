@@ -6,6 +6,7 @@ import { Selection } from '@antv/x6-plugin-selection';
 import { Snapline } from '@antv/x6-plugin-snapline';
 import { Transform } from '@antv/x6-plugin-transform';
 import { readCells } from './document';
+import { endpoints, equal } from './merge-cells';
 
 export const palette = [
     { kind: 'start', label: '开始', stroke: '#148569', fill: '#e0f7ee', width: 104, height: 48 },
@@ -66,9 +67,31 @@ export function createDiagram(container: HTMLElement, editable: boolean, mode: (
     return graph;
 }
 
+// Remote commands must never enter local undo. Also discard old commands
+// that could revert a peer's newer property, remove a shared endpoint, or
+// restore an edge to a node that has since disappeared.
+export class DiagramHistory extends History {
+    reconcile(previous: Cell.Properties[], next: Cell.Properties[]) {
+        const old = new Map(previous.map(cell => [cell.id, cell]));
+        const current = new Map(next.map(cell => [cell.id, cell]));
+        const linked = new Set(next.filter(c => !equal(c, old.get(c.id))).flatMap(endpoints));
+        const safe = ({ data }: History.Command) => {
+            const a = old.get(data.id), b = current.get(data.id);
+            if ('key' in data) {
+                if (!a || !b || !equal(a[data.key], b[data.key])) return false;
+                return [...endpoints(data.prev), ...endpoints(data.next)].every(id => current.has(id));
+            }
+            return equal(a, b) && !linked.has(data.id) && endpoints(data.props).every(id => current.has(id));
+        };
+        const retain = (commands: History.Commands) => Array.isArray(commands) ? commands.every(safe) : safe(commands);
+        this.undoStack = this.undoStack.filter(retain);
+        this.redoStack = this.redoStack.filter(retain);
+    }
+}
+
 export function loadDiagram(graph: Graph, raw: string | null, editable: boolean) {
     graph.fromJSON({ cells: readCells(raw) });
-    if (editable) graph.use(new History({ stackSize: 100 }));
+    if (editable) graph.use(new DiagramHistory({ stackSize: 100 }));
 }
 
 export function fit(graph: Graph) {

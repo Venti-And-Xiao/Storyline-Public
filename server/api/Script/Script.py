@@ -1,13 +1,10 @@
 import base64
-import hashlib
-import hmac
 import json
-import os
-import time
 from uuid import uuid4
 
 from flask import Blueprint, request, jsonify
 
+from server.api.collaboration import editor_ticket, revision as _revision
 from server.sessions import verifyUserLogin
 from server.SQL import sql
 
@@ -486,10 +483,6 @@ def _script_response(**fields):
     return response
 
 
-def _revision(stored):
-    return hashlib.sha256((stored or '').encode('utf-8')).hexdigest()
-
-
 def _valid_editor_state(state):
     # Flask stores the update opaquely. The editor is responsible for decoding Yjs.
     if not isinstance(state, str) or not state:
@@ -515,15 +508,6 @@ def _read_script(stored):
     if not isinstance(html, str) or (state is not None and not _valid_editor_state(state)):
         raise ValueError('Invalid script document')
     return html, state, True
-
-
-def editor_ticket(script_id):
-    secret = os.getenv("STORYLINE_EDITOR_SECRET", "").encode()
-    if len(secret) < 32:
-        return None
-    expires = int(time.time()) + 300
-    payload = f"script-{script_id}:{expires}".encode()
-    return f"{expires}.{hmac.digest(secret, payload, 'sha256').hex()}"
 
 
 @scriptView.get('/api/script/<scope>/getScriptContent')
@@ -573,7 +557,7 @@ def script_content(scope):
         revision = _revision(stored)
         if not saving:
             return _script_response(status='success', data=html, canEdit=True, revision=revision,
-                                    editorState=state, editorTicket=editor_ticket(script_id), editorUser=str(uid))
+                                    editorState=state, editorTicket=editor_ticket(f'script-{script_id}'), editorUser=str(uid))
 
         incoming = data.get('editorState')
         if incoming is not None and not _valid_editor_state(incoming):
@@ -593,7 +577,8 @@ def script_content(scope):
                                   ensure_ascii=False, separators=(',', ':'))
             cursor.execute("UPDATE Script SET ScriptContent = %s WHERE ScriptId = %s", (snapshot, script_id))
             revision = _revision(snapshot)
-    return _script_response(status='success', message='修改成功', revision=revision, editorTicket=editor_ticket(script_id))
+    return _script_response(status='success', message='修改成功', revision=revision,
+                            editorTicket=editor_ticket(f'script-{script_id}'))
 
 
 @scriptView.route('/api/script/personal/getScriptInfo', methods=['GET'])

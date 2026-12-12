@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { returnUrl } from '../../auth/session';
 import { Title } from '@angular/platform-browser';
 import { TableModule } from 'primeng/table';
 import { Button } from 'primeng/button';
@@ -61,7 +62,7 @@ import { ApiService } from '../../../layout/service/api.service';
                               optionValue="value" optionLabel="isStoryboardPublic"
                               placeholder="{{ storyboard.isPublic? '是': '否' }}" [style]="{width: '32rem'}" />
                     <div class="flex gap-4">
-                        <p-button label="保存" icon="pi pi-check" (click)="saveStoryboardInfo()"></p-button>
+                        <p-button label="保存" icon="pi pi-check" [disabled]="!canEdit" (click)="saveStoryboardInfo()"></p-button>
                     </div>
                 </div>
             </div>
@@ -111,10 +112,10 @@ import { ApiService } from '../../../layout/service/api.service';
                               title="分镜表信息" />
                     <p-button icon="pi pi-trash" class="mr-2" severity="secondary" text title="删除"
                               (click)="displayRemoveStoryboardConfirmationWindow = true"
-                              *ngIf="!storyboard.isInTrashBin" />
+                              *ngIf="canEdit && !storyboard.isInTrashBin" />
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
                               (click)="editStoryboard2()"
-                              *ngIf="!storyboard.isInTrashBin" />
+                              *ngIf="canEdit && !storyboard.isInTrashBin" />
                 </ng-template>
             </p-toolbar>
 
@@ -165,6 +166,8 @@ import { ApiService } from '../../../layout/service/api.service';
 })
 export class ViewStoryboard implements OnInit {
 
+    private changes = inject(ChangeDetectorRef);
+    canEdit = false;
     showStoryboardWindow: boolean = false;
     storyboardId: bigint = BigInt(-1);
     storyboardNodeList: ThePrecursorOfNewStoryboardNode[] = [];
@@ -229,7 +232,7 @@ export class ViewStoryboard implements OnInit {
     ngOnInit(): void {
         this.storyboardId = BigInt(this.route.snapshot.queryParams['id']);
         this.type = this.route.snapshot.queryParams['type'];
-        this.reference = this.route.snapshot.queryParams['reference'];
+        this.reference = returnUrl(this.route.snapshot.queryParams['reference'] || '/dashboard/StoryboardList');
         if (this.type === 'personal') {
             fetch(ApiService.getApiUrl() + '/api/storyboard/user/storyboardInfo?storyboardId=' + this.storyboardId, {
                 method: 'GET',
@@ -283,79 +286,21 @@ export class ViewStoryboard implements OnInit {
         }
     }
 
-    loadStoryboardNodes() {
-        if (this.type === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/storyboard/user/getStoryboardNodes?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    if (data.data.length !== 0) {
-                        let tmp = data.data;
-                        this.storyboardNodes = [];
-                        let theBeginStoryboardNode = tmp[0];
-                        for (let i = 0; i < tmp.length; i++) {
-                            if (tmp[i].precursor == -1) {
-                                theBeginStoryboardNode = tmp[i];
-                                break;
-                            }
-                        }
-                        this.mpStoryboardNode = new Map();
-                        for (let i = 0; i < tmp.length; i++) {
-                            this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
-                        }
-                        let tmpStoryboardNode = theBeginStoryboardNode;
-                        for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
-                            this.storyboardNodes.push(tmpStoryboardNode);
-                        }
-                        this.storyboardNodes.push(tmpStoryboardNode);
-                        this.originalStoryboardNodes = this.storyboardNodes;
-                    }
-                } else {
-                    this.showErrorViaToast('好像出了点问题', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
-        } else if (this.type === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/storyboard/team/getStoryboardNodes?storyboardId=' + this.storyboardId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status == 'success') {
-                    if (data.data.length !== 0) {
-                        let tmp = data.data;
-                        this.storyboardNodes = [];
-                        let theBeginStoryboardNode = tmp[0];
-                        for (let i = 0; i < tmp.length; i++) {
-                            if (tmp[i].precursor == -1) {
-                                theBeginStoryboardNode = tmp[i];
-                                break;
-                            }
-                        }
-                        this.mpStoryboardNode = new Map();
-                        for (let i = 0; i < tmp.length; i++) {
-                            this.mpStoryboardNode.set(tmp[i].StoryboardNodeId, tmp[i]);
-                        }
-                        let tmpStoryboardNode = theBeginStoryboardNode;
-                        for (; tmpStoryboardNode.successor !== '-1'; tmpStoryboardNode = this.mpStoryboardNode.get(tmpStoryboardNode.successor)) {
-                            this.storyboardNodes.push(tmpStoryboardNode);
-                        }
-                        this.storyboardNodes.push(tmpStoryboardNode);
-                        this.originalStoryboardNodes = this.storyboardNodes;
-                    }
-                } else {
-                    this.showErrorViaToast('好像出了点问题', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('好像出了点问题', '请稍后再试');
-            });
+    async loadStoryboardNodes() {
+        const scope = this.type === 'personal' ? 'user' : 'team';
+        try {
+            const url = ApiService.getApiUrl() + '/api/storyboard/' + scope + '/getStoryboardNodes?storyboardId=' + this.storyboardId;
+            const response = await fetch(url, { headers: { Cookies: document.cookie } });
+            const result = await response.json();
+            if (result.status !== 'success') {
+                this.showErrorViaToast('加载失败', result.message);
+                return;
+            }
+            this.canEdit = result.canEdit === true;
+            this.originalStoryboardNodes = this.storyboardNodes = result.data;
+            this.changes.markForCheck();
+        } catch {
+            this.showErrorViaToast('加载失败', '请稍后再试');
         }
     }
 
@@ -586,10 +531,8 @@ export class ViewStoryboard implements OnInit {
     }
 
     editStoryboard2() {
-        /**
-         * [routerLink]="['/functions/editStoryboard']"
-         * [queryParams]="{ id: storyboardId, type: type, reference: reference }"
-         */
-        window.location.replace('/functions/editStoryboard?id=' + this.storyboardId + '&type=' + this.type + '&reference=' + this.reference);
+        if (!this.canEdit) return;
+        const query = new URLSearchParams({ id: String(this.storyboardId), type: this.type, reference: this.reference });
+        window.location.replace('/functions/editStoryboard?' + query);
     }
 }

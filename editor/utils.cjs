@@ -124,7 +124,10 @@ class WSSharedDoc extends Y.Doc {
   constructor (name) {
     super({ gc: gcEnabled })
     this.name = name
-    this.storage = persistence
+    // Flow diagrams and storyboards live in SQL. Their rooms only exchange
+    // presence and revision hints, with no document hooks or LevelDB access.
+    this.awarenessOnly = name.startsWith('v2-flow-') || name.startsWith('v2-board-')
+    this.storage = this.awarenessOnly ? null : persistence
     this.generation = 0
     this.flush = Promise.resolve()
     this.idleTimer = null
@@ -147,7 +150,10 @@ class WSSharedDoc extends Y.Doc {
       if (conn !== null) {
         const connControlledIDs = /** @type {Set<number>} */ (this.conns.get(conn))
         if (connControlledIDs !== undefined) {
-          added.forEach(clientID => { connControlledIDs.add(clientID) })
+          // Yjs retains the clock after disconnect, so a returning presence
+          // appears in "updated". Track it on the new socket for cleanup.
+          const active = this.awarenessOnly ? added.concat(updated) : added
+          active.forEach(clientID => { connControlledIDs.add(clientID) })
           removed.forEach(clientID => { connControlledIDs.delete(clientID) })
         }
       }
@@ -161,6 +167,10 @@ class WSSharedDoc extends Y.Doc {
       })
     }
     this.awareness.on('update', awarenessChangeHandler)
+    if (this.awarenessOnly) {
+      this.whenInitialized = Promise.resolve()
+      return
+    }
     this.on('update', /** @type {any} */ (updateHandler))
     if (isCallbackSet) {
       const notify = debounce(callbackHandler, CALLBACK_DEBOUNCE_WAIT, { maxWait: CALLBACK_DEBOUNCE_MAXWAIT })
@@ -203,6 +213,9 @@ const messageListener = (conn, doc, message) => {
     const messageType = decoding.readVarUint(decoder)
     switch (messageType) {
       case messageSync:
+        // Answer the client's initial state vector with an empty step 2 so
+        // y-websocket emits "sync". Never apply uploaded documents or edits.
+        if (doc.awarenessOnly && decoding.peekVarUint(decoder) !== syncProtocol.messageYjsSyncStep1) return
         encoding.writeVarUint(encoder, messageSync)
         syncProtocol.readSyncMessage(decoder, encoder, doc, conn)
 
@@ -306,8 +319,8 @@ const pingTimeout = 30000
  */
 exports.setupWSConnection = async (conn, req, { docName = (req.url || '').slice(1).split('?')[0], gc = gcEnabled } = {}) => {
   conn.binaryType = 'arraybuffer'
-  // The public URL and grant still use script-ID. Never mix v2 snapshots
-  // with independently seeded content from the legacy room or LevelDB key.
+  // Keep the full type-ID from the signed URL in the room name. The prefix
+  // isolates v2 snapshots from legacy script rooms and their LevelDB keys.
   const room = conn.protocol === 'storyline-v2' ? 'v2-' + docName : docName
   const doc = getYDoc(room, gc)
   clearTimeout(doc.idleTimer)
@@ -352,20 +365,18 @@ exports.setupWSConnection = async (conn, req, { docName = (req.url || '').slice(
     conn.resume()
   }
   if (!doc.conns.has(conn)) return
-  // put the following in a variables in a block so the interval handlers don't keep in in
-  // scope
-  {
-    // send sync step 1
+  // Only script rooms request document updates from the joining client.
+  if (!doc.awarenessOnly) {
     const encoder = encoding.createEncoder()
     encoding.writeVarUint(encoder, messageSync)
     syncProtocol.writeSyncStep1(encoder, doc)
     send(doc, conn, encoding.toUint8Array(encoder))
-    const awarenessStates = doc.awareness.getStates()
-    if (awarenessStates.size > 0) {
-      const encoder = encoding.createEncoder()
-      encoding.writeVarUint(encoder, messageAwareness)
-      encoding.writeVarUint8Array(encoder, awarenessProtocol.encodeAwarenessUpdate(doc.awareness, Array.from(awarenessStates.keys())))
-      send(doc, conn, encoding.toUint8Array(encoder))
-    }
+  }
+  const awarenessStates = doc.awareness.getStates()
+  if (awarenessStates.size > 0) {
+    const encoder = encoding.createEncoder()
+    encoding.writeVarUint(encoder, messageAwareness)
+    encoding.writeVarUint8Array(encoder, awarenessProtocol.encodeAwarenessUpdate(doc.awareness, Array.from(awarenessStates.keys())))
+    send(doc, conn, encoding.toUint8Array(encoder))
   }
 }
