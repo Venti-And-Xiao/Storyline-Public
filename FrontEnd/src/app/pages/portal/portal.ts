@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { LayoutService } from '../../layout/service/layout.service';
@@ -7,11 +8,11 @@ import { ApiService } from '../../layout/service/api.service';
 @Component({
     selector: 'app-portal',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, RouterLink],
     template: `
         <div class="grid grid-cols-12 gap-8" *ngIf="isLogin">
             <div class="col-span-12 lg:col-span-6 xl:col-span-3"
-                 (click)="window.location.href = '/dashboard/ScriptList'"
+                 routerLink="/dashboard/ScriptList"
                  style="cursor: pointer;">
                 <div class="card mb-0">
                     <div class="flex justify-between mb-4">
@@ -31,7 +32,7 @@ import { ApiService } from '../../layout/service/api.service';
                 </div>
             </div>
             <div class="col-span-12 lg:col-span-6 xl:col-span-3"
-                 (click)="window.location.href = '/dashboard/StoryboardList'" style="cursor: pointer;">
+                 routerLink="/dashboard/StoryboardList" style="cursor: pointer;">
                 <div class="card mb-0">
                     <div class="flex justify-between mb-4">
                         <div>
@@ -51,7 +52,7 @@ import { ApiService } from '../../layout/service/api.service';
                 </div>
             </div>
             <div class="col-span-12 lg:col-span-6 xl:col-span-3"
-                 (click)="window.location.href = '/dashboard/StorylineList'" style="cursor: pointer;">
+                 routerLink="/dashboard/StorylineList" style="cursor: pointer;">
                 <div class="card mb-0">
                     <div class="flex justify-between mb-4">
                         <div>
@@ -71,9 +72,13 @@ import { ApiService } from '../../layout/service/api.service';
                 </div>
             </div>
         </div>
-        <!-- 使下面的图像在整个页面中居中 -->
-        <div class=" flex items-center justify-center w-full" *ngIf="!isLogin" id="not-login">
-            <div class="card flex flex-col items-center justify-center h-full" style="width: 97%">
+        <div class="card" *ngIf="loading" role="status">正在加载…</div>
+        <div class="card" *ngIf="loadFailed" role="alert">
+            加载失败，请稍后重试。
+            <button type="button" class="text-primary" (click)="loadCounts()">重试</button>
+        </div>
+        <div class="flex items-center justify-center w-full" *ngIf="!isLogin && !loading && !loadFailed">
+            <div class="card flex flex-col items-center justify-center" style="width: 97%; min-height: calc(100dvh - 12rem)">
                 <!-- 如果是日间模式 -->
                 <img
                     src="/assets/img/emoji_light.png"
@@ -89,77 +94,54 @@ import { ApiService } from '../../layout/service/api.service';
         </div>
     `
 })
-export class Portal implements AfterViewInit, OnInit {
+export class Portal implements OnInit {
     storyboardCountAll: any;
     storyboardCountUnfinished: any;
     scriptCountAll: any;
     scriptCountUnfinished: any;
     storylineCountAll: any;
     storylineCountUnfinished: any;
-    isLogin: boolean = false;
+    isLogin = false;
+    loading = false;
+    loadFailed = false;
 
     constructor(private titleService: Title, public layoutService: LayoutService) {
     }
 
     ngOnInit() {
         this.titleService.setTitle('Storyline | 新一代影视故事线设计系统');
-        fetch(ApiService.getApiUrl() + '/api/user/countAllThings', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Cookies': document.cookie
+        this.loadCounts();
+    }
+
+    async loadCounts() {
+        this.loadFailed = false;
+        if (!document.cookie.split(';').some(cookie => cookie.trim().startsWith('token='))) return;
+        this.loading = true;
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/user/countAllThings', {
+                headers: { 'Cookies': document.cookie }
+            });
+            const data = await response.json();
+            if (data.status === 'failed' && data.message === '未登录') {
+                document.cookie = 'token=; Max-Age=0; path=/;';
+                window.location.href = '/login';
+                return;
             }
-        }).then(response => response.json()).then(data => {
+            if (!response.ok || data.status !== 'success') {
+                this.loadFailed = true;
+                return;
+            }
+            this.isLogin = true;
             this.storyboardCountAll = data.storyboardCountAll;
             this.storyboardCountUnfinished = data.storyboardCountUnfinished;
             this.scriptCountAll = data.scriptCountAll;
             this.scriptCountUnfinished = data.scriptCountUnfinished;
             this.storylineCountAll = data.storylineCountAll;
             this.storylineCountUnfinished = data.storylineCountUnfinished;
-        }).catch(error => {
-            console.error('Error:', error);
-        });
-    }
-
-    ngAfterViewInit(): void {
-        let cookies = document.cookie.split(';');
-        let cookieMap = new Map<string, string>();
-        cookies.forEach(cookie => {
-            let [key, value] = cookie.split('=');
-            if (key && value) {
-                cookieMap.set(key.trim(), value.trim());
-            }
-        });
-        if (cookieMap.has('token')) {
-            fetch(ApiService.getApiUrl() + '/api/user/verifyLogin', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                console.log(data);
-                if (data.status === 'success') {
-                    this.isLogin = true;
-                    console.log('Login success');
-                } else {
-                    console.log('Login failed');
-                    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                    window.location.href = '/login';
-                }
-            }).catch(error => {
-                console.error('Error:', error);
-            });
+        } catch {
+            this.loadFailed = true;
+        } finally {
+            this.loading = false;
         }
-        document.getElementById('not-login')!.style.height = '10rem';
-        document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
     }
-
-    @HostListener('window:resize', ['$event'])
-    onResize(event: any) {
-        document.getElementById('not-login')!.style.height = '10rem';
-        document.getElementById('not-login')!.style.height = document.getElementsByClassName('layout-main')[0]!.clientHeight - 30 + 'px';
-    }
-
-    protected readonly window = window;
 }

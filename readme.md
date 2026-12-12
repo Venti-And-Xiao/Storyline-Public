@@ -1,97 +1,49 @@
-## 文件架构
+# Storyline
 
-```shell
-|-- README.md      # 说明文档
-|-- client         # 客户端
-|-- sakai-ng      # 前端
-|--|-- src          # 前端代码
-|--|--|-- app         # 前端代码
-|--|--|--|-- components  # 组件
-|--|--|--|--|-- app.menu.ts    # 控制面板的菜单栏
-|--|--|--|-- pages       # 页面
-|--|--|--|--|-- auth      # 登录注册
-|--|--|--|--|--|-- login.ts     # 登录
-|--|--|--|--|--|-- register.ts  # 注册
-|--|--|--|--|--|-- auth.routing.ts    # auth部分的路由（如果在auth文件夹下添加新的页面，需要在这里添加路由）
-|--|--|--|--|-- uikit    # UI组件（实例代码）
-|-- server         # 服务端
-|--|-- API            # 接口
-|--|--|-- Storyboard         # 故事板接口
-|--|--|-- User              # 用户接口
-|--|--|-- Chat              # 聊天接口
-|--|--|-- team             # 剧组接口
-|--|--|--|-- teamMember       # 剧组成员接口
-|--|--|--|-- teamRole         # 剧组角色接口
-|--|--|--|-- teamScript       # 剧组剧本接口
-|--|--|--|-- teamStoryline    # 剧组故事线接口
-|--|--|--|-- teamSchedule     # 剧组日程接口
-|--|--|--|-- teamPropRental   # 剧组道具租赁接口
-|--|--|--|-- teamPropResale   # 剧组道具转让接口
-|--|--|--|-- teamPropRentalRecord # 剧组道具租赁记录接口
-|--|--|--|-- teamPropResaleRecord # 剧组道具转让记录接口
-|--|--|-- Inspiration       # 灵感接口
-|--|--|-- PropResaleInformation # 道具转让信息接口
-|--|--|-- userRole          # 用户角色接口
-|--|--|-- PropRentalInformation   # 道具租赁信息接口
-|--|--|-- Script            # 剧本接口
-|--|--|-- Storyline         # 故事线接口
+Storyline 用于管理影视创作中的灵感、故事线、剧本、分镜和剧组协作。前端位于 `FrontEnd/`，Flask API 位于 `server/`，可选的 Yjs 协作服务位于 `editor/`。
+
+## 数据库
+
+建议使用 MySQL 8.4。创建字符集为 `utf8mb4` 的数据库和本地应用用户，在 `server/config.json` 检查连接参数。默认库名为 `StorylineWeb`，应用用户名为 `storyline`。通过环境变量 `STORYLINE_DB_PASSWORD` 提供密码。建表和升级用有相应权限的数据库账号执行。
+
+- **新库**仅导入 [database/combined.sql](database/combined.sql)。建表顺序已按外键依赖排列，包含初始剧组角色和审核状态。分表文件用于查阅，不能直接按文件名顺序执行。
+- **已有旧版数据库**请先备份，停止写入，在副本上验证后再执行一次 [database/upgrade.sql](database/upgrade.sql)。适用于旧版公开库的完整表结构，若曾手动增删外键或索引，先比对约束名。该脚本启用用户、剧组和标签编号自增，扩展灵感正文，更新外键和选项。MySQL 的 DDL 会隐式提交，遇到错误请检查已生效的步骤再继续。
+- 升级时先将活跃协作编辑保存至数据库，然后一起更新前端、API 和协作服务。旧版按标题命名的房间不会自动映射到按剧本编号命名的新房间。旧版认证表单曾将教育背景和代表作绑定颠倒，脚本保留已有记录的原值。
+
+## 本地启动
+
+使用 Python 3.12、Node.js 22.22.3+ 或 24.15+ 及 npm。在项目根目录创建并激活 Python 虚拟环境，配置数据库后执行下列命令。
+
+```sh
+python -m pip install -r requirements.txt
+npm --prefix FrontEnd ci
+./run.sh
 ```
 
-## flask蓝图文件格式
+Windows 下可先运行 `install.cmd`，再运行 `run.cmd`。也可以分别运行 `python -m server.app` 和 `npm --prefix FrontEnd start`。Flask 开发服务使用 `http://127.0.0.1:5000`，浏览器访问 `http://localhost:4200`。Linux 下按 Ctrl+C 可同时停止两个服务。
 
-```python
-from flask import Blueprint, render_template
-from server.SQL import DatabasePool
+### 服务配置
 
-相关模块的名字 = Blueprint('相关模块的名字', __name__, template_folder='templates')
+- `server/config.json` 中的 `webmaster` 默认为 `null`。需要站长权限时填入本地用户的数字 UID。站长可在后台向其他用户授予 `RoleChecker` 角色。审核按授权生效日期和到期日期判断。
+- 邮箱验证和密码找回需要 `STORYLINE_SMTP_HOST`、`STORYLINE_SMTP_USER` 和 `STORYLINE_SMTP_PASSWORD`。发件地址为 SMTP 用户名。默认在 587 端口使用 STARTTLS，设置 `STORYLINE_SMTP_PORT=465` 可用隐式 TLS。
+- 后端允许 `http://localhost:4200` 和 `http://127.0.0.1:4200` 跨域访问。部署时用 `STORYLINE_ALLOWED_ORIGINS` 设置允许的前端来源，多个来源用逗号分隔。
+- 在 `FrontEnd/src/environments/` 配置 API 和协作服务地址。Flask 开发服务可用 `python -m server.app --ssl` 启用 HTTPS，证书和私钥为 `/ssl/cert.pem` 和 `/ssl/cert.key`。如需启用 FastGPT，请在相应布局组件填写自己的 `shareId`。
 
+### 可选的实时协作
 
-# templates文件夹是在当前位置下的templates文件夹
+单人编辑可直接读写数据库。多人协作需在 Flask 和 Node.js 两个进程中配置同一个随机密钥 `STORYLINE_EDITOR_SECRET`，至少 32 字节。可通过 `python -c "import secrets; print(secrets.token_hex(32))"` 在本地生成，保存在服务端的密钥配置中。前端不需要此密钥。API 仅向有编辑权限的用户签发有效期为 5 分钟的房间连接凭据，保存时会刷新凭据。
 
-@相关模块的名字.route('/api/team/teamMember')
-def teamMemberMain():
-    # ……
-    return something
+在项目根目录执行 `npm ci` 和 `npm run start:editor`。服务默认在 `0.0.0.0:9000` 监听，本机开发可设置 `HOST=127.0.0.1`。配置 `STORYLINE_EDITOR_CERT` 和 `STORYLINE_EDITOR_KEY` 可替换默认证书路径。浏览器必须信任证书且证书域名应匹配 WSS 地址。可用 `YPERSISTENCE` 指定本地 LevelDB 目录。
+
+## 开发和测试
+
+接口通过 Flask 蓝图注册到 `server/app.py`。数据库操作复用 `from server.SQL import sql` 提供的连接池，使用参数绑定。多条关联写入请放在 `with sql.transaction() as cursor` 中，发生异常时自动回滚。
+
+```sh
+python -m unittest discover -s tests
+npm --prefix FrontEnd test -- --watch=false
+npm --prefix FrontEnd run build
+npm run test:editor
 ```
 
-## 数据池的使用
-
-```python
-from server.SQL import DatabasePool
-
-import os
-
-# 获取数据库连接
-db_config = {
-    'host': '127.0.0.1',
-    'port': 3306,
-    'user': 'storyline',
-    'password': os.getenv('STORYLINE_DB_PASSWORD', ''),
-    'database': 'StorylineWeb',
-    'charset': 'utf8'
-}
-sql = DatabasePool('StorylineWeb', **db_config)
-
-# 查询
-res = sql.executeQuery("select * from users")
-
-# 更新操作
-sql.executeUpdate("update users set name = 'example_user' where id = 1")
-```
-
-## 前端
-
-前端基于primefaces/sakai-ng
-
-```shell
-cd FrontEnd
-npm install
-ng serve
-```
-
-## 公开版配置
-
-- 数据库连接参数在 `server/config.json`。请创建相应的本地 MySQL 用户和数据库，通过环境变量 `STORYLINE_DB_PASSWORD` 提供密码。表结构见 `database/combined.sql`。`webmaster` 默认为 `null`，需要站长权限时填写本地用户的数字 UID。
-- 邮箱验证码和密码找回使用 `STORYLINE_SMTP_HOST`、`STORYLINE_SMTP_USER` 和 `STORYLINE_SMTP_PASSWORD`，发件地址为 SMTP 用户名。默认通过 587 端口使用 STARTTLS。可用 `STORYLINE_SMTP_PORT` 指定端口，465 端口使用隐式 TLS。
-- 前端构建使用 Node.js 22.22.3+ 或 24.15+，建议在 `FrontEnd` 中运行 `npm ci`。后端默认允许来自 `http://localhost:4200` 和 `http://127.0.0.1:4200` 的跨域请求。部署时用 `STORYLINE_ALLOWED_ORIGINS` 设置允许的前端来源，多个来源用逗号分隔。
-- 在 `FrontEnd/src/environments/` 中配置 API 和协作服务地址。Flask 启用 HTTPS 时和协作服务均使用 `/ssl/cert.pem` 和 `/ssl/cert.key`。如需启用 FastGPT，请在相应布局组件中填写自己的 `shareId`。
+最后一项需要先安装根目录的协作服务依赖。

@@ -1370,7 +1370,7 @@ export class AppTopbarForPortal implements AfterViewInit {
         if (this.isLogged === false || this.yourId === undefined) {
             window.location.href = '/login';
         } else {
-            window.location.href = 'details/UsrDetail?userId=' + this.yourId;
+            window.location.href = '/details/UsrDetail?userId=' + encodeURIComponent(this.yourId);
         }
     }
 

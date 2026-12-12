@@ -1,3 +1,4 @@
+import { redirectToLogin } from '../../pages/auth/session';
 import { AfterViewInit, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { RouterModule } from '@angular/router';
@@ -1344,10 +1345,8 @@ export class AppTopbar implements AfterViewInit, OnInit {
                 this.isLogged = true;
                 this.countMessage();
             } else if (data.status === 'failed' && data.message === '未登录') {
-                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/auth/login';
+                redirectToLogin();
             }
-            console.log('Avatar:', this.avatar);
         }).catch(error => {
             console.error('Error:', error);
         });
@@ -1371,19 +1370,9 @@ export class AppTopbar implements AfterViewInit, OnInit {
                 'Content-Type': 'application/json',
                 'Cookies': document.cookie
             }
-        }).then(response => response.json()).then(data => {
-            if (data.status === 'success') {
-                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/auth/login';
-            } else {
-                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                document.cookie = 'username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                window.location.href = '/auth/login';
-            }
         }).catch(error => {
-            console.error('Error:', error);
-        });
+            console.error('注销请求失败', error);
+        }).finally(() => redirectToLogin(false));
     }
 
     closeMoreMenu() {

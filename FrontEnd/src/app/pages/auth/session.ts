@@ -20,3 +20,15 @@ export function saveSession(token: string, username: string, remember: boolean):
     document.cookie = 'token=' + encodeURIComponent(token) + options;
     document.cookie = 'username=' + encodeURIComponent(username) + options;
 }
+
+let redirectingToLogin = false;
+
+export function redirectToLogin(rememberPage = true): void {
+    // The menu and top bar load concurrently. Only one failed request should navigate.
+    if (redirectingToLogin) return;
+    redirectingToLogin = true;
+    document.cookie = 'token=; Max-Age=0; Path=/';
+    document.cookie = 'username=; Max-Age=0; Path=/';
+    const next = rememberPage ? '?referer=' + encodeURIComponent(window.location.href) : '';
+    window.location.replace('/auth/login' + next);
+}

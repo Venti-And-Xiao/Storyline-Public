@@ -1,251 +1,136 @@
 import { Routes } from '@angular/router';
-import { AppLayout } from './app/layout/component/app.layout';
-import { Dashboard } from './app/pages/dashboard/dashboard';
-import { Landing } from './app/pages/landing/landing';
-import { Notfound } from './app/pages/notfound/notfound';
-import { Login } from './app/pages/auth/login';
-import { Register } from './app/pages/auth/register';
-import { Portal } from './app/pages/portal/portal';
-import { AppLayoutOnlyAppTopbar } from './app/layout/component/portal/app.layout.onlyTopbarForPortal';
-import { UserInfo } from './app/pages/auth/userInfo';
-import { AppLayoutForUserinfo } from './app/layout/component/portal/userinfo/app.layout.for.userinfo';
-import { Empty } from './app/pages/empty/empty';
-import { Search } from './app/pages/portal/search';
-import { AppLayoutForEditStoryline } from './app/layout/component/Storyline/app.layout.for.EditStoryline';
-import { EditStoryline } from './app/pages/functions/Storyline/EditStoryline';
-import { StorylineList } from './app/pages/dashboard/storylineList';
-import { AppLayoutForViewStoryline } from './app/layout/component/Storyline/app.layout.for.ViewStoryline';
-import { UserInfoUserIndex } from './app/pages/auth/userInfo.userIndex';
-import { ScriptList } from './app/pages/dashboard/scriptList';
-import { StoryboardList } from './app/pages/dashboard/storyboardList';
-import { UserVerify } from './app/pages/auth/userVerify';
-import { TeamList } from './app/pages/team/teamList';
-import { teamInfoDetail } from './app/pages/details/teamInfoDetail';
-import { teamManagement } from './app/pages/team/teamManage';
-import { Staffacquisition } from './app/pages/staffacquisition/staffacquisition';
-import { AppRecruit } from './app/pages/staffacquisition/recruitAndAccept/recruit';
-import { WatchInspiration } from './app/pages/dashboard/watchInspiration';
-import { CopyrightPage } from './app/pages/dashboard/copyrightPage';
-import { GivePermission } from './app/pages/dashboard/givePermission';
-import { ViewStoryboard } from './app/pages/functions/Storyboard/ViewStoryboard';
-import { EditStoryboard } from './app/pages/functions/Storyboard/EditStoryboard';
-import { AppLayoutForViewStoryboard } from './app/layout/component/Storyboard/app.layout.for.ViewStoryboard';
-import { AppLayoutForEditStoryboard } from './app/layout/component/Storyboard/app.layout.for.EditStoryboard';
-import { StoryboardListTrash } from './app/pages/dashboard/storyboardListTrash';
-import { StorylineListTrash } from './app/pages/dashboard/storylineListTrash';
-import { ScriptListTrash } from './app/pages/dashboard/scriptListTrash';
-import { ForgetPassword } from './app/pages/auth/forgetPassword';
-import { ViewStoryline } from './app/pages/functions/Storyline/ViewStoryline';
-import { EditScript } from './app/pages/functions/Script/EditScript';
-import { AppLayoutForScript } from './app/layout/component/Script/app.layout.for.Script';
-import { AppLayoutForHelp } from './app/layout/component/portal/help/app.layout.for.help';
-import { HelpIndex } from './app/pages/help/helpIndex';
-import { CopyrightPageInHelp } from './app/pages/help/copyrightPageInHelp';
-import { AddInspiration } from './app/pages/dashboard/addInspiration';
-import { ViewScript } from './app/pages/functions/Script/ViewScript';
-import { InspirationType } from './app/pages/dashboard/InspirationType';
-import { loginHelpPage } from './app/pages/help/login';
-import { registerHelpPage } from './app/pages/help/register';
-import { forgetPasswordPage } from './app/pages/help/forgetPassword';
-import { personalInfoSettingsPage } from './app/pages/help/personalInfoSettings';
-import { UserinfoUserIndexPage } from './app/pages/help/userinfoUserIndex';
-import { HelpStorylineListPage } from './app/pages/help/StorylineList';
-import { HelpAddStorylinePage } from './app/pages/help/addStoryline';
-import { HelpEditStorylinePage } from './app/pages/help/editStoryline';
-import { HelpDeleteStorylinePage } from './app/pages/help/deleteStoryline';
-import { HelpDeleteScriptPage } from './app/pages/help/deleteScript';
-import { HelpScripListPage } from './app/pages/help/ScriptList';
-import { HelpAddScriptPage } from './app/pages/help/addScript';
-import { HelpEditScriptPage } from './app/pages/help/editScript';
-import { HelpTalentsDemandPage } from './app/pages/help/TalentsDemand';
-import { HelpStoryboardListPage } from './app/pages/help/StoryboardList';
-import { HelpAddStoryboardPage } from './app/pages/help/addStoryboard';
-import { HelpEditStoryboardPage } from './app/pages/help/editStoryboard';
-import { HelpAddTeamPage } from './app/pages/help/addTeam';
-import { TeamQualifications } from './app/pages/judging/teamQualifications';
-import { PersonQualifications } from './app/pages/judging/personalQualifications';
-import { TeamJudging } from './app/pages/judging/teamJuding';
-import { PersonJudging } from './app/pages/judging/personalJuding';
-import { MessageIndex } from './app/pages/portal/messageIndex';
-import { usersPage } from './app/pages/dashboard/users';
-import { AcceptInvitation } from './app/pages/portal/acceptInvitation';
-import { PrivacyPolicyPage } from './app/pages/dashboard/Privacy_Policy';
-import { UserAgreement } from './app/pages/dashboard/UserAgreement';
-import { UserAgreementHelp } from './app/pages/help/UserAgreementHelp';
 
 export const appRoutes: Routes = [
     {
         path: 'dashboard',
-        component: AppLayout,
+        loadComponent: () => import('./app/layout/component/app.layout').then(m => m.AppLayout),
         children: [
-            { path: '', component: Dashboard },
-            { path: 'messageindex', component: MessageIndex },
-            { path: 'search', component: Search },
-            { path: 'StorylineList', component: StorylineList },
-            { path: 'StorylineListTrash', component: StorylineListTrash },
-            { path: 'ScriptList', component: ScriptList },
-            { path: 'WatchInspiration', component: WatchInspiration },
-            { path: 'AddInspiration', component: AddInspiration },
-            { path: 'InspirationType', component: InspirationType },
-            { path: 'ScriptListTrash', component: ScriptListTrash },
-            { path: 'StoryboardList', component: StoryboardList },
-            { path: 'CopyrightPage', component: CopyrightPage },
-            { path: 'givePermission', component: GivePermission },
-            { path: 'StoryboardListTrash', component: StoryboardListTrash },
-            { path: 'users', component: usersPage },
-            { path: 'PrivacyPolicyPage', component: PrivacyPolicyPage },
-            { path: 'UserAgreement', component: UserAgreement }
+            { path: '', loadComponent: () => import('./app/pages/dashboard/dashboard').then(m => m.Dashboard) },
+            { path: 'messageindex', loadComponent: () => import('./app/pages/portal/messageIndex').then(m => m.MessageIndex) },
+            { path: 'search', loadComponent: () => import('./app/pages/portal/search').then(m => m.Search) },
+            { path: 'StorylineList', loadComponent: () => import('./app/pages/dashboard/storylineList').then(m => m.StorylineList) },
+            { path: 'StorylineListTrash', loadComponent: () => import('./app/pages/dashboard/storylineListTrash').then(m => m.StorylineListTrash) },
+            { path: 'ScriptList', loadComponent: () => import('./app/pages/dashboard/scriptList').then(m => m.ScriptList) },
+            { path: 'WatchInspiration', loadComponent: () => import('./app/pages/dashboard/watchInspiration').then(m => m.WatchInspiration) },
+            { path: 'AddInspiration', loadComponent: () => import('./app/pages/dashboard/addInspiration').then(m => m.AddInspiration) },
+            { path: 'InspirationType', loadComponent: () => import('./app/pages/dashboard/InspirationType').then(m => m.InspirationType) },
+            { path: 'ScriptListTrash', loadComponent: () => import('./app/pages/dashboard/scriptListTrash').then(m => m.ScriptListTrash) },
+            { path: 'StoryboardList', loadComponent: () => import('./app/pages/dashboard/storyboardList').then(m => m.StoryboardList) },
+            { path: 'CopyrightPage', loadComponent: () => import('./app/pages/dashboard/copyrightPage').then(m => m.CopyrightPage) },
+            { path: 'givePermission', loadComponent: () => import('./app/pages/dashboard/givePermission').then(m => m.GivePermission) },
+            { path: 'StoryboardListTrash', loadComponent: () => import('./app/pages/dashboard/storyboardListTrash').then(m => m.StoryboardListTrash) },
+            { path: 'users', loadComponent: () => import('./app/pages/dashboard/users').then(m => m.usersPage) },
+            { path: 'PrivacyPolicyPage', loadComponent: () => import('./app/pages/dashboard/Privacy_Policy').then(m => m.PrivacyPolicyPage) },
+            { path: 'UserAgreement', loadComponent: () => import('./app/pages/dashboard/UserAgreement').then(m => m.UserAgreement) }
         ]
     },
     {
         path: 'usr',
-        component: AppLayout,       // AppLayout 包含了 AppTopbar, AppSidebar
+        loadComponent: () => import('./app/layout/component/app.layout').then(m => m.AppLayout),
         children: [
-            { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-            { path: 'userinfo', component: UserInfo },
-            { path: 'userinfoUserIndex', component: UserInfoUserIndex },
-            { path: 'userVerify', component: UserVerify }
+            { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
+            { path: 'userinfo', loadComponent: () => import('./app/pages/auth/userInfo').then(m => m.UserInfo) },
+            { path: 'userinfoUserIndex', loadComponent: () => import('./app/pages/auth/userInfo.userIndex').then(m => m.UserInfoUserIndex) },
+            { path: 'userVerify', loadComponent: () => import('./app/pages/auth/userVerify').then(m => m.UserVerify) }
         ]
     },
     {
         path: 'teams',
-        component: AppLayout,
+        loadComponent: () => import('./app/layout/component/app.layout').then(m => m.AppLayout),
         children: [
-            // { path: '' },
-            { path: 'list', component: TeamList },
-            { path: 'teamManagement', component: teamManagement },
-            { path: 'acceptInvitation', component: AcceptInvitation }
-            // { path: 'createATeam' },
-            // { path: 'modifyATeam' }
+            { path: '', redirectTo: 'list', pathMatch: 'full' },
+            { path: 'list', loadComponent: () => import('./app/pages/team/teamList').then(m => m.TeamList) },
+            { path: 'teamManagement', loadComponent: () => import('./app/pages/team/teamManage').then(m => m.teamManagement) },
+            { path: 'acceptInvitation', loadComponent: () => import('./app/pages/portal/acceptInvitation').then(m => m.AcceptInvitation) }
         ]
     },
     {
         path: 'portal',
-        component: AppLayoutOnlyAppTopbar,      // AppLayout 包含了 AppTopbar
+        loadComponent: () => import('./app/layout/component/portal/app.layout.onlyTopbarForPortal').then(m => m.AppLayoutOnlyAppTopbar),
         children: [
-            { path: '', component: Portal },
-            { path: 'messageindex', component: MessageIndex },
-            { path: 'search', component: Search },
+            { path: '', loadComponent: () => import('./app/pages/portal/portal').then(m => m.Portal) },
+            { path: 'messageindex', loadComponent: () => import('./app/pages/portal/messageIndex').then(m => m.MessageIndex) },
+            { path: 'search', loadComponent: () => import('./app/pages/portal/search').then(m => m.Search) },
             {
                 path: 'staffacquisition',
-                component: Staffacquisition,
+                loadComponent: () => import('./app/pages/staffacquisition/staffacquisition').then(m => m.Staffacquisition),
                 children: [
-                    { path: 'recruit', component: AppRecruit },
-                    { path: '', component: AppRecruit }
-                    //{path: 'accept', component: }
+                    { path: 'recruit', loadComponent: () => import('./app/pages/staffacquisition/recruitAndAccept/recruit').then(m => m.AppRecruit) },
+                    { path: '', loadComponent: () => import('./app/pages/staffacquisition/recruitAndAccept/recruit').then(m => m.AppRecruit) }
                 ]
             }
         ]
     },
     {
         path: 'help',
-        component: AppLayoutForHelp,
-        children: [
-            { path: '', component: HelpIndex },
-            { path: 'CopyrightPage', component: CopyrightPageInHelp },
-            { path: 'login', component: loginHelpPage },
-            { path: 'register', component: registerHelpPage },
-            { path: 'forgetPassword', component: forgetPasswordPage },
-            { path: 'personalInfoSettings', component: personalInfoSettingsPage },
-            { path: 'userinfoUserIndex', component: UserinfoUserIndexPage },
-            { path: 'StorylineList', component: HelpStorylineListPage },
-            { path: 'AddStoryline', component: HelpAddStorylinePage },
-            { path: 'editStoryline', component: HelpEditStorylinePage },
-            { path: 'deleteStoryline', component: HelpDeleteStorylinePage },
-            { path: 'scriptList', component: HelpScripListPage },
-            { path: 'addScript', component: HelpAddScriptPage },
-            { path: 'editScript', component: HelpEditScriptPage },
-            { path: 'deleteScript', component: HelpDeleteScriptPage },
-            { path: 'talentDemand', component: HelpTalentsDemandPage },
-            { path: 'storyboardList', component: HelpStoryboardListPage },
-            { path: 'addStoryboard', component: HelpAddStoryboardPage },
-            { path: 'editStoryboard', component: HelpEditStoryboardPage },
-            { path: 'addTeam', component: HelpAddTeamPage },
-            { path: 'PrivacyPolicyPageHelp', component: PrivacyPolicyPage },
-            { path: 'UserAgreementHelp', component: UserAgreementHelp }
-        ]
+        loadComponent: () => import('./app/layout/component/portal/help/app.layout.for.help').then(m => m.AppLayoutForHelp),
+        loadChildren: () => import('./app/pages/help/help.routes')
     },
     {
         path: 'judging',
-        component: AppLayout,
+        loadComponent: () => import('./app/layout/component/app.layout').then(m => m.AppLayout),
         children: [
-            { path: '', component: Dashboard },
-            { path: 'personQualifications', component: PersonQualifications },
-            { path: 'personJudging', component:PersonJudging },
-            { path: 'teamQualifications', component: TeamQualifications },
-            { path: 'teamJudging', component:TeamJudging },
+            { path: '', loadComponent: () => import('./app/pages/dashboard/dashboard').then(m => m.Dashboard) },
+            { path: 'personQualifications', loadComponent: () => import('./app/pages/judging/personalQualifications').then(m => m.PersonQualifications) },
+            { path: 'personJudging', loadComponent: () => import('./app/pages/judging/personalJuding').then(m => m.PersonJudging) },
+            { path: 'teamQualifications', loadComponent: () => import('./app/pages/judging/teamQualifications').then(m => m.TeamQualifications) },
+            { path: 'teamJudging', loadComponent: () => import('./app/pages/judging/teamJuding').then(m => m.TeamJudging) },
         ]
     },
-    // {
-    //     path: '',
-    //     component: AppLayoutOnlyAppTopbar,
-    //     children: [
-    //         { path: 'search', component: Search },
-    //         { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
-    //         { path: 'documentation', component: Documentation },
-    //         { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }
-    //     ]
-    // },
-    { path: 'login', component: Login },
-    { path: 'register', component: Register },
-    { path: 'forgetPassword', component: ForgetPassword },
-    { path: 'empty', component: Empty },
-    { path: 'landing', component: Landing },
-    { path: '', component: Landing },
-    { path: 'notfound', component: Notfound },
+    { path: 'login', loadComponent: () => import('./app/pages/auth/login').then(m => m.Login) },
+    { path: 'register', loadComponent: () => import('./app/pages/auth/register').then(m => m.Register) },
+    { path: 'forgetPassword', loadComponent: () => import('./app/pages/auth/forgetPassword').then(m => m.ForgetPassword) },
+    { path: 'empty', loadComponent: () => import('./app/pages/empty/empty').then(m => m.Empty) },
+    { path: 'landing', loadComponent: () => import('./app/pages/landing/landing').then(m => m.Landing) },
+    { path: '', loadComponent: () => import('./app/pages/landing/landing').then(m => m.Landing) },
+    { path: 'notfound', loadComponent: () => import('./app/pages/notfound/notfound').then(m => m.Notfound) },
     { path: 'auth', loadChildren: () => import('./app/pages/auth/auth.routes') },
     {
         path: 'details',
-        component: AppLayoutForUserinfo,        // AppLayout 包含了 AppTopbar, AppSidebarForUserinfo
+        loadComponent: () => import('./app/layout/component/portal/userinfo/app.layout.for.userinfo').then(m => m.AppLayoutForUserinfo),
         loadChildren: () => import('./app/pages/details/details.routes')
     },
     {
         path: 'details',
-        component: AppLayoutOnlyAppTopbar,        // AppLayout 包含了 AppTopbar, AppSidebarForUserinfo
+        loadComponent: () => import('./app/layout/component/portal/app.layout.onlyTopbarForPortal').then(m => m.AppLayoutOnlyAppTopbar),
         children: [
-            { path: 'teamDetails', component: teamInfoDetail }
+            { path: 'teamDetails', loadComponent: () => import('./app/pages/details/teamInfoDetail').then(m => m.teamInfoDetail) }
         ]
     },
     {
         path: 'functions',
-        component: AppLayoutForEditStoryline,       // AppLayout 包含了 AppTopbar, AppSidebarEditStoryline
+        loadComponent: () => import('./app/layout/component/Storyline/app.layout.for.EditStoryline').then(m => m.AppLayoutForEditStoryline),
         children: [
-            { path: 'editStoryline', component: EditStoryline }
+            { path: 'editStoryline', loadComponent: () => import('./app/pages/functions/Storyline/EditStoryline').then(m => m.EditStoryline) }
         ]
     },
     {
         path: 'functions',
-        component: AppLayoutForViewStoryline,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
+        loadComponent: () => import('./app/layout/component/Storyline/app.layout.for.ViewStoryline').then(m => m.AppLayoutForViewStoryline),
         children: [
-            { path: 'ViewStoryline', component: ViewStoryline }
+            { path: 'ViewStoryline', loadComponent: () => import('./app/pages/functions/Storyline/ViewStoryline').then(m => m.ViewStoryline) }
         ]
     },
     {
         path: 'functions',
-        component: AppLayoutForViewStoryboard,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
+        loadComponent: () => import('./app/layout/component/Storyboard/app.layout.for.ViewStoryboard').then(m => m.AppLayoutForViewStoryboard),
         children: [
-            { path: 'ViewStoryboard', component: ViewStoryboard }
+            { path: 'ViewStoryboard', loadComponent: () => import('./app/pages/functions/Storyboard/ViewStoryboard').then(m => m.ViewStoryboard) }
         ]
     },
     {
         path: 'functions',
-        component: AppLayoutForEditStoryboard,       // AppLayout 包含了 AppTopbar, AppSidebarViewStoryline
+        loadComponent: () => import('./app/layout/component/Storyboard/app.layout.for.EditStoryboard').then(m => m.AppLayoutForEditStoryboard),
         children: [
-            { path: 'editStoryboard', component: EditStoryboard }
+            { path: 'editStoryboard', loadComponent: () => import('./app/pages/functions/Storyboard/EditStoryboard').then(m => m.EditStoryboard) }
         ]
     },
     {
         path: 'functions',
-        component: AppLayoutForScript,
+        loadComponent: () => import('./app/layout/component/Script/app.layout.for.Script').then(m => m.AppLayoutForScript),
         children: [
-            { path: 'editScript', component: EditScript }
-        ]
-    },
-    {
-        path: 'functions',
-        component: AppLayoutForScript,
-        children: [
-            { path: 'viewScript', component: ViewScript }
+            { path: 'editScript', loadComponent: () => import('./app/pages/functions/Script/EditScript').then(m => m.EditScript) },
+            { path: 'viewScript', loadComponent: () => import('./app/pages/functions/Script/ViewScript').then(m => m.ViewScript) }
         ]
     },
     { path: '**', redirectTo: '/notfound' }
