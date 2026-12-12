@@ -1,0 +1,74 @@
+<p-toast />
+<div class="card">
+    @if (team; as info) {
+        <div class="flex gap-4 mb-6">
+            @if (info.teamAvatar) {
+                <img class="rounded w-28 h-28 object-cover" [src]="info.teamAvatar" [alt]="info.teamName" />
+            }
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-2xl">{{ info.teamName }}</span>
+                <span>{{ info.teamDescription }}</span>
+                <div class="flex flex-wrap gap-4 mt-2 text-surface-500">
+                    @if (info.location) { <span><i class="pi pi-map-marker" title="地区"></i> {{ info.location }}</span> }
+                    @if (info.theEmailOfTeam) { <span><i class="pi pi-envelope" title="邮箱"></i> {{ info.theEmailOfTeam }}</span> }
+                    @if (info.theWechatOfTeam) { <span><i class="pi pi-comments" title="微信"></i> {{ info.theWechatOfTeam }}</span> }
+                    @if (info.thePhoneOfTeam) { <span><i class="pi pi-phone" title="电话"></i> {{ info.thePhoneOfTeam }}</span> }
+                </div>
+            </div>
+        </div>
+        <p-tabs [value]="selectedTab" (valueChange)="selectTab($event)" [scrollable]="true">
+            <p-tablist>
+                @for (tab of tabs; track tab.label) {
+                    <p-tab [value]="$index">
+                        <i [class]="'pi ' + tab.icon"></i>{{ tab.label }}
+                        @if ($index === 1) { <p-badge [value]="info.memberCount" /> }
+                    </p-tab>
+                }
+            </p-tablist>
+        </p-tabs>
+    }
+
+    <div class="mt-6">
+        @if (loading) {
+            <p role="status">加载中…</p>
+        } @else if (error) {
+            <div role="alert" class="flex items-center gap-4">
+                {{ error }} <p-button label="重试" icon="pi pi-refresh" (onClick)="selectTab(selectedTab)" />
+            </div>
+        } @else if (team; as info) {
+            @if (selectedTab === 0) {
+                <div class="flex flex-col md:flex-row gap-6">
+                    <section class="rounded-border border border-surface p-6 flex-1 min-w-0">
+                        <h2 class="font-semibold text-lg">团队介绍</h2>
+                        <div class="break-words" [innerHTML]="intro"></div>
+                    </section>
+                    <aside class="md:w-80">
+                        @for (group of progress; track group.label) {
+                            <section class="p-2 mb-4 border-b border-surface">
+                                <h3 class="font-semibold text-lg">{{ group.label }}</h3>
+                                @for (stage of group.stages; track stage.label) {
+                                    <div class="flex items-center gap-3 mb-4">
+                                        <span class="flex-1">{{ stage.label }}</span>
+                                        <div class="w-24 h-2 bg-surface-300 dark:bg-surface-500 rounded-border overflow-hidden">
+                                            <div class="h-full" [class.bg-orange-500]="$first" [class.bg-cyan-500]="!$first"
+                                                 [style.width.%]="stage.percentage"></div>
+                                        </div>
+                                        <span class="w-16 text-right">{{ stage.percentage }}%</span>
+                                    </div>
+                                }
+                            </section>
+                        }
+                    </aside>
+                </div>
+            } @else if (selectedTab === 1) {
+                <app-team-members [team]="info" (countChanged)="info.memberCount = $event" />
+            } @else if (documentTabs[selectedTab]; as kind) {
+                <app-document-list [team]="info" [kind]="kind" />
+            } @else if (selectedTab === 5) {
+                <app-team-requirements kind="talent" [teamId]="info.teamId" [editable]="false" />
+            } @else if (selectedTab === 6) {
+                <app-team-requirements kind="item" [teamId]="info.teamId" [editable]="false" />
+            }
+        }
+    </div>
+</div>

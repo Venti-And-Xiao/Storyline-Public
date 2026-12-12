@@ -1,0 +1,193 @@
+<p-toast />
+@if (data) {
+    <p-dialog [header]="leaving === 'delete' ? '解散剧组' : '退出剧组'" [visible]="!!leaving"
+              (visibleChange)="leaving = undefined" [modal]="true" [closable]="!busy.leaving"
+              [closeOnEscape]="!busy.leaving" [style]="{width: 'min(350px, 95vw)'}">
+        <div class="flex items-center gap-4">
+            <i class="pi pi-exclamation-triangle text-2xl"></i>
+            <span>确定{{ leaving === 'delete' ? '解散' : '退出' }}剧组「{{ data.teamName }}」吗？</span>
+        </div>
+        <ng-template #footer>
+            <p-button label="确定" icon="pi pi-check" (click)="leaveTeam()" severity="danger" outlined [disabled]="busy.leaving" />
+            <p-button label="取消" icon="pi pi-times" (click)="leaving = undefined" text [disabled]="busy.leaving" />
+        </ng-template>
+    </p-dialog>
+    <div class="card w-full flex flex-col gap-6">
+        <div class="flex gap-4">
+            @if (data.teamAvatar) {
+                <img class="rounded object-cover" width="98" height="98" [src]="data.teamAvatar" [alt]="data.teamName" />
+            }
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-2xl">{{ data.teamName }}</span>
+                <span>{{ data.teamDescription }}</span>
+                <div class="flex flex-wrap gap-4">
+                    @for (field of contacts; track field.key) {
+                        @if (data[field.key] && data[field.key] !== 'None') {
+                            <span class="flex items-center gap-1">
+                                <i [class]="'pi pi-' + field.icon" [title]="field.label"></i>
+                                {{ data[field.key] }}
+                            </span>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <p-tabs [value]="selectedTab" (valueChange)="onTabChange($event)">
+            <p-tablist>
+                <p-tab [value]="1" *ngIf="canViewTalent"><i class="pi pi-briefcase"></i>人才需求</p-tab>
+                <p-tab [value]="2" *ngIf="canManageNeeds"><i class="pi pi-box"></i>物品需求</p-tab>
+                <p-tab [value]="3" *ngIf="data.isAMemberOfTeam"><i class="pi pi-envelope"></i>邀请函</p-tab>
+                <p-tab [value]="4" *ngIf="data.isAMemberOfTeam"><i class="pi pi-cog"></i>团队信息</p-tab>
+                <p-tab [value]="5"><i class="pi pi-user"></i>与我相关</p-tab>
+                <p-tab [value]="6" *ngIf="data.isAMemberOfTeam"><i class="pi pi-file"></i>剧组资质</p-tab>
+                <p-tab [value]="7"><i class="pi pi-replay"></i>回到前台</p-tab>
+            </p-tablist>
+        </p-tabs>
+
+        @if (selectedTab === 1 && canViewTalent) {
+            <app-team-requirements kind="talent" [editable]="canManageNeeds" [teamId]="teamId" />
+        } @else if (selectedTab === 2 && canManageNeeds) {
+            <app-team-requirements kind="item" [editable]="canManageNeeds" [teamId]="teamId" />
+        }
+
+        @if (selectedTab === 3 && data.isAMemberOfTeam) {
+            <p-table #table [value]="invitations" dataKey="InvitationHashId" [rows]="10" [loading]="busy.invitations"
+                     [rowHover]="true" [showGridlines]="true" [paginator]="true"
+                     [globalFilterFields]="['receiverName', 'permissionName', 'status']">
+                <ng-template #caption>
+                    <div class="flex justify-end">
+                        <p-iconfield iconPosition="left">
+                            <p-inputicon><i class="pi pi-search"></i></p-inputicon>
+                            <input pInputText type="text" #inviteSearch (input)="table.filterGlobal(inviteSearch.value, 'contains')"
+                                   placeholder="请输入关键字" aria-label="搜索邀请函" />
+                        </p-iconfield>
+                    </div>
+                </ng-template>
+                <ng-template #header>
+                    <tr>
+                        <th>用户名</th><th>职位</th><th>发送时间</th><th>结束时间</th><th>邀请函状态</th><th>操作</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-invitation>
+                    <tr>
+                        <td>{{ invitation.receiverName }}</td>
+                        <td>{{ invitation.permissionName }}</td>
+                        <td>{{ invitation.sendTime }}</td>
+                        <td>{{ invitation.expireTime }}</td>
+                        <td>{{ invitation.status }}</td>
+                        <td>
+                            <p-button icon="pi pi-trash" outlined [ariaLabel]="'取消邀请' + invitation.receiverName"
+                                      (click)="cancelInvitation(invitation.InvitationHashId)" [disabled]="busy.invitations" />
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr><td colspan="6">暂时没有发布相关的邀请函</td></tr>
+                </ng-template>
+            </p-table>
+        }
+
+        @if (selectedTab === 4 && data.isAMemberOfTeam) {
+            @for (section of profileSections; track section.title) {
+                <div class="p-6 flex flex-col items-start gap-4">
+                    <span class="font-semibold text-xl">{{ section.title }}</span>
+                    <div class="w-full border-b border-surface"></div>
+                    @for (field of section.fields; track field.key) {
+                        <label class="font-semibold text-base" [for]="field.key">{{ field.label }}</label>
+                        <input pInputText [id]="field.key" [(ngModel)]="data[field.key]" class="w-full md:w-1/2" />
+                    }
+                    <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()" [disabled]="busy.info" />
+                </div>
+            }
+            <div class="p-6 flex flex-col gap-4">
+                <span class="font-semibold text-xl">团队介绍</span>
+                <div class="w-full border-b border-surface"></div>
+                <span>可用 <a href="https://daringfireball.net/projects/markdown/">Markdown</a> 编写团队介绍。段落之间留一行空白即可。</span>
+                <div class="flex gap-4 flex-col md:flex-row">
+                    <div class="auto-resize-div">
+                        <textarea pTextarea [ngModel]="teamIntro" (ngModelChange)="setIntroduction($event)"
+                                  aria-label="团队介绍" placeholder="请写上团队介绍" class="w-full h-full"></textarea>
+                    </div>
+                    <div class="auto-resize-div" [innerHTML]="preview"></div>
+                </div>
+                <p-button label="保存" icon="pi pi-check" (click)="saveIntroduce()" [disabled]="busy.info" />
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <span class="font-semibold text-xl text-orange-700">危险区</span>
+                <div class="w-full border-b border-surface"></div>
+                <span>解散团队操作不可逆，请谨慎操作</span>
+                <p-button label="解散剧组" icon="pi pi-trash" (click)="leaving = 'delete'" severity="danger" />
+            </div>
+        }
+
+        @if (selectedTab === 5) {
+            <div class="p-6 flex flex-col gap-4">
+                <span class="font-semibold text-xl">隐私设置</span>
+                <div class="w-full border-b border-surface"></div>
+                <div class="flex gap-3">
+                    <p-checkbox inputId="visible" [binary]="true" [(ngModel)]="visible"
+                                [disabled]="busy.visibility || visible == null" (onChange)="onVisibilityChange($event.checked)" />
+                    <div class="flex flex-col gap-2">
+                        <label class="font-semibold text-base" for="visible">公开自己在团队的身份</label>
+                        <span class="text-sm">开启后，团队之外的人员也可以看到你在团队的身份</span>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <span class="font-semibold text-xl text-orange-700">危险区</span>
+                <div class="w-full border-b border-surface"></div>
+                <span>退出团队操作不可逆，请谨慎操作</span>
+                <p-button label="退出团队" (click)="leaving = 'exit'" severity="danger" />
+            </div>
+        }
+
+        @if (selectedTab === 6 && data.isAMemberOfTeam) {
+            <div class="flex flex-col gap-3">
+                <span class="font-semibold text-xl">申请表状态</span>
+                <div class="w-full border-b border-surface"></div>
+                @switch (status) {
+                    @case ('未提交') { <p-tag value="未提交" severity="info" /> }
+                    @case ('审核中')
+                    @case ('等待审核') { <p-tag value="审核中" severity="warn" /> }
+                    @case ('通过')
+                    @case ('已通过') { <p-tag value="已通过" severity="success" /> }
+                    @case ('不通过') { <p-tag value="未通过" severity="danger" /> }
+                }
+                <p *ngIf="status === '不通过' && rejectedReason">未通过原因：{{ rejectedReason }}</p>
+                <span class="font-semibold text-xl">基础信息（请到团队信息中修改）</span>
+                <div class="w-full border-b border-surface"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    @for (section of profileSections; track section.title) {
+                        @for (field of section.fields; track field.key) {
+                            <div>
+                                <span class="font-semibold text-base">{{ field.label }}</span>
+                                <p>{{ data[field.key] }}</p>
+                            </div>
+                        }
+                    }
+                </div>
+                @if (status) {
+                    @for (field of applicationFields; track field.key) {
+                        <span class="font-semibold text-xl">{{ field.label }}</span>
+                        <div class="w-full border-b border-surface"></div>
+                        <quill-editor [(ngModel)]="application[field.key]" [sanitize]="true"
+                                      [readOnly]="approved || busy.application" placeholder="" [modules]="quillConfig" />
+                    }
+                    @if (!busy.application && !approved) {
+                        <div class="flex flex-wrap gap-4">
+                            <p-button label="提交" icon="pi pi-check" (click)="writeTeamApplication(true)" outlined severity="success" />
+                            <p-button *ngIf="status !== '等待审核'" label="保存草稿" icon="pi pi-save"
+                                      (click)="writeTeamApplication(false)" outlined severity="secondary" />
+                            <p-button label="清空" icon="pi pi-times" outlined severity="danger" (click)="clearTeamApplication()" />
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </div>
+} @else if (busy.open) {
+    <p role="status">正在获取剧组信息…</p>
+} @else if (teamId) {
+    <p-button label="重新加载剧组信息" icon="pi pi-refresh" (click)="openTeam(teamId)" />
+}

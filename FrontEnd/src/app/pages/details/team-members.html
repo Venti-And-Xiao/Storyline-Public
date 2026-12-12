@@ -1,0 +1,97 @@
+<p-menu #menu [popup]="true" [model]="menuItems" />
+<p-table #table [value]="members" dataKey="uid" [rows]="10" [rowsPerPageOptions]="[10,20,30]"
+         [loading]="loading" [rowHover]="true" [showGridlines]="true" [paginator]="true"
+         [globalFilterFields]="['name', 'permission']">
+    <ng-template #caption>
+        <div class="flex gap-2 items-center flex-wrap">
+            @if (team.isAdminInTeam) {
+                <p-button label="邀请成员" [outlined]="true" icon="pi pi-plus" (onClick)="inviting = true" />
+            }
+            <p-button label="清空搜索框" [outlined]="true" icon="pi pi-filter-slash"
+                      (onClick)="table.clear(); filter.value = ''" />
+            <input pInputText #filter class="ml-auto" placeholder="请输入艺名或职务"
+                   (input)="table.filterGlobal(filter.value, 'contains')" />
+        </div>
+    </ng-template>
+    <ng-template #header>
+        <tr>
+            <th>UID</th><th>用户名</th><th>艺名</th><th>电话号码</th><th>微信号</th><th>职务</th>
+            @if (team.isInTeam) { <th>可见性（对外）</th> }
+            <th>资质认证</th><th>操作</th>
+        </tr>
+    </ng-template>
+    <ng-template #body let-member>
+        <tr>
+            <td>{{ member.uid }}</td><td>{{ member.username }}</td><td>{{ member.name }}</td>
+            <td>{{ member.phone }}</td><td>{{ member.Wechat }}</td><td>{{ member.permission }}</td>
+            @if (team.isInTeam) {
+                <td>
+                    <p-checkbox [binary]="true" [ngModel]="member.showYouInThisTeam" ariaLabel="对外可见"
+                                [disabled]="!isSelf(member) || pending" (ngModelChange)="setVisibility(member, $event)" />
+                </td>
+            }
+            <td><p-checkbox [ngModel]="member.isVerified" [binary]="true" ariaLabel="资质认证" [disabled]="true" /></td>
+            <td>
+                <div class="flex gap-2">
+                    <p-button icon="pi pi-eye" severity="info" ariaLabel="查看用户" [outlined]="true"
+                              routerLink="/details/UsrDetail" [queryParams]="{userId: member.uid}" />
+                    @if (team.isAdminInTeam) {
+                        <p-button icon="pi pi-chevron-down" label="更多" [disabled]="pending"
+                                  (onClick)="showMenu(menu, $event, member)" />
+                    }
+                </div>
+            </td>
+        </tr>
+    </ng-template>
+    <ng-template #emptymessage><tr><td [attr.colspan]="team.isInTeam ? 9 : 8">暂无匹配的成员</td></tr></ng-template>
+</p-table>
+
+<p-dialog header="邀请成员" [(visible)]="inviting" [modal]="true" [style]="{width: 'min(26rem,92vw)'}">
+    <div class="flex flex-col gap-4">
+        <label>成员的用户名（必填）<input pInputText class="w-full" [(ngModel)]="username" /></label>
+        <label>职务（必填）
+            <select pInputText class="w-full" [(ngModel)]="role">
+                @for (r of roles; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+            </select>
+        </label>
+        <label>职务描述<textarea pInputText class="w-full h-40" [value]="roleDescription" readonly></textarea></label>
+        <div class="flex gap-4">
+            <p-button label="发送邀请" icon="pi pi-check" [loading]="pending" [disabled]="!roles.length" (onClick)="invite()" />
+            <p-button label="取消" icon="pi pi-times" (onClick)="inviting = false" [text]="true" />
+        </div>
+    </div>
+</p-dialog>
+
+<p-dialog header="删除成员" [(visible)]="confirming" [modal]="true">
+    <span>是否确定将 {{ selected?.name }} 移出团队？</span>
+    <ng-template #footer>
+        <p-button label="取消" (onClick)="confirming = false" [text]="true" severity="secondary" />
+        <p-button label="确定" (onClick)="remove()" severity="danger" [loading]="pending" />
+    </ng-template>
+</p-dialog>
+
+<p-dialog header="用户信息" [visible]="!!user" (visibleChange)="user = undefined" [modal]="true"
+          [style]="{width:'min(26rem,92vw)'}">
+    @if (user; as profile) {
+        <div class="flex flex-col gap-4">
+            <div class="flex items-center gap-4">
+                <img class="rounded-full w-20 h-20" [src]="profile.avatar" alt="用户头像" />
+                <div><div class="font-semibold text-xl">{{ profile.name }}</div>{{ profile.username }}</div>
+            </div>
+            <span>电话　{{ profile.phone }}</span>
+            <span>微信　{{ profile.wechat }}</span>
+            <span>邮箱　{{ profile.email }}</span>
+            <span>QQ　{{ profile.QQ }}</span>
+            @if (canChangeRole) {
+                <label>职务
+                    <select pInputText [(ngModel)]="profile.role">
+                        @for (r of roles; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+                    </select>
+                </label>
+                <p-button label="保存" (onClick)="changeRole()" icon="pi pi-check" [loading]="pending" />
+            } @else {
+                <span>职务　{{ profile.role }}</span>
+            }
+        </div>
+    }
+</p-dialog>
