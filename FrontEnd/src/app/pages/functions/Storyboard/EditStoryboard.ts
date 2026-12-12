@@ -2,6 +2,8 @@ declare var MuiPlayer: any;
 
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDragPreview, CdkDropList } from '@angular/cdk/drag-drop';
+import { moveAfter } from './shot-order';
 import { TableModule } from 'primeng/table';
 import { Button, ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
@@ -24,6 +26,7 @@ import { ApiService } from '../../../layout/service/api.service';
     selector: 'app-edit-storyboard',
     standalone: true,
     imports: [
+        CdkDropList, CdkDrag, CdkDragHandle, CdkDragPreview,
         TableModule,
         Button,
         IconField,
@@ -248,12 +251,15 @@ import { ApiService } from '../../../layout/service/api.service';
                 </ng-template>
             </p-toolbar>
 
-            <p-table [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
+            <small role="status">{{ savingNode ? '正在保存分镜…' : search ? '清空搜索后可调整顺序' :
+                storyboard.isInTrashBin ? '回收站中的分镜无法调整顺序' : movedId ? '分镜顺序已保存，镜号保持不变。' : '拖动行首的手柄调整顺序，或使用上下箭头逐个移动。顺序自动保存，镜号不变。' }}</small>
+            <p-table cdkDropList [cdkDropListDisabled]="!canSort" (cdkDropListDropped)="dropShot($event)"
+                     [(first)]="first" [rowTrackBy]="trackShot" [value]="storyboardNodes" [scrollable]="true" styleClass="mt-4"
                      [class]="['h-full']" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 20, 30]"
                     >
                 <ng-template #header>
                     <tr>
-                        <!--                        <th style="min-width:16rem" pFrozenColumn class="font-bold">分镜结点自身的id</th>-->
+                        <th>排序</th>
                         <th style="min-width:16rem">视频或图片</th>
                         <th style="min-width:8rem">镜号</th>
                         <th style="min-width:10rem">镜头移动</th>
@@ -266,9 +272,21 @@ import { ApiService } from '../../../layout/service/api.service';
                     </tr>
                 </ng-template>
                 <ng-template #body let-storyboardNode>
-                    <tr>
-                        <!--                        <td class="font-bold">{{ storyboardNode.StoryboardNodeId }}-->
-                        <!--                        </td>-->
+                    <tr cdkDrag [class.just-moved]="movedId === storyboardNode.StoryboardNodeId" [cdkDragData]="storyboardNode" cdkDragLockAxis="y" [cdkDragDisabled]="!canSort">
+                        <td>
+                            <div class="sort-controls">
+                                <span cdkDragHandle class="grip pi pi-bars" [class.locked]="!canSort" title="拖动调整顺序"></span>
+                                <button type="button" title="上移" [attr.aria-label]="'上移镜头 ' + storyboardNode.ShotNumber"
+                                    [disabled]="!canSort || storyboardNode === originalStoryboardNodes[0]"
+                                    (click)="moveShot(storyboardNode, -1)"><i class="pi pi-arrow-up"></i></button>
+                                <button type="button" title="下移" [attr.aria-label]="'下移镜头 ' + storyboardNode.ShotNumber"
+                                    [disabled]="!canSort || storyboardNode === originalStoryboardNodes.at(-1)"
+                                    (click)="moveShot(storyboardNode, 1)"><i class="pi pi-arrow-down"></i></button>
+                            </div>
+                            <ng-template cdkDragPreview>
+                                <div class="shot-preview">镜头 {{ storyboardNode.ShotNumber }} · {{ storyboardNode.DescriptionOfTheShots }}</div>
+                            </ng-template>
+                        </td>
                         <td style="min-width:100px">
                             <video style="height: 10rem !important; width: 20rem !important;"
                                    class="custom-video-player"
@@ -307,6 +325,19 @@ import { ApiService } from '../../../layout/service/api.service';
                 </ng-template>
             </p-table>
         </div>
+    `,
+    styles: `
+        .sort-controls { display: flex; align-items: center; gap: 2px; }
+        .sort-controls button, .grip { display: grid; place-items: center; min-width: 32px; min-height: 36px; border-radius: 6px; }
+        .sort-controls button:not(:disabled):hover, .grip:hover { color: var(--primary-color); background: var(--surface-hover); }
+        .sort-controls button:not(:disabled) { cursor: pointer; }
+        .grip { cursor: grab; touch-action: none; }
+        .sort-controls button:disabled, .locked { opacity: .4; cursor: default; }
+        .shot-preview { max-width: 25rem; background: var(--surface-card); border: 1px solid var(--primary-color);
+            color: var(--text-color); border-radius: 8px; padding: 12px; overflow: hidden; white-space: nowrap;
+            text-overflow: ellipsis; box-shadow: 0 6px 20px #0002; }
+        tr.just-moved { background: var(--p-highlight-background); color: var(--p-highlight-color); }
+        tr.cdk-drag-placeholder { opacity: .4; outline: 2px dashed var(--primary-color); outline-offset: -2px; }
     `,
     providers: [MessageService]
 })
@@ -531,17 +562,39 @@ export class EditStoryboard implements OnInit, AfterViewInit {
                 this.showErrorViaToast('加载失败', data.message);
                 return;
             }
-            this.originalStoryboardNodes = this.storyboardNodes = data.data;
+            this.setShots(data.data);
         } catch {
             this.showErrorViaToast('加载失败', '请稍后再试');
         }
     }
 
-    private savingNode = false;
+    savingNode = false;
+    search = '';
+    first = 0;
+    movedId?: string;
+    trackShot = (_: number, shot: storyboardNodes) => shot.StoryboardNodeId;
 
-    private async saveNode(action: string, fields: object, message: string) {
+    get canSort() {
+        return !this.search && this.storyboard.isInTrashBin === false && !!this.storyboard.StoryboardId
+            && this.storyboard.StoryboardId !== -1n
+            && !this.savingNode && this.originalStoryboardNodes.length > 1;
+    }
+
+    dropShot(event: CdkDragDrop<unknown>) {
+        if (event.isPointerOverContainer) this.moveShot(event.item.data, event.currentIndex - event.previousIndex);
+    }
+
+    moveShot(shot: storyboardNodes, offset: number) {
+        if (!this.canSort) return;
+        const precursor = moveAfter(this.originalStoryboardNodes, shot, offset);
+        if (!precursor) return;
+        void this.saveNode('moveStoryboardNode', { StoryboardNodeId: shot.StoryboardNodeId, precursor }, '分镜顺序已保存', shot.StoryboardNodeId);
+    }
+
+    private async saveNode(action: string, fields: object, message: string, movedId?: string) {
         if (this.savingNode) return;
         this.savingNode = true;
+        this.movedId = undefined;
         try {
             const response = await fetch(this.boardApi + action, {
                 method: 'POST',
@@ -554,11 +607,12 @@ export class EditStoryboard implements OnInit, AfterViewInit {
                 return;
             }
             if (Array.isArray(data.data)) {
-                this.originalStoryboardNodes = this.storyboardNodes = data.data;
+                this.setShots(data.data);
             } else {
                 await this.loadStoryboardNodes();
             }
-            this.showSuccessViaToast('成功', message);
+            this.movedId = movedId;
+            if (!movedId) this.showSuccessViaToast('成功', message);
             this.addStoryboardNodeWindowDisplay = this.EditStoryboardNodeWindowDisplay = false;
             this.displayRemoveStoryboardNodeConfirmationWindow = this.moveStoryboardNodeWindowDisplay = false;
         } catch {
@@ -694,8 +748,17 @@ export class EditStoryboard implements OnInit, AfterViewInit {
         }
     }
 
-    filterStoryboards(event: any) {
-        this.storyboardNodes = this.originalStoryboardNodes.filter((val) => val.DescriptionOfTheShots?.includes(event.target.value) || val.ShotNumber?.toString()?.includes(event.target.value));
+    filterStoryboards(event: Event) {
+        this.search = (event.target as HTMLInputElement).value.trim();
+        this.first = 0;
+        this.setShots(this.originalStoryboardNodes);
+    }
+
+    private setShots(shots: storyboardNodes[]) {
+        this.originalStoryboardNodes = shots;
+        this.storyboardNodes = this.search ? shots.filter(shot => shot.DescriptionOfTheShots?.includes(this.search)
+            || String(shot.ShotNumber ?? '').includes(this.search)) : shots;
+        if (this.first >= this.storyboardNodes.length) this.first = 0;
     }
 
     moveTheStoryboardNode() {
