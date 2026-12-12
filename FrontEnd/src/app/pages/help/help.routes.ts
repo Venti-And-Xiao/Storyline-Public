@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { HelpIndex } from './helpIndex';
-import { CopyrightPageInHelp } from './copyrightPageInHelp';
 import { loginHelpPage } from './login';
 import { registerHelpPage } from './register';
 import { forgetPasswordPage } from './forgetPassword';
@@ -24,7 +23,7 @@ import { UserAgreementHelp } from './UserAgreementHelp';
 
 export default [
     { path: '', component: HelpIndex },
-    { path: 'CopyrightPage', component: CopyrightPageInHelp },
+    { path: 'CopyrightPage', loadComponent: () => import('../dashboard/copyrightPage').then(m => m.CopyrightPage) },
     { path: 'login', component: loginHelpPage },
     { path: 'register', component: registerHelpPage },
     { path: 'forgetPassword', component: forgetPasswordPage },
