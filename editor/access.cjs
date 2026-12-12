@@ -5,7 +5,7 @@ const { createHmac, timingSafeEqual } = require('node:crypto')
 function canJoin (request, secret, now = Math.floor(Date.now() / 1000)) {
   const path = /^\/(script-[1-9][0-9]{0,19})$/.exec(request.url)
   const protocols = (request.headers['sec-websocket-protocol'] || '').split(/,\s*/)
-  if (!path || protocols.length !== 2 || protocols[0] !== 'storyline-v1') return false
+  if (!path || protocols.length !== 2 || !['storyline-v1', 'storyline-v2'].includes(protocols[0])) return false
   const ticket = /^(\d{10})\.([a-f0-9]{64})$/.exec(protocols[1])
   if (!ticket || Number(ticket[1]) <= now) return false
   const signature = createHmac('sha256', secret).update(path[1] + ':' + ticket[1]).digest()

@@ -1,4 +1,7 @@
+import base64
+import hashlib
 import hmac
+import json
 import os
 import time
 from uuid import uuid4
@@ -477,6 +480,43 @@ def add_script_node():
 SCRIPT_EDITORS = {'剧务', '副导演', '导演', '编剧', '出品人', '制片人', '制片主任', '电影制片人', '剧组管理员'}
 
 
+def _script_response(**fields):
+    response = jsonify(fields)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _revision(stored):
+    return hashlib.sha256((stored or '').encode('utf-8')).hexdigest()
+
+
+def _valid_editor_state(state):
+    # Flask stores the update opaquely. The editor is responsible for decoding Yjs.
+    if not isinstance(state, str) or not state:
+        return False
+    try:
+        raw = base64.b64decode(state, validate=True)
+    except ValueError:
+        return False
+    return base64.b64encode(raw).decode('ascii') == state
+
+
+def _read_script(stored):
+    # Existing ScriptContent values are plain HTML. Only interpret our own tagged
+    # envelope, and never treat a damaged or unsupported version as a blank draft.
+    if stored is not None and not isinstance(stored, str):
+        raise ValueError('Invalid script content')
+    if stored is None or not stored.startswith('{"$storyline":'):
+        return stored, None, False
+    document = json.loads(stored)
+    html, state = document['html'], document['editorState']
+    if type(document['$storyline']) is not int or document['$storyline'] != 1:
+        raise ValueError('Unsupported script version')
+    if not isinstance(html, str) or (state is not None and not _valid_editor_state(state)):
+        raise ValueError('Invalid script document')
+    return html, state, True
+
+
 def editor_ticket(script_id):
     secret = os.getenv("STORYLINE_EDITOR_SECRET", "").encode()
     if len(secret) < 32:
@@ -491,46 +531,69 @@ def editor_ticket(script_id):
 def script_content(scope):
     logged_in, uid = verifyUserLogin(request.headers.get('Cookies'))
     if not logged_in:
-        return {'status': 'failed', 'message': '未登录'}
+        return _script_response(status='failed', code='forbidden', message='未登录')
     saving = request.method == 'POST'
     data = request.get_json(silent=True) if saving else request.args
     raw_id = str(data.get('scriptId')) if isinstance(data, dict) else ''
     if not raw_id.isascii() or not raw_id.isdigit() or len(raw_id) > 20 or not 0 < int(raw_id) < 2**64:
-        return {'status': 'failed', 'message': '未指定剧本'}
+        return _script_response(status='failed', message='未指定剧本')
     script_id = int(raw_id)
     if saving and not isinstance(data.get('Content'), str):
-        return {'status': 'failed', 'message': '未指定内容'}
+        return _script_response(status='failed', message='未指定内容')
 
     # Use the same edit rights for HTTP saves and collaboration. Lock membership
     # and the script together for a save so a removed member can't update it.
     if scope == 'personal':
-        query = ("SELECT 1 FROM Script s JOIN script_personal p ON p.ScriptId = s.ScriptId "
+        query = ("SELECT s.ScriptContent, s.isInTrashBin, 1 FROM Script s "
+                 "JOIN script_personal p ON p.ScriptId = s.ScriptId "
                  "WHERE s.ScriptId = %s AND p.uid = %s")
     elif scope == 'team':
-        query = ("SELECT m.PermissionName FROM Script s JOIN script_team t ON t.ScriptId = s.ScriptId "
+        query = ("SELECT s.ScriptContent, s.isInTrashBin, m.PermissionName FROM Script s "
+                 "JOIN script_team t ON t.ScriptId = s.ScriptId "
                  "JOIN ThePermissionsOfTheUserInTheTeam m ON m.teamId = t.teamId "
                  "WHERE s.ScriptId = %s AND m.uid = %s")
     else:
-        return {'status': 'failed', 'message': '剧本类型错误'}
+        return _script_response(status='failed', message='剧本类型错误')
     with sql.transaction() as cursor:
         cursor.execute(query + (" FOR UPDATE" if saving else ""), (script_id, uid))
         member = cursor.fetchone()
         if not member:
-            return {'status': 'failed', 'message': '剧本不存在或无权查看'}
-        can_edit = scope == 'personal' or member[0] in SCRIPT_EDITORS
-        if saving:
-            if not can_edit:
-                return {'status': 'failed', 'message': '您没有编辑权限'}
-            cursor.execute("UPDATE Script SET ScriptContent = %s WHERE ScriptId = %s", (data['Content'], script_id))
-            result = {'status': 'success', 'message': '修改成功'}
-        else:
-            cursor.execute("SELECT ScriptContent FROM Script WHERE ScriptId = %s", (script_id,))
-            result = {'status': 'success', 'data': cursor.fetchone()[0], 'canEdit': can_edit}
-    if can_edit:
-        result['editorTicket'] = editor_ticket(script_id)
-    response = jsonify(result)
-    response.headers['Cache-Control'] = 'no-store'
-    return response
+            return _script_response(status='failed', code='forbidden', message='剧本不存在或无权查看')
+        stored, trashed, role = member
+        can_edit = not trashed and (scope == 'personal' or role in SCRIPT_EDITORS)
+        if saving and not can_edit:
+            return _script_response(status='failed', code='forbidden', message='您没有编辑权限或剧本已删除')
+        try:
+            html, state, versioned = _read_script(stored)
+        except (ValueError, KeyError, TypeError, RecursionError):
+            return _script_response(status='failed', code='invalid_document', message='剧本文档损坏或版本不受支持')
+
+        if not can_edit:
+            return _script_response(status='success', data=html, canEdit=False)
+        revision = _revision(stored)
+        if not saving:
+            return _script_response(status='success', data=html, canEdit=True, revision=revision,
+                                    editorState=state, editorTicket=editor_ticket(script_id), editorUser=str(uid))
+
+        incoming = data.get('editorState')
+        if incoming is not None and not _valid_editor_state(incoming):
+            return _script_response(status='failed', code='invalid_state', message='协作数据格式错误')
+
+        # A client may retry after the response to a committed save was lost.
+        # Once upgraded, a script cannot be overwritten by an older HTML-only client.
+        legacy = not versioned and 'revision' not in data and 'editorState' not in data
+        complete = 'revision' in data and 'editorState' in data
+        downgrade = state is not None and incoming is None
+        identical = versioned and data['Content'] == html and incoming == state
+        if not legacy and (not complete or downgrade or (not identical and data['revision'] != revision)):
+            return _script_response(status='failed', code='conflict', message='剧本已更新，请先合并最新版本',
+                                    revision=revision, data=html, editorState=state)
+        if not identical:
+            snapshot = json.dumps({'$storyline': 1, 'html': data['Content'], 'editorState': incoming},
+                                  ensure_ascii=False, separators=(',', ':'))
+            cursor.execute("UPDATE Script SET ScriptContent = %s WHERE ScriptId = %s", (snapshot, script_id))
+            revision = _revision(snapshot)
+    return _script_response(status='success', message='修改成功', revision=revision, editorTicket=editor_ticket(script_id))
 
 
 @scriptView.route('/api/script/personal/getScriptInfo', methods=['GET'])

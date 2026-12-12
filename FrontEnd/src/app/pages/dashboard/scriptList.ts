@@ -96,7 +96,7 @@ import { ApiService } from '../../layout/service/api.service';
                                         <div class="flex flex-row-reverse md:flex-row gap-2">
                                             <p-button icon="pi pi-pencil" styleClass="h-full"
                                                       severity="primary" (click)="editScripts(item.id, item.type)"
-                                                      *ngIf="item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧'"></p-button>
+                                                      *ngIf="!item.isInTrash && (item.isOwner || item.isAdminInTeam || item.PermissionName === '编剧' || item.PermissionName === '剧务')"></p-button>
                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                       (click)="viewScripts(item.id, item.type)"></p-button>

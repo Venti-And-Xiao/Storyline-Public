@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 import unittest
 from contextlib import contextmanager
@@ -154,3 +155,88 @@ class EditingTests(unittest.TestCase):
             self.assertNotIn('editorTicket', info)
             self.api('script/team/updateScriptContent', {'scriptId': 1, 'Content': '后记'}, success=False)
         self.assertEqual(self.api(uri)['data'], '序幕')
+
+    def test_script_upgrade_competing_writes_and_retries(self):
+        self.api('scripts/user/create', dict(ScriptName='独幕剧', ScriptDescription=''))
+        read = 'script/personal/getScriptContent?scriptId=1'
+        write = 'script/personal/updateScriptContent'
+        original = """<p title="剧本">O'Brien</p>"""
+        self.db.execute('UPDATE Script SET ScriptContent = ?', (original,))
+        response = self.client.get('/api/' + read)
+        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+        initial = response.json
+        self.assertEqual(initial['editorUser'], '11')
+        self.assertEqual(initial['data'], original)
+        self.assertIsNone(initial['editorState'])
+        self.assertEqual(initial['revision'], hashlib.sha256(original.encode()).hexdigest())
+
+        # Two editors load the same legacy HTML, then save distinct Yjs updates.
+        first = dict(scriptId=1, Content='<p>序幕</p>', editorState='AQEBAAQBBXF1aWxsBuW6j+W5lQA=',
+                     revision=initial['revision'])
+        second = dict(first, Content='<p>序幕落幕</p>', editorState='AQEBAAQBBXF1aWxsDOW6j+W5leiQveW5lQA=')
+        saved = self.api(write, first)
+        self.assertIn('editorTicket', saved)
+        stored = self.db.execute('SELECT ScriptContent FROM Script').fetchone()[0]
+        self.assertEqual(saved['revision'], hashlib.sha256(stored.encode()).hexdigest())
+        self.assertNotEqual(saved['revision'], initial['revision'])
+        self.assertEqual(self.api(write, first)['revision'], saved['revision'])
+
+        conflict = self.api(write, second, success=False)
+        self.assertEqual(conflict['code'], 'conflict')
+        self.assertEqual(conflict['revision'], saved['revision'])
+        self.assertEqual(conflict['data'], first['Content'])
+        self.assertEqual(conflict['editorState'], first['editorState'])
+        latest = self.api(write, dict(second, revision=conflict['revision']))
+        legacy = dict(scriptId=1, Content='过期草稿')
+        for attempt in (legacy, dict(legacy, revision=latest['revision'], editorState=None)):
+            self.assertEqual(self.api(write, attempt, success=False)['code'], 'conflict')
+        loaded = self.api(read)
+        self.assertEqual(loaded['data'], second['Content'])
+        self.assertEqual(loaded['editorState'], second['editorState'])
+        self.assertEqual(loaded['revision'], latest['revision'])
+
+    def test_script_read_only_trash_and_lost_membership(self):
+        self.api('scripts/team/create', dict(ScriptName='协作', ScriptDescription='', teamId=18))
+        read = 'script/team/getScriptContent?scriptId=1'
+        write = 'script/team/updateScriptContent'
+        update = dict(scriptId=1, Content='<p><br></p>', editorState='AAA=', revision=self.api(read)['revision'])
+        self.api(write, update)
+        for role, trash in [('演员', 0), ('编剧', 1)]:
+            self.db.execute('UPDATE ThePermissionsOfTheUserInTheTeam SET PermissionName = ?', (role,))
+            self.db.execute('UPDATE Script SET isInTrashBin = ?', (trash,))
+            view = self.api(read)
+            self.assertFalse(view['canEdit'])
+            self.assertEqual(view['data'], update['Content'])
+            for field in ('editorTicket', 'editorState', 'editorUser'):
+                self.assertNotIn(field, view)
+            denied = self.api(write, update, success=False)
+            self.assertEqual(denied['code'], 'forbidden')
+            self.assertNotIn('editorState', denied)
+        self.db.execute('UPDATE Script SET isInTrashBin = 0')
+        self.assertTrue(self.api(read)['canEdit'])
+        self.db.execute('DELETE FROM ThePermissionsOfTheUserInTheTeam')
+        self.assertEqual(self.api(read, success=False)['code'], 'forbidden')
+        self.assertEqual(self.api(write, update, success=False)['code'], 'forbidden')
+        with patch.object(Script, 'verifyUserLogin', return_value=(False, None)):
+            self.assertEqual(self.api(read, success=False)['code'], 'forbidden')
+
+    def test_script_invalid_state_and_damaged_documents_are_not_overwritten(self):
+        self.api('scripts/user/create', dict(ScriptName='草稿', ScriptDescription=''))
+        read = 'script/personal/getScriptContent?scriptId=1'
+        write = 'script/personal/updateScriptContent'
+        initial = self.api(read)
+        self.assertIsNone(initial['data'])
+        draft = dict(scriptId=1, Content='', revision=initial['revision'])
+        for partial in (draft, dict(scriptId=1, Content='', editorState='AAA=')):
+            self.assertEqual(self.api(write, partial, success=False)['code'], 'conflict')
+        for invalid in ('', 'not-valid', '中文', 'AAZ=', {}):
+            result = self.api(write, dict(draft, editorState=invalid), success=False)
+            self.assertEqual(result['code'], 'invalid_state')
+        self.assertEqual(self.api(read)['revision'], initial['revision'])
+        for damaged in ('{"$storyline":1,"html":', '{"$storyline":2,"html":"","editorState":null}',
+                        '{"$storyline":1,"html":"","editorState":"invalid"}'):
+            self.db.execute('UPDATE Script SET ScriptContent = ?', (damaged,))
+            self.assertEqual(self.api(read, success=False)['code'], 'invalid_document')
+            denied = self.api(write, dict(draft, editorState='AAA='), success=False)
+            self.assertEqual(denied['code'], 'invalid_document')
+            self.assertEqual(self.db.execute('SELECT ScriptContent FROM Script').fetchone()[0], damaged)

@@ -1,8 +1,9 @@
 import { CanDeactivateFn, Routes } from '@angular/router';
+import type { EditScript } from './app/pages/functions/Script/EditScript';
 import type { StorylineWorkspace } from './app/pages/functions/Storyline/storyline-workspace';
 
 const loadWorkspace = () => import('./app/pages/functions/Storyline/storyline-workspace').then(m => m.StorylineWorkspace);
-const saveBeforeLeaving: CanDeactivateFn<StorylineWorkspace> = workspace => workspace.canLeave();
+const saveBeforeLeaving: CanDeactivateFn<StorylineWorkspace | EditScript> = workspace => workspace.canLeave();
 
 export const appRoutes: Routes = [
     {
@@ -127,7 +128,7 @@ export const appRoutes: Routes = [
         path: 'functions',
         loadComponent: () => import('./app/layout/component/Script/app.layout.for.Script').then(m => m.AppLayoutForScript),
         children: [
-            { path: 'editScript', loadComponent: () => import('./app/pages/functions/Script/EditScript').then(m => m.EditScript) },
+            { path: 'editScript', loadComponent: () => import('./app/pages/functions/Script/EditScript').then(m => m.EditScript), canDeactivate: [saveBeforeLeaving], runGuardsAndResolvers: 'paramsOrQueryParamsChange' },
             { path: 'viewScript', loadComponent: () => import('./app/pages/functions/Script/ViewScript').then(m => m.ViewScript) }
         ]
     },

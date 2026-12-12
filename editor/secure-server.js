@@ -29,7 +29,12 @@ const wss = new WebSocket.Server({
     done(canJoin(req, secret), 403)
   }
 })
-wss.on('connection', setupWSConnection)
+wss.on('connection', (conn, req) => {
+  setupWSConnection(conn, req).catch(error => {
+    console.error('Failed to open collaboration connection.', error)
+    conn.terminate()
+  })
+})
 
 server.listen(port, host, () => {
   console.log(`running at 'https://${host}' on port ${server.address().port}`)

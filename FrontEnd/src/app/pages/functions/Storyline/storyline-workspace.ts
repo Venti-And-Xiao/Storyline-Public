@@ -14,7 +14,7 @@ import { returnUrl } from '../../auth/session';
 import { Storyline } from '../../service/Storyline.service';
 import { changeLabel, connect, createDiagram, fit, labelOf, loadDiagram, Mode, palette, Piece, placeNode } from './diagram';
 import { canEdit } from './document';
-import { SaveQueue } from './save-queue';
+import { SaveQueue } from '../save-queue';
 
 type DialogName = 'detail' | 'label' | 'info' | 'help' | 'export' | 'delete';
 type Drag = { item: Piece; id: number; x: number; y: number; moved: boolean };

@@ -8,13 +8,19 @@ export class SaveQueue {
     private stopped = false;
     error = '';
 
-    constructor(private readonly write: () => Promise<void>, private readonly busy: () => boolean) {}
+    constructor(
+        private readonly write: () => Promise<void>,
+        private readonly busy: () => boolean,
+        private readonly notify?: () => void
+    ) {}
 
     get dirty() { return this.revision !== this.saved; }
     get saving() { return !!this.pending; }
 
     changed() {
+        const firstChange = !this.dirty;
         this.revision++;
+        if (firstChange) this.notify?.();
         this.schedule();
     }
 
@@ -35,7 +41,11 @@ export class SaveQueue {
             return Promise.resolve(false);
         }
         if (!this.dirty) return Promise.resolve(true);
-        this.pending = this.drain().finally(() => { this.pending = undefined; });
+        this.pending = this.drain().finally(() => {
+            this.pending = undefined;
+            if (!this.stopped) this.notify?.();
+        });
+        this.notify?.();
         return this.pending;
     }
 

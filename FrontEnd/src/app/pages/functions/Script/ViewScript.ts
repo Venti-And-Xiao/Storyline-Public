@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { returnUrl } from '../../auth/session';
 import { MessageServiceForComponent } from '../../service/sendMessage';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
@@ -18,7 +20,7 @@ import { QuillEditorComponent } from 'ngx-quill';
 import { ApiService } from '../../../layout/service/api.service';
 
 @Component({
-    selector: 'app-edit-storyline',
+    selector: 'app-view-script',
     standalone: true,
     imports: [
         ToastModule,
@@ -105,7 +107,7 @@ import { ApiService } from '../../../layout/service/api.service';
                     <p-button icon="pi pi-fw pi-pencil" class="mr-2" severity="secondary" text title="编辑"
                               [routerLink]="['/functions/editScript']"
                               [queryParams]="{ ScriptId: ScriptId, type: ScriptType, reference: reference }"
-                              *ngIf="!Script.isInTrashBin && (isAdminInTeam === true || PermissionName === '编剧' || isOwner === true)" />
+                              *ngIf="canEdit && !Script.isInTrashBin" />
                 </ng-template>
             </p-toolbar>
             <div style="height: 0.1em"></div>
@@ -118,7 +120,7 @@ import { ApiService } from '../../../layout/service/api.service';
     `,
     providers: [MessageService]
 })
-export class ViewScript implements OnInit {
+export class ViewScript implements OnInit, OnDestroy {
     ScriptId: any;
     ScriptType: any;
     displayRemoveScriptConfirmationWindow: boolean = false;
@@ -142,30 +144,11 @@ export class ViewScript implements OnInit {
     PermissionName: any;
     isAdminInTeam: any;
     isOwner: any;
-    quill: any;
-    quillConfig = {
-        toolbar: [
-            ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
-            ['blockquote', 'code-block'],
-            [{ 'header': 1 }, { 'header': 2 }],               // custom button values
-            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-            //[{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
-            //[{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
-            //[{ 'direction': 'rtl' }],                         // text directio
-            [{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
-            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-            [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
-            [{ 'font': [] }],
-            //[{ 'align': [] }],
-            ['clean']                                         // remove formatting button
-            // ['link', 'image', 'video']                         // link and image, video
-        ],
-        styles: {
-            'ql-editor': {
-                'font-size': '15px' // 设置默认字体大小
-            }
-        }
-    };
+    private changes = inject(ChangeDetectorRef);
+    canEdit = false;
+    readonly quillConfig = { toolbar: false };
+    private preview?: AbortController;
+    private routeChanges?: Subscription;
     editor: Quill | undefined;
 
     constructor(private messageService: MessageServiceForComponent, private service: MessageService, private route: ActivatedRoute) {
@@ -188,12 +171,36 @@ export class ViewScript implements OnInit {
     }
 
     ngOnInit() {
-        this.route.queryParams.subscribe(params => {
+        this.routeChanges = this.route.queryParams.subscribe(params => {
+            this.reference = returnUrl(params['reference'] || '/dashboard/ScriptList');
+            if (this.preview && this.ScriptId === params['ScriptId'] && this.ScriptType === params['type']) return;
+
+            this.preview?.abort();
+            this.preview = undefined;
             this.ScriptId = params['ScriptId'];
-            this.ScriptType = params['type'];         // 个人剧本或者团队剧本
-            this.reference = params['reference'];
+            this.ScriptType = params['type'];
+            this.canEdit = false;
+            this.isOwner = false;
+            this.isAdminInTeam = false;
+            this.PermissionName = undefined;
+            this.Script = { ScriptContent: '', isInTrashBin: true };
+            this.showScriptInfoWindow = false;
+            this.displayRemoveScriptConfirmationWindow = false;
+            this.editor?.setText('', 'silent');
+
+            if (!['team', 'personal'].includes(this.ScriptType) || !/^[0-9]+$/.test(this.ScriptId)) {
+                this.showErrorViaToast('加载失败', '剧本参数无效');
+                return;
+            }
+            this.preview = new AbortController();
+            this.loadScriptInfo();
+            if (this.editor) this.loadScript();
         });
-        this.loadScriptInfo();
+    }
+
+    ngOnDestroy() {
+        this.routeChanges?.unsubscribe();
+        this.preview?.abort();
     }
 
     closeConfirmation() {
@@ -255,39 +262,24 @@ export class ViewScript implements OnInit {
         window.location.href = this.reference;
     }
 
-    loadScript() {
-        if (this.ScriptType === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptContent?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.editor.setContents(this.editor.clipboard.convert({ html: data.data ?? '' }), 'silent');
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本内容加载失败');
-            });
-        } else if (this.ScriptType === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptContent?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.editor.setContents(this.editor.clipboard.convert({ html: data.data ?? '' }), 'silent');
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本内容加载失败');
-            });
+    async loadScript() {
+        const signal = this.preview?.signal;
+        const editor = this.editor;
+        if (!signal || signal.aborted || !editor) return;
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/script/' + this.ScriptType +
+                '/getScriptContent?scriptId=' + this.ScriptId, { headers: { 'Cookies': document.cookie }, signal });
+            const data = await response.json();
+            if (signal.aborted || editor !== this.editor) return;
+            if (!response.ok || data.status !== 'success') {
+                this.showErrorViaToast('加载失败', data.message || '剧本内容加载失败');
+                return;
+            }
+            editor.setContents(editor.clipboard.convert({ html: data.data ?? '' }), 'silent');
+            this.canEdit = data.canEdit === true;
+            this.changes.markForCheck();
+        } catch {
+            if (!signal.aborted) this.showErrorViaToast('加载失败', '剧本内容加载失败');
         }
     }
 
@@ -349,68 +341,40 @@ export class ViewScript implements OnInit {
         }
     }
 
-    loadScriptInfo() {
-        if (this.ScriptType === 'personal') {
-            fetch(ApiService.getApiUrl() + '/api/script/personal/getScriptInfo?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.Script.ScriptName = data.data.ScriptName;
-                    this.Script.ScriptDescription = data.data.ScriptDescription;
-                    this.Script.coverUrl = data.data.coverUrl;
-                    this.Script.isFinished = data.data.isFinished;
-                    this.Script.isPublic = data.data.isPublic;
-                    this.Script.isInTrashBin = data.data.isInTrashBin;
-                    this.tempIsScriptFinished = this.finishedOptions[Number(this.Script.isFinished)];
-                    this.tempIsScriptPublic = this.publicOptions[Number(this.Script.isPublic)];
-                    this.isOwner = data.data.isOwner;
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本信息加载失败');
-            });
-        } else if (this.ScriptType === 'team') {
-            fetch(ApiService.getApiUrl() + '/api/script/team/getScriptInfo?scriptId=' + this.ScriptId, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cookies': document.cookie
-                }
-            }).then(response => response.json()).then(data => {
-                if (data.status === 'success') {
-                    this.Script.ScriptName = data.data.ScriptName;
-                    this.Script.ScriptDescription = data.data.ScriptDescription;
-                    this.Script.coverUrl = data.data.coverUrl;
-                    this.Script.isFinished = data.data.isFinished;
-                    this.Script.isPublic = data.data.isPublic;
-                    this.Script.isInTrashBin = data.data.isInTrashBin;
-                    this.tempIsScriptFinished = this.finishedOptions[Number(this.Script.isFinished)];
-                    this.tempIsScriptPublic = this.publicOptions[Number(this.Script.isPublic)];
-                    this.PermissionName = data.data.PermissionName;
-                    this.isAdminInTeam = data.data.isAdminInTeam;
-                } else {
-                    this.showErrorViaToast('加载失败', data.message);
-                }
-            }).catch(error => {
-                this.showErrorViaToast('加载失败', '剧本信息加载失败');
-            });
+    async loadScriptInfo() {
+        const signal = this.preview?.signal;
+        if (!signal || signal.aborted) return;
+        try {
+            const response = await fetch(ApiService.getApiUrl() + '/api/script/' + this.ScriptType +
+                '/getScriptInfo?scriptId=' + this.ScriptId, { headers: { 'Cookies': document.cookie }, signal });
+            const data = await response.json();
+            if (signal.aborted) return;
+            if (!response.ok || data.status !== 'success') {
+                this.showErrorViaToast('加载失败', data.message || '剧本信息加载失败');
+                return;
+            }
+            const info = data.data;
+            this.Script.ScriptName = info.ScriptName;
+            this.Script.ScriptDescription = info.ScriptDescription;
+            this.Script.coverUrl = info.coverUrl;
+            this.Script.isFinished = info.isFinished;
+            this.Script.isPublic = info.isPublic;
+            this.Script.isInTrashBin = info.isInTrashBin;
+            this.tempIsScriptFinished = this.finishedOptions[Number(info.isFinished)];
+            this.tempIsScriptPublic = this.publicOptions[Number(info.isPublic)];
+            this.isOwner = this.ScriptType === 'personal' && info.isOwner === true;
+            this.isAdminInTeam = this.ScriptType === 'team' && info.isAdminInTeam === true;
+            this.PermissionName = this.ScriptType === 'team' ? info.PermissionName : undefined;
+            this.changes.markForCheck();
+        } catch {
+            if (!signal.aborted) this.showErrorViaToast('加载失败', '剧本信息加载失败');
         }
     }
 
     editorCreated(editor: Quill) {
         this.editor = editor;
-        const style = document.createElement('style');
-        style.innerHTML = `
-            .ql-editor {
-                font-size: 15px; /* 设置默认字体大小 */
-            }
-        `;
-        document.head.appendChild(style);
+        editor.disable();
+        editor.root.style.fontSize = '15px';
         this.loadScript();
     }
 }

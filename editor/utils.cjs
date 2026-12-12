@@ -16,6 +16,7 @@ const CALLBACK_DEBOUNCE_MAXWAIT = parseInt(process.env.CALLBACK_DEBOUNCE_MAXWAIT
 
 const wsReadyStateConnecting = 0
 const wsReadyStateOpen = 1
+const idleTimeout = 60000
 
 // disable gc when using snapshots!
 const gcEnabled = process.env.GC !== 'false' && process.env.GC !== '0'
@@ -33,16 +34,32 @@ if (typeof persistenceDir === 'string') {
     provider: ldb,
     bindState: async (docName, ydoc) => {
       const persistedYdoc = await ldb.getYDoc(docName)
-      if (ydoc.store.clients.size > 0) {
-        await ldb.storeUpdate(docName, Y.encodeStateAsUpdate(ydoc))
+      if (!persistedYdoc) throw new Error('Failed to load document from LevelDB')
+      try {
+        if (ydoc.store.clients.size > 0) {
+          const clock = await ldb.storeUpdate(docName, Y.encodeStateAsUpdate(ydoc))
+          if (clock == null) ydoc.needsCheckpoint = true
+        }
+        Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(persistedYdoc))
+      } finally {
+        persistedYdoc.destroy()
       }
-      Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(persistedYdoc))
-      persistedYdoc.destroy()
+      // y-leveldb serializes writes. Await the last one before releasing the
+      // room and checkpoint the full document if any incremental write failed.
       ydoc.on('update', update => {
-        ldb.storeUpdate(docName, update)
+        ydoc.lastWrite = ldb.storeUpdate(docName, update).then(clock => {
+          if (clock == null) ydoc.needsCheckpoint = true
+        }, () => { ydoc.needsCheckpoint = true })
       })
     },
-    writeState: async (_docName, _ydoc) => {}
+    writeState: async (docName, ydoc) => {
+      await ydoc.lastWrite
+      if (ydoc.needsCheckpoint) {
+        const clock = await ldb.storeUpdate(docName, Y.encodeStateAsUpdate(ydoc))
+        if (clock == null) throw new Error('Failed to checkpoint document in LevelDB')
+        ydoc.needsCheckpoint = false
+      }
+    }
   }
 }
 
@@ -107,6 +124,10 @@ class WSSharedDoc extends Y.Doc {
   constructor (name) {
     super({ gc: gcEnabled })
     this.name = name
+    this.storage = persistence
+    this.generation = 0
+    this.flush = Promise.resolve()
+    this.idleTimer = null
     /**
      * Maps from conn to set of controlled user ids. Delete all user ids from awareness when this conn is closed
      * @type {Map<Object, Set<number>>}
@@ -142,13 +163,11 @@ class WSSharedDoc extends Y.Doc {
     this.awareness.on('update', awarenessChangeHandler)
     this.on('update', /** @type {any} */ (updateHandler))
     if (isCallbackSet) {
-      this.on('update', /** @type {any} */ (debounce(
-        callbackHandler,
-        CALLBACK_DEBOUNCE_WAIT,
-        { maxWait: CALLBACK_DEBOUNCE_MAXWAIT }
-      )))
+      const notify = debounce(callbackHandler, CALLBACK_DEBOUNCE_WAIT, { maxWait: CALLBACK_DEBOUNCE_MAXWAIT })
+      this.on('update', notify)
+      this.once('destroy', () => notify.flush())
     }
-    this.whenInitialized = contentInitializor(this)
+    this.whenInitialized = Promise.resolve().then(() => contentInitializor(this))
   }
 }
 
@@ -164,9 +183,8 @@ exports.WSSharedDoc = WSSharedDoc
 const getYDoc = (docname, gc = gcEnabled) => map.setIfUndefined(docs, docname, () => {
   const doc = new WSSharedDoc(docname)
   doc.gc = gc
-  if (persistence !== null) {
-    const storage = persistence
-    doc.whenInitialized = doc.whenInitialized.then(() => storage.bindState(docname, doc))
+  if (doc.storage) {
+    doc.whenInitialized = doc.whenInitialized.then(() => doc.storage.bindState(docname, doc))
   }
   return doc
 })
@@ -207,26 +225,57 @@ const messageListener = (conn, doc, message) => {
   }
 }
 
-/**
- * @param {WSSharedDoc} doc
- * @param {any} conn
- */
-const closeConn = (doc, conn) => {
-  if (doc.conns.has(conn)) {
-    /**
-     * @type {Set<number>}
-     */
-    // @ts-ignore
-    const controlledIds = doc.conns.get(conn)
-    doc.conns.delete(conn)
-    awarenessProtocol.removeAwarenessStates(doc.awareness, Array.from(controlledIds), null)
-    if (doc.conns.size === 0 && persistence !== null) {
-      // if persisted, we store state and destroy ydocument
-      persistence.writeState(doc.name, doc).then(() => {
-        doc.destroy()
-      })
-      docs.delete(doc.name)
+// A new connection invalidates all pending evictions, including one that is
+// already writing. Keep the live document discoverable until the write succeeds.
+const isIdle = (doc, generation) =>
+  doc.generation === generation && doc.conns.size === 0 && docs.get(doc.name) === doc
+
+const discard = doc => {
+  clearTimeout(doc.idleTimer)
+  docs.delete(doc.name)
+  doc.destroy()
+}
+
+const scheduleIdle = (doc, generation) => {
+  doc.idleTimer = setTimeout(() => {
+    if (!isIdle(doc, generation)) return
+    if (doc.storage) flushIdle(doc, generation)
+    else discard(doc)
+  }, idleTimeout)
+  doc.idleTimer.unref?.()
+}
+
+const flushIdle = (doc, generation) => {
+  // A client can reconnect and leave during an earlier write. Serialize
+  // writes and release only after the newest disconnected state is on disk.
+  doc.flush = doc.flush.then(async () => {
+    if (!isIdle(doc, generation)) return
+    try {
+      await doc.whenInitialized
+    } catch {
+      // Failed loads are handled by setupWSConnection. Never save an empty draft.
+      return
     }
+    if (!isIdle(doc, generation)) return
+    try {
+      await doc.storage.writeState(doc.name, doc)
+    } catch (error) {
+      console.error('Failed to persist the shared document.', error)
+      if (isIdle(doc, generation)) scheduleIdle(doc, generation)
+      return
+    }
+    if (isIdle(doc, generation)) discard(doc)
+  })
+}
+
+const closeConn = (doc, conn) => {
+  if (!doc.conns.has(conn)) return
+  const controlledIds = doc.conns.get(conn)
+  doc.conns.delete(conn)
+  awarenessProtocol.removeAwarenessStates(doc.awareness, Array.from(controlledIds), null)
+  if (isIdle(doc, doc.generation)) {
+    if (doc.storage) flushIdle(doc, doc.generation)
+    else scheduleIdle(doc, doc.generation)
   }
   conn.close()
 }
@@ -257,35 +306,32 @@ const pingTimeout = 30000
  */
 exports.setupWSConnection = async (conn, req, { docName = (req.url || '').slice(1).split('?')[0], gc = gcEnabled } = {}) => {
   conn.binaryType = 'arraybuffer'
-  // get doc, initialize if it does not exist yet
-  const doc = getYDoc(docName, gc)
+  // The public URL and grant still use script-ID. Never mix v2 snapshots
+  // with independently seeded content from the legacy room or LevelDB key.
+  const room = conn.protocol === 'storyline-v2' ? 'v2-' + docName : docName
+  const doc = getYDoc(room, gc)
+  clearTimeout(doc.idleTimer)
+  doc.generation++
   doc.conns.set(conn, new Set())
-  conn.on('error', () => closeConn(doc, conn))
-  // listen and reply to events
-  conn.on('message', /** @param {ArrayBuffer} message */ message => messageListener(conn, doc, new Uint8Array(message)))
 
   // Check if connection is still alive
   let pongReceived = true
+  const close = () => {
+    clearInterval(pingInterval)
+    closeConn(doc, conn)
+  }
   const pingInterval = setInterval(() => {
-    if (!pongReceived) {
-      if (doc.conns.has(conn)) {
-        closeConn(doc, conn)
-      }
-      clearInterval(pingInterval)
-    } else if (doc.conns.has(conn)) {
-      pongReceived = false
-      try {
-        conn.ping()
-      } catch (e) {
-        closeConn(doc, conn)
-        clearInterval(pingInterval)
-      }
+    if (!pongReceived || !doc.conns.has(conn)) return close()
+    pongReceived = false
+    try {
+      conn.ping()
+    } catch {
+      close()
     }
   }, pingTimeout)
-  conn.on('close', () => {
-    closeConn(doc, conn)
-    clearInterval(pingInterval)
-  })
+  pingInterval.unref?.()
+  conn.on('error', close)
+  conn.on('close', close)
   conn.on('pong', () => {
     pongReceived = true
   })
@@ -293,9 +339,14 @@ exports.setupWSConnection = async (conn, req, { docName = (req.url || '').slice(
   conn.pause()
   try {
     await doc.whenInitialized
+    if (!doc.conns.has(conn)) return
+    conn.on('message', message => {
+      if (doc.conns.has(conn)) messageListener(conn, doc, new Uint8Array(message))
+    })
   } catch (error) {
     console.error('Failed to initialize the shared document.', error)
-    closeConn(doc, conn)
+    close()
+    if (isIdle(doc, doc.generation)) discard(doc)
     return
   } finally {
     conn.resume()

@@ -848,7 +848,7 @@ import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
                                                                       severity="primary"
                                                                       [routerLink]="['/functions/editScript']"
                                                                       [queryParams]="{ScriptId: item.id, type: 'team', reference: '/details/teamDetails?teamid=' + teamId}"
-                                                                      *ngIf="!item.isInTrash && (isAdminInTeam || data.permission === '编剧')"></p-button>
+                                                                      *ngIf="!item.isInTrash && (item.isAdminInTeam || item.PermissionName === '编剧' || item.PermissionName === '剧务')"></p-button>
                                                             <p-button icon=" pi pi-eye
                                             " severity="info" styleClass="h-full"
                                                                       [routerLink]="['/functions/viewScript']"
