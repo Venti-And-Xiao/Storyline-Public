@@ -1,3 +1,3 @@
 @echo off
-cd FrontEnd
-ng serve
+cd /d "%~dp0" || exit /b 1
+call npm start

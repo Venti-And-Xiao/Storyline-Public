@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from threading import Lock
 
 import pymysql
 from dbutils.pooled_db import PooledDB
@@ -11,21 +12,20 @@ class DatabasePool:
         self.config = config
         self.db = db
         self.pool = None
+        self._pool_lock = Lock()
 
     def createPool(self):
-        try:
-            self.pool = PooledDB(creator=pymysql, mincached=2, maxcached=50, maxshared=0, maxconnections=100,
-                                 blocking=True,
-                                 setsession=[], **self.config)
-        except Exception as e:
-            print(e)
-            self.pool = None
-        return self.pool
+        # The Flask development server handles simultaneous requests in threads.
+        with self._pool_lock:
+            if self.pool is None:
+                self.pool = PooledDB(
+                    creator=pymysql, mincached=2, maxcached=50,
+                    maxconnections=100, blocking=True, **self.config,
+                )
+            return self.pool
 
     def getConnection(self):
-        if self.pool is None:
-            self.createPool()
-        return self.pool.connection()
+        return self.createPool().connection()
 
     @contextmanager
     def transaction(self):
@@ -58,9 +58,10 @@ class DatabasePool:
             conn.close()
 
     def close(self):
-        if self.pool is not None:
-            self.pool.close()
-            self.pool = None
+        with self._pool_lock:
+            if self.pool is not None:
+                self.pool.close()
+                self.pool = None
 
 
 sql = DatabasePool(db, **db_config)

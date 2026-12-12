@@ -1,3 +1,87 @@
+create table users
+(
+    uid           bigint unsigned auto_increment not null
+        primary key,
+    username      varchar(100) charset utf8                                                                    null,
+    name          varchar(100) charset utf8  default (`username`)                                              null,
+    password      varchar(1024) charset utf8                                                                   null,
+    avatar        varchar(1024) charset utf8 default 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg' null,
+    phone         varchar(1024) charset utf8                                                                   null,
+    email         varchar(1024) charset utf8                                                                   null,
+    sex           varchar(10)                default '未知'                                                    null,
+    age           int                                                                                          null,
+    introduce     longtext                                                                                     null,
+    QQ            varchar(100)                                                                                 null,
+    Wechat        varchar(100)                                                                                 null,
+    pwdSalt       text                                                                                         null,
+    location      text                                                                                         null,
+    isVerified    tinyint(1)                 default 0                                                         not null,
+    displayPhone  tinyint(1)                 default 0                                                         not null,
+    displayEmail  tinyint(1)                 default 0                                                         null,
+    displayWechat tinyint(1)                 default 0                                                         null,
+    displayQQ     tinyint(1)                 default 0                                                         null,
+    constraint users_pk
+        unique (username),
+    constraint users_pk_2
+        unique (email),
+    constraint `Necessary Things Are Not Null`
+        check ((`username` is not null) and (`password` is not null) and (`username` <> 'unknown')),
+	constraint `username only chars and numbers`
+		check (regexp_like(`username`,'^[a-zA-Z0-9]+$'))
+);
+
+create table teams
+(
+    teamId          bigint unsigned auto_increment not null
+        primary key,
+    teamName        varchar(24) charset utf8                                                                     null,
+    theWechatOfTeam longtext                                                                                     null,
+    teamDescription longtext charset utf8                                                                        null,
+    teamCreatorId   int                                                                                          null,
+    teamAvatar      varchar(1024) charset utf8 default 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg' null,
+    theEmailOfTeam  longtext charset utf8                                                                        null,
+    thePhoneOfTeam  longtext charset utf8                                                                        null,
+    teamVerified    tinyint(1)                 default 0                                                         null,
+    teamIntroduce   longtext                                                                                     null,
+    location        longtext                                                                                     null,
+    constraint teams_pk_2
+        unique (teamName),
+    constraint teamCreatorIdIsNotNull
+        check (`teamCreatorId` is not null),
+    constraint teamDescriptionIsNotNull
+        check (`teamDescription` is not null),
+    constraint teamNameIsNotNull
+        check (`teamName` is not null),
+    constraint teamVerifiedIsNotNull
+        check (`teamVerified` is not null)
+);
+
+create table inspiration
+(
+    inspirationid   bigint unsigned auto_increment
+        primary key,
+    inspirationType varchar(1024) charset utf8 not null comment '灵感类型',
+    uid             bigint unsigned            null,
+    constraint 判断是text类型还是Script类型
+        check ((`inspirationType` = 'Text') or (`inspirationType` = 'Script'))
+);
+
+create index inspiration_users_uid_fk
+    on inspiration (uid);
+
+create table inspirationScript
+(
+    inspirationScriptId bigint unsigned auto_increment comment '剧本类型的灵感的id',
+    partId              int                        not null comment '这一条记录的id',
+    type                varchar(1024) charset utf8 null,
+    content             longtext                   null,
+    `character`         longtext                   null,
+    primary key (inspirationScriptId, partId),
+    constraint inspirationScript_inspiration_inspirationid_fk
+        foreign key (inspirationScriptId) references inspiration (inspirationid)
+            on update cascade on delete cascade
+);
+
 create table ApplicationStatus
 (
     StatusName        varchar(1024) charset utf8 not null comment '状态名'
@@ -5,12 +89,15 @@ create table ApplicationStatus
     StatusDescription longtext                   not null comment '状态说明'
 );
 
+insert into ApplicationStatus (StatusName, StatusDescription) values
+    ('未提交', '申请草稿'), ('等待审核', '已提交申请'), ('通过', '审核通过'), ('不通过', '审核未通过');
+
 create table Inspiration_Tag
 (
-    TagId   bigint unsigned not null
+    TagId   bigint unsigned auto_increment not null
         primary key,
     uid     bigint unsigned not null,
-    TagName varchar(20)     null
+    TagName varchar(20) charset utf8mb4 null
 );
 
 create index tag_users_uid_fk
@@ -25,7 +112,7 @@ create table Inspiration_Tag_inspirationScript_relationship
     constraint Inspiration_Tag_inspirationScript_Inspiration_Tag_TagId_fk
         foreign key (TagId) references Inspiration_Tag (TagId),
     constraint Inspiration_Tag_inspirationScript_relationship_id_fk
-        foreign key (InspirationId) references inspirationScript (inspirationScriptId)
+        foreign key (InspirationId) references inspiration (inspirationid)
             on update cascade on delete cascade,
     constraint Inspiration_Tag_inspirationScript_relationship_users_uid_fk
         foreign key (uid) references users (uid)
@@ -56,6 +143,8 @@ create table Invitations
     permissionName   varchar(1024)   null
 )
     comment '邀请函';
+
+create index invitations_hash on Invitations (InvitationHashId(64));
 
 create table MessageForUser
 (
@@ -191,6 +280,10 @@ create table ThePermissionsInTheTeam
         unique (PermissionName)
 );
 
+insert into ThePermissionsInTheTeam (PermissionName) values
+    ('剧组管理员'), ('人事管理员'), ('导演'), ('副导演'), ('编剧'),
+    ('剧务'), ('制片人'), ('出品人'), ('制片主任'), ('电影制片人');
+
 create table ThePermissionsOfTheUserInTheTeam
 (
     teamId            bigint unsigned            not null,
@@ -218,6 +311,10 @@ create table TheRoleOfUsers
 )
     comment 'The Role of Users';
 
+insert into TheRoleOfUsers (ROUId, PermissionName, Description) values
+    (1, 'RoleChecker', '审核个人与剧组认证申请'),
+    (4, '取消授权', '移除已有的授权');
+
 create table followingAndFollower
 (
     followingUid bigint unsigned not null comment '关注者的UID',
@@ -232,38 +329,12 @@ create table followingAndFollower
 create index followingAndFollower_users_uid_fk
     on followingAndFollower (FollowerUid);
 
-create table inspiration
-(
-    inspirationid   bigint unsigned auto_increment
-        primary key,
-    inspirationType varchar(1024) charset utf8 not null comment '灵感类型',
-    uid             bigint unsigned            null,
-    constraint 判断是text类型还是Script类型
-        check ((`inspirationType` = 'Text') or (`inspirationType` = 'Script'))
-);
-
-create index inspiration_users_uid_fk
-    on inspiration (uid);
-
-create table inspirationScript
-(
-    inspirationScriptId bigint unsigned auto_increment comment '剧本类型的灵感的id',
-    partId              int                        not null comment '这一条记录的id',
-    type                varchar(1024) charset utf8 null,
-    content             longtext                   null,
-    `character`         longtext                   null,
-    primary key (inspirationScriptId, partId),
-    constraint inspirationScript_inspiration_inspirationid_fk
-        foreign key (inspirationScriptId) references inspiration (inspirationid)
-            on update cascade on delete cascade
-);
-
 create table inspirationText
 (
     inspirationTextId bigint unsigned auto_increment
         primary key,
-    topic             varchar(255)    not null,
-    content           varchar(255)    null,
+    topic             varchar(255) charset utf8mb4 not null,
+    content           mediumtext charset utf8mb4 null,
     uid               bigint unsigned null
 );
 
@@ -277,7 +348,7 @@ create table judgingTeamVerified
     teamId                    bigint unsigned                        not null,
     applyingTime              date                                   null,
     replyingTime              date                                   null,
-    ApplicationStatus         varchar(1024) charset utf8 default '0' not null comment '申请状态',
+    ApplicationStatus         varchar(1024) charset utf8 default '等待审核' not null comment '申请状态',
     rejectedReason            longtext                               null comment '拒绝理由',
     theCreatorsOfTeam         longtext                               not null comment '剧组创始人',
     teamDescription           longtext                               not null comment '剧组描述',
@@ -426,64 +497,6 @@ create table storyboard_team
             on update cascade on delete cascade
 );
 
-create table teams
-(
-    teamId          bigint unsigned                                                                              not null
-        primary key,
-    teamName        varchar(24) charset utf8                                                                     null,
-    theWechatOfTeam longtext                                                                                     null,
-    teamDescription longtext charset utf8                                                                        null,
-    teamCreatorId   int                                                                                          null,
-    teamAvatar      varchar(1024) charset utf8 default 'https://www.helloimg.com/i/2025/01/17/678a2259c2cb5.jpg' null,
-    theEmailOfTeam  longtext charset utf8                                                                        null,
-    thePhoneOfTeam  longtext charset utf8                                                                        null,
-    teamVerified    tinyint(1)                 default 0                                                         null,
-    teamIntroduce   longtext                                                                                     null,
-    location        longtext                                                                                     null,
-    constraint teams_pk_2
-        unique (teamName),
-    constraint teamCreatorIdIsNotNull
-        check (`teamCreatorId` is not null),
-    constraint teamDescriptionIsNotNull
-        check (`teamDescription` is not null),
-    constraint teamNameIsNotNull
-        check (`teamName` is not null),
-    constraint teamVerifiedIsNotNull
-        check (`teamVerified` is not null)
-);
-
-create table users
-(
-    uid           bigint unsigned                                                                              not null
-        primary key,
-    username      varchar(100) charset utf8                                                                    null,
-    name          varchar(100) charset utf8  default (`username`)                                              null,
-    password      varchar(1024) charset utf8                                                                   null,
-    avatar        varchar(1024) charset utf8 default 'https://www.helloimg.com/i/2024/12/18/6762c0e471474.jpg' null,
-    phone         varchar(1024) charset utf8                                                                   null,
-    email         varchar(1024) charset utf8                                                                   null,
-    sex           varchar(10)                default '未知'                                                    null,
-    age           int                                                                                          null,
-    introduce     longtext                                                                                     null,
-    QQ            varchar(100)                                                                                 null,
-    Wechat        varchar(100)                                                                                 null,
-    pwdSalt       text                                                                                         null,
-    location      text                                                                                         null,
-    isVerified    tinyint(1)                 default 0                                                         not null,
-    displayPhone  tinyint(1)                 default 0                                                         not null,
-    displayEmail  tinyint(1)                 default 0                                                         null,
-    displayWechat tinyint(1)                 default 0                                                         null,
-    displayQQ     tinyint(1)                 default 0                                                         null,
-    constraint users_pk
-        unique (username),
-    constraint users_pk_2
-        unique (email),
-    constraint `Necessary Things Are Not Null`
-        check ((`username` is not null) and (`password` is not null) and (`username` <> 'unknown')),
-	constraint `username only chars and numbers`
-		check (regexp_like(`username`,'^[a-zA-Z0-9]+$'))
-);
-
 create table verifyCode
 (
     uid        bigint unsigned not null,
@@ -494,4 +507,3 @@ create table verifyCode
         foreign key (uid) references users (uid)
             on update cascade on delete cascade
 );
-

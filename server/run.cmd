@@ -1,3 +1,3 @@
 @echo off
-cd server
-python app.py
+cd /d "%~dp0.." || exit /b 1
+python -m server.app %*

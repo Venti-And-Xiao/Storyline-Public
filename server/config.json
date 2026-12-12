@@ -6,7 +6,7 @@
     "user": "storyline",
     "password": "",
     "database": "StorylineWeb",
-    "charset": "utf8"
+    "charset": "utf8mb4"
   },
   "db": "StorylineWeb",
   "timezone": "Asia/Shanghai",

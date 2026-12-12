@@ -1,6 +1,6 @@
 create table users
 (
-    uid           bigint unsigned                                                                              not null
+    uid           bigint unsigned auto_increment not null
         primary key,
     username      varchar(100) charset utf8                                                                    null,
     name          varchar(100) charset utf8  default (`username`)                                              null,
@@ -25,8 +25,7 @@ create table users
     constraint users_pk_2
         unique (email),
     constraint `Necessary Things Are Not Null`
-        check ((`username` is not null) and (`password` is not null) and (`username` <> _utf8mb3\'unknown\')),
+        check ((`username` is not null) and (`password` is not null) and (`username` <> 'unknown')),
 	constraint `username only chars and numbers`
-		check (regexp_like(`username`,_utf8mb3\'^[a-zA-Z0-9]+$\'))
+		check (regexp_like(`username`,'^[a-zA-Z0-9]+$'))
 );
-

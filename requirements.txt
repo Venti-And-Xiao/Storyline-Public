@@ -1,8 +1,8 @@
 Flask
 pytz
-PyMySQL
+PyMySQL[rsa]
 DBUtils
 requests
 flask-cors
-moviepy
+moviepy>=2.1,<3
 flask-caching

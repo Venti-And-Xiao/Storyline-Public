@@ -1,11 +1,9 @@
-import multiprocessing
+import argparse
 import os
 import sys
-import time
-import argparse
-from datetime import datetime
+from threading import Event, Thread
 
-import pytz
+from pymysql import MySQLError
 from flask import Flask
 from flask_caching import Cache
 from flask_cors import CORS
@@ -13,11 +11,8 @@ from flask_cors import CORS
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
-parser = argparse.ArgumentParser(description='Process some arguments.')
-parser.add_argument('--host', type=str, default='127.0.0.1', help='The host address')
-parser.add_argument('--ssl', type=bool, default=False, help='Using ssl or not')
-
-from server import SQL
+from server.SQL import sql
+from server.sessions import local_now
 from server.api.Inspiration.Inspiration import inspiration
 from server.api.Script.Script import scriptView
 from server.api.Storyboard.Storyboard import storyboardView
@@ -34,13 +29,11 @@ from server.api.team.teamTalentsDemand.talentsdemandTeam import talentsdemand
 from server.api.team.teamTalentsDemand.talentsdemand import talentsdemand2
 from server.api.team.teamMember import teamMember
 from server.api.userRole.OpApi import userRoleOpApi
-from server.config import db_config, db, timezone
 from server.api.team.teamRequirementsforitems.requirementsforitems import requirementsforitems
 from server.api.messageSystem.messageSystem import messageSystem
 from server.api.team.teamInvitation import teamInvitation
 from server.api.team.teamApplication import teamApplication
 
-sql = SQL.DatabasePool(db, **db_config)
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.register_blueprint(user)
 app.register_blueprint(judgingUserOpApi)
@@ -82,47 +75,46 @@ app.config.from_mapping(config)
 cache = Cache(app)
 
 
+def clean_expired_records():
+    now = local_now()
+    with sql.transaction() as cursor:
+        cursor.execute("DELETE FROM OnlineUser WHERE expireTime <= %s", (now,))
+        # A DATE grant remains valid for its entire last day.
+        cursor.execute("DELETE FROM permissionGiven WHERE expireTime < %s", (now.date(),))
+        cursor.execute("DELETE FROM recoverCode WHERE expireDate <= %s", (now,))
+        cursor.execute("DELETE FROM verifyCode WHERE expireDate <= %s", (now,))
+
+
+def cleanup_worker(stop):
+    while not stop.is_set():
+        try:
+            clean_expired_records()
+        except MySQLError:
+            app.logger.exception("清理过期记录失败，将在下一轮重试")
+        stop.wait(600)
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="Run the Storyline development API")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--ssl", nargs="?", const="true", default="false", type=str.lower,
+                        choices=("true", "false", "1", "0"), help="Use HTTPS")
+    return parser.parse_args(argv)
+
+
 def run():
-    args = parser.parse_args()
-    host = args.host
-    ssl = args.ssl
-    if ssl:
-        app.run(threaded=True, host=host, port=5000, ssl_context=('/ssl/cert.pem', '/ssl/cert.key'))
-    else:
-        app.run(threaded=True, host=host, port=5000)
+    args = parse_args()
+    use_ssl = args.ssl in ("true", "1")
+    context = ("/ssl/cert.pem", "/ssl/cert.key") if use_ssl else None
+    stop = Event()
+    worker = Thread(target=cleanup_worker, args=(stop,), daemon=True)
+    worker.start()
+    try:
+        app.run(threaded=True, host=args.host, port=5000, ssl_context=context, use_reloader=False)
+    finally:
+        stop.set()
+        worker.join(timeout=2)
 
 
-def removeExpiringToken():
-    while True:
-        # 将现在的时间转化为UTC格式
-        utc_now = datetime.now(pytz.utc)
-        curentTime = utc_now.astimezone(pytz.timezone(timezone))
-        print(curentTime.strftime('%Y-%m-%d %H:%M:%S'))
-        sql.executeUpdate(
-            "delete from OnlineUser where expireTime < %s",
-            (curentTime.strftime('%Y-%m-%d %H:%M:%S'),)
-        )
-        sql.executeUpdate(
-            "delete from permissionGiven where expireTime < %s",
-            (curentTime.strftime('%Y-%m-%d'),)
-        )
-        sql.executeUpdate(
-            "delete from recoverCode where expireDate < %s",
-            (curentTime.strftime('%Y-%m-%d %H:%M:%S'),)
-        )
-        sql.executeUpdate(
-            "delete from verifyCode where expireDate < %s",
-            (curentTime.strftime('%Y-%m-%d %H:%M:%S'),)
-        )
-        print('delete from OnlineUser where expireTime < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
-        print('delete from permissionGiven where expireTime < ' + curentTime.strftime('%Y-%m-%d'))
-        print('delete from recoverCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
-        print('delete from verifyCode where expireDate < ' + curentTime.strftime('%Y-%m-%d %H:%M:%S'))
-        time.sleep(600)
-
-
-if __name__ == '__main__':
-    p2 = multiprocessing.Process(target=removeExpiringToken)
-    p1 = multiprocessing.Process(target=run)
-    p2.start()
-    p1.start()
+if __name__ == "__main__":
+    run()

@@ -5,7 +5,7 @@ create table judgingTeamVerified
     teamId                    bigint unsigned                        not null,
     applyingTime              date                                   null,
     replyingTime              date                                   null,
-    ApplicationStatus         varchar(1024) charset utf8 default '0' not null comment '申请状态',
+    ApplicationStatus         varchar(1024) charset utf8 default '等待审核' not null comment '申请状态',
     rejectedReason            longtext                               null comment '拒绝理由',
     theCreatorsOfTeam         longtext                               not null comment '剧组创始人',
     teamDescription           longtext                               not null comment '剧组描述',
@@ -18,4 +18,3 @@ create table judgingTeamVerified
         foreign key (teamId) references teams (teamId)
             on update cascade on delete cascade
 );
-

@@ -7,3 +7,6 @@ create table TheRoleOfUsers
 )
     comment 'The Role of Users';
 
+insert into TheRoleOfUsers (ROUId, PermissionName, Description) values
+    (1, 'RoleChecker', '审核个人与剧组认证申请'),
+    (4, '取消授权', '移除已有的授权');

@@ -9,9 +9,8 @@ create table MessageForUser
     sendDataTime   datetime        not null,
     messageType    text            null,
     constraint 检查_name
-        check (`senderType` in (_utf8mb4\'personal\',_utf8mb4\'team\')),
+        check (`senderType` in ('personal','team')),
 	constraint 检查_name_2
-		check (`status` in (_utf8mb4\'unread\',_utf8mb4\'read\'))
+		check (`status` in ('unread','read'))
 )
 comment '用户消息';
-

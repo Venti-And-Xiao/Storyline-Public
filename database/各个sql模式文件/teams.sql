@@ -1,6 +1,6 @@
 create table teams
 (
-    teamId          bigint unsigned                                                                              not null
+    teamId          bigint unsigned auto_increment not null
         primary key,
     teamName        varchar(24) charset utf8                                                                     null,
     theWechatOfTeam longtext                                                                                     null,
@@ -23,4 +23,3 @@ create table teams
     constraint teamVerifiedIsNotNull
         check (`teamVerified` is not null)
 );
-

@@ -10,3 +10,4 @@ create table Invitations
 )
     comment '邀请函';
 
+create index invitations_hash on Invitations (InvitationHashId(64));
