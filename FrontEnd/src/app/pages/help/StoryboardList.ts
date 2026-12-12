@@ -11,6 +11,9 @@ import { Button } from 'primeng/button';
         <div class="card">
             <div class="font-semibold text-xl mb-4">分镜表列表</div>
             <p>这里，你可以看到所有的分镜表。</p>
+            <img src="/assets/help/storyboards.jpeg" alt="分镜表列表中的编辑、查看和删除操作"
+                 width="1938" height="1113" loading="lazy" decoding="async"
+                 class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
             <p>你可以通过点击相关的按钮来进行相关的操作。</p>
             <ul class="flex flex-col space-y-2">
                 <li>
@@ -36,6 +39,9 @@ import { Button } from 'primeng/button';
             <p>
                 在此基础上，还有分镜表的回收站，你可以在这里找到你删除的分镜表。
             </p>
+            <img src="/assets/help/storyboard-trash.jpeg" alt="分镜表回收站中的查看和恢复操作"
+                 width="1938" height="1113" loading="lazy" decoding="async"
+                 class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
             <ul class="flex flex-col space-y-2">
                 <li>
                     查看分镜表：

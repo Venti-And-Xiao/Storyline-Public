@@ -7,6 +7,9 @@ import { Component } from '@angular/core';
         <div class="card">
             <div class="font-semibold text-xl mb-4">编辑分镜表</div>
             <p>在分镜表编辑界面，你可以通过直接输入相关的内容来编辑分镜表。</p>
+            <img src="/assets/help/storyboard-editor.jpeg" alt="分镜表中的镜头列表"
+                 width="2429" height="1343" loading="lazy" decoding="async"
+                 class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
             <p>
                 在编辑过程中，每隔一段时间，系统会自动保存你的编辑内容。
             </p>
@@ -28,7 +31,10 @@ import { Component } from '@angular/core';
             <p>
                 接下来，就是对分镜结点的操作了。
             </p>
-<p>
+            <img src="/assets/help/storyboard-row.jpeg" alt="分镜行的编辑与确认操作"
+                 width="2435" height="1302" loading="lazy" decoding="async"
+                 class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
+            <p>
                 在每个分镜结点上，你可以点击“编辑”按钮（就是那个“铅笔”样式的按钮），来编辑当前的分镜结点;
             </p>
             <p>

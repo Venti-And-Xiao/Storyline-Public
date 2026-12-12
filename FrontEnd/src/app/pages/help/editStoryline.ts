@@ -7,6 +7,9 @@ import { Component } from '@angular/core';
         <div class="card">
             <div class="font-semibold text-xl mb-4">编辑故事线</div>
             <p>在故事线编辑界面，你可以通过拖拽组件和连接组件的方式来编辑故事线。</p>
+            <img src="/assets/help/storyline-editor.jpeg" alt="故事线画布中的节点与连线"
+                 width="2222" height="1338" loading="lazy" decoding="async"
+                 class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
             <p>
                 在编辑过程中，每隔一段时间，系统会自动保存你的编辑内容。
             </p>

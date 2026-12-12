@@ -7,6 +7,9 @@ import { Component } from '@angular/core';
         <div class="card">
             <div class="font-semibold text-xl mb-4">编辑剧本</div>
             <p>在剧本编辑界面，你可以通过直接输入相关的内容来编辑剧本。</p>
+            <img src="/assets/help/script-editor.jpeg" alt="剧本编辑器和正文输入区"
+                 width="2437" height="1348" loading="lazy" decoding="async"
+                 class="my-4 block h-auto max-w-full rounded-lg border border-surface" />
             <p>
                 在编辑过程中，每隔一段时间，系统会自动保存你的编辑内容。
             </p>
